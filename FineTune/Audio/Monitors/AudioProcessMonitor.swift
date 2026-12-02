@@ -346,7 +346,7 @@ final class AudioProcessMonitor: AudioProcessMonitoring {
             // Only fire callback if the app list actually changed (avoids churn from periodic refresh).
             // Must snapshot the previous fingerprint set — recomputing hasRunningProcess from the
             // old activeApps list would read the CURRENT isRunning state, making old == new always.
-            let newSet = Set(sorted.map { AppFingerprint(pid: $0.id, objectIDs: $0.processObjectIDs, hasRunningProcess: $0.processObjectIDs.contains { $0.readProcessIsRunning() }, isRunningInput: $0.isRunningInput) })
+            let newSet = Set(sorted.map { AppFingerprint(pid: $0.id, objectIDs: $0.processObjectIDs, hasRunningProcess: $0.processObjectIDs.contains { $0.readProcessPlaysOutput() }, isRunningInput: $0.isRunningInput) })
 
             activeApps = sorted
             if previousFingerprints != newSet {

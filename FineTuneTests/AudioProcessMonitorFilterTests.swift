@@ -71,3 +71,33 @@ struct AudioProcessMonitorListenerTests {
         #expect(properties.contains { $0.selector == kAudioProcessPropertyIsRunningInput })
     }
 }
+
+@Suite("A process counts as playing only while it runs output")
+struct ProcessPlaysOutputTests {
+
+    @Test("A process that only records is not playing (Granola's dictation helper)")
+    func inputOnlyProcessIsNotPlaying() {
+        #expect(!AudioObjectID.processPlaysOutput(isRunning: true, isRunningOutput: false, outputDeviceCount: 0))
+    }
+
+    @Test("A process that runs output is playing")
+    func runningOutputIsPlaying() {
+        #expect(AudioObjectID.processPlaysOutput(isRunning: true, isRunningOutput: true, outputDeviceCount: 0))
+    }
+
+    @Test("An output device in use counts even when IsRunningOutput lags (macOS 27.2)")
+    func outputDeviceCountsWithoutRunningOutputFlag() {
+        #expect(AudioObjectID.processPlaysOutput(isRunning: true, isRunningOutput: false, outputDeviceCount: 1))
+    }
+
+    @Test("A process that does not run IO is not playing")
+    func idleProcessIsNotPlaying() {
+        #expect(!AudioObjectID.processPlaysOutput(isRunning: false, isRunningOutput: false, outputDeviceCount: 0))
+        #expect(!AudioObjectID.processPlaysOutput(isRunning: false, isRunningOutput: false, outputDeviceCount: 1))
+    }
+
+    @Test("An object that is not a process reads as not playing")
+    func unknownObjectIsNotPlaying() {
+        #expect(!AudioObjectID(0xFFFF_FF00).readProcessPlaysOutput())
+    }
+}

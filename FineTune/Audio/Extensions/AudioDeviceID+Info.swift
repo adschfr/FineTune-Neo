@@ -57,4 +57,28 @@ nonisolated extension AudioObjectID {
     func readProcessOutputDevices() -> [AudioDeviceID] {
         (try? readArray(kAudioProcessPropertyDevices, scope: .output, defaultValue: AudioDeviceID(0))) ?? []
     }
+
+    /// True while the process runs output, i.e. may be playing. See `processPlaysOutput`.
+    func readProcessPlaysOutput() -> Bool {
+        let isRunning = readProcessIsRunning()
+        guard isRunning else { return false }
+        let isRunningOutput = (try? readBool(kAudioProcessPropertyIsRunningOutput)) ?? false
+        return Self.processPlaysOutput(
+            isRunning: isRunning,
+            isRunningOutput: isRunningOutput,
+            outputDeviceCount: isRunningOutput ? 0 : readProcessOutputDevices().count
+        )
+    }
+
+    /// Whether a process counts as playing. IsRunning alone also covers processes that only
+    /// record: Granola's dictation helper keeps the microphone open (IsRunning 1, one input
+    /// device, no output), so its app counted as playing for as long as Granola ran. Its tap
+    /// was never suspended, delivered no callbacks, and the health check rebuilt it every
+    /// ~27 s, each time starting IO on the output (on AirPods a Smart Routing claim) and
+    /// slowing coreaudiod down for every client. The output device list is checked too
+    /// because on macOS 27.2 IsRunningOutput is not posted when output starts, while the
+    /// list changes within milliseconds.
+    static func processPlaysOutput(isRunning: Bool, isRunningOutput: Bool, outputDeviceCount: Int) -> Bool {
+        isRunning && (isRunningOutput || outputDeviceCount > 0)
+    }
 }
