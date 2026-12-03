@@ -273,7 +273,8 @@ final class AudioProcessMonitor: AudioProcessMonitoring {
                 // Keep non-streaming Core Audio process objects visible so AudioEngine
                 // can create process taps before the first audible buffer.
 
-                let isRunningInput = objectID.readProcessIsRunningInput()
+                // Cheap device-list check first; see readProcessPlaysOutput for the cost.
+                let isRunningInput = objectID.readProcessCapturesInput()
 
                 // Try to find the parent app (for helper processes like Safari Graphics and Media)
                 let directApp = runningAppsByPID[pid]
