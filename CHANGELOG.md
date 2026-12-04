@@ -2,13 +2,17 @@
 
 FineTune Neo versions follow YEAR.MONTH.N: the year and month of the release, then a running number within that month starting at 0. The current version is in [VERSION](VERSION). Until 2026.11.1 the app was called FineTune Fork. Its first release was 1.9.0-fork.1, based on FineTune 1.9.0 by Ronit Singh.
 
-## 2026.12.1 (2026-12-04)
+## 2026.12.1 (2026-12-05)
 
 ### Fixed
 
 - **Paused apps staying silent.** When an output changed its audio format while an app was paused, that app stayed silent after you pressed play, and its level meter stayed empty. Restarting FineTune brought the sound back. Bluetooth headphones can change their format when an app starts or stops recording through their microphone, for example for dictation. This came in with 2026.12.0. If an app still goes silent like this, please [open an issue](https://github.com/adschfr/FineTune-Neo/issues).
 - **Scrolling over the icon on a display connected later.** With **Scroll to Change Volume** on, the icon in the menu bar of a display that was connected while FineTune ran did not react to scrolling. FineTune now finds it within a couple of seconds.
 - Building from source failed on a fresh clone.
+
+### Added
+
+- **Custom names for outputs.** In the popup's edit mode, the info button on an output opens the device inspector. Its new **Name** field gives the output a name of your own, and FineTune shows it in place of the system name, for example for an HDMI display that macOS does not let you rename. Clearing the field brings the system name back. The name applies inside FineTune only.
 
 ## 2026.12.0 (2026-12-03)
 
