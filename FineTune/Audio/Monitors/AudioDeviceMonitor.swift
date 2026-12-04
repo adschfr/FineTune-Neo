@@ -93,6 +93,10 @@ final class AudioDeviceMonitor: AudioDeviceProviding {
     /// list, so it counts as disconnected. Off for a bare monitor; AudioEngine wires the setting.
     @ObservationIgnored var hidesOutputsOfAbsentDisplays: () -> Bool = { false }
 
+    /// The user's name for an output, by UID. Inputs keep the Core Audio name: a device
+    /// with both directions shares one UID, and inputs have no inspector to reset it in.
+    @ObservationIgnored var customName: (_ uid: String) -> String? = { _ in nil }
+
     /// Display outputs that are in Core Audio but left out of `outputDevices` right now.
     @ObservationIgnored private(set) var absentDisplayOutputUIDs: Set<String> = []
 
@@ -236,7 +240,8 @@ final class AudioDeviceMonitor: AudioDeviceProviding {
                         uid: uid,
                         name: name,
                         icon: icon,
-                        supportsAutoEQ: deviceID.supportsAutoEQ()
+                        supportsAutoEQ: deviceID.supportsAutoEQ(),
+                        customName: customName(uid)
                     )
                     outputDeviceList.append(device)
                 }
@@ -326,6 +331,11 @@ final class AudioDeviceMonitor: AudioDeviceProviding {
     /// Re-reads the device list after the setting changed, so hidden outputs return (or
     /// leave) through the normal connect and disconnect callbacks.
     func displayOutputSettingChanged() {
+        handleDeviceListChanged()
+    }
+
+    // Goes through the full list change so a device that arrived or left meanwhile is still reported.
+    func customNamesChanged() {
         handleDeviceListChanged()
     }
 

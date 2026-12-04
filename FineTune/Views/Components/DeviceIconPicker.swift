@@ -122,7 +122,7 @@ struct DeviceIconPicker: View {
         Self.composeSuggested(
             leading: isInputDevice ? device.id.suggestedInputIconSymbol() : nil,
             shared: DeviceIconCatalog.suggested(
-                forName: device.name,
+                forName: device.systemName,
                 transport: device.id.readTransportType()
             )
         )

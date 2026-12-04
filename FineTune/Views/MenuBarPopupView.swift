@@ -535,7 +535,7 @@ struct MenuBarPopupView: View {
                     } else {
                         // Filter out any device already in the output list (handles
                         // IOBluetooth/CoreAudio timing desync where both report the device).
-                        let connectedNames = Set(editableDeviceOrder.map(\.name))
+                        let connectedNames = Set(editableDeviceOrder.map(\.systemName))
                         let filteredPaired = pairedDevices.filter { !connectedNames.contains($0.name) }
                         if !filteredPaired.isEmpty {
                             SectionHeader(title: "Paired")
@@ -644,7 +644,7 @@ struct MenuBarPopupView: View {
                         .foregroundStyle(.secondary)
                         .padding(.top, DesignTokens.Spacing.xs)
                 } else {
-                    let connectedNames = Set(sortedDevices.map(\.name))
+                    let connectedNames = Set(sortedDevices.map(\.systemName))
                     let filteredPaired = pairedDevices.filter { !connectedNames.contains($0.name) }
                     if !filteredPaired.isEmpty {
                         SectionHeader(title: "Paired")
@@ -679,8 +679,8 @@ struct MenuBarPopupView: View {
     }
 
     private func selectPendingBluetoothOutput(from devices: [AudioDevice]) {
-        guard let match = devices.first(where: { pendingBluetoothOutputs.values.contains($0.name) }),
-              let pending = pendingBluetoothOutputs.first(where: { $0.value == match.name })
+        guard let match = devices.first(where: { pendingBluetoothOutputs.values.contains($0.systemName) }),
+              let pending = pendingBluetoothOutputs.first(where: { $0.value == match.systemName })
         else { return }
 
         pendingBluetoothTimeouts[pending.key]?.cancel()
@@ -751,6 +751,10 @@ struct MenuBarPopupView: View {
                         onOverrideChange: { newTier in
                             audioEngine.settingsManager.setDeviceVolumeTierOverride(for: device.uid, to: newTier)
                             deviceVolumeMonitor.applyTierOverrideChange(for: device.id)
+                        },
+                        onRename: { name in
+                            audioEngine.settingsManager.setDeviceCustomName(for: device.uid, to: name)
+                            audioEngine.deviceMonitor.customNamesChanged()
                         },
                         onDismiss: {}
                     )

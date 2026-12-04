@@ -7,6 +7,8 @@ struct DeviceSwitcherSettingsSection<Recorder: View>: View {
     struct Entry: Identifiable, Equatable {
         let uid: String
         let name: String
+        /// Stored for a left-out device, so a custom name that is reset later does not linger.
+        let systemName: String
         let isConnected: Bool
         var id: String { uid }
     }
@@ -30,13 +32,21 @@ struct DeviceSwitcherSettingsSection<Recorder: View>: View {
     /// Connected devices first, in the order given, then devices that were left out and
     /// are not connected right now, by name. Without the latter a device could only be
     /// brought back while it is plugged in.
-    static func entries(connected: [AudioDevice], excluded: [String: String]) -> [Entry] {
+    static func entries(
+        connected: [AudioDevice],
+        excluded: [String: String],
+        customNames: [String: String] = [:]
+    ) -> [Entry] {
         let connectedUIDs = Set(connected.map(\.uid))
         let absent = excluded
             .filter { !connectedUIDs.contains($0.key) }
-            .map { Entry(uid: $0.key, name: $0.value, isConnected: false) }
+            .map {
+                Entry(uid: $0.key, name: customNames[$0.key] ?? $0.value, systemName: $0.value, isConnected: false)
+            }
             .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
-        return connected.map { Entry(uid: $0.uid, name: $0.name, isConnected: true) } + absent
+        return connected.map {
+            Entry(uid: $0.uid, name: $0.name, systemName: $0.systemName, isConnected: true)
+        } + absent
     }
 
     var body: some View {
@@ -84,13 +94,21 @@ struct DeviceSwitcherSettingsSection<Recorder: View>: View {
             HStack(alignment: .top, spacing: 24) {
                 column(
                     "Outputs",
-                    entries: Self.entries(connected: outputs, excluded: settings.appSettings.deviceSwitcherExcludedOutputs),
+                    entries: Self.entries(
+                        connected: outputs,
+                        excluded: settings.appSettings.deviceSwitcherExcludedOutputs,
+                        customNames: settings.deviceCustomNames
+                    ),
                     excluded: $settings.appSettings.deviceSwitcherExcludedOutputs
                 )
                 if settings.appSettings.deviceSwitcherShowsInputs {
                     column(
                         "Microphones",
-                        entries: Self.entries(connected: inputs, excluded: settings.appSettings.deviceSwitcherExcludedInputs),
+                        entries: Self.entries(
+                            connected: inputs,
+                            excluded: settings.appSettings.deviceSwitcherExcludedInputs,
+                            customNames: settings.deviceCustomNames
+                        ),
                         excluded: $settings.appSettings.deviceSwitcherExcludedInputs
                     )
                 }
@@ -118,7 +136,7 @@ struct DeviceSwitcherSettingsSection<Recorder: View>: View {
                         if included {
                             excluded.wrappedValue[entry.uid] = nil
                         } else {
-                            excluded.wrappedValue[entry.uid] = entry.name
+                            excluded.wrappedValue[entry.uid] = entry.systemName
                         }
                     }
                 )) {

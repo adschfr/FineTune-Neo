@@ -9,6 +9,7 @@ struct DeviceDetailSheet: View {
     let autoDetectedTier: VolumeControlTier
     let currentOverride: VolumeControlTier?
     let onOverrideChange: (VolumeControlTier?) -> Void
+    let onRename: (String?) -> Void
     let onDismiss: () -> Void
 
     @State private var viewModel: DeviceInspectorViewModel
@@ -21,6 +22,7 @@ struct DeviceDetailSheet: View {
         autoDetectedTier: VolumeControlTier,
         currentOverride: VolumeControlTier?,
         onOverrideChange: @escaping (VolumeControlTier?) -> Void,
+        onRename: @escaping (String?) -> Void,
         onDismiss: @escaping () -> Void
     ) {
         self.device = device
@@ -28,6 +30,7 @@ struct DeviceDetailSheet: View {
         self.autoDetectedTier = autoDetectedTier
         self.currentOverride = currentOverride
         self.onOverrideChange = onOverrideChange
+        self.onRename = onRename
         self.onDismiss = onDismiss
         self._viewModel = State(
             initialValue: DeviceInspectorViewModel(
@@ -40,6 +43,9 @@ struct DeviceDetailSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: DesignTokens.Spacing.sm) {
+            DeviceNameField(name: device.name, systemName: device.systemName, onRename: onRename)
+            separator
+
             DeviceInspectorInfoGrid(
                 info: viewModel.info,
                 onSampleRateSelected: { rate in

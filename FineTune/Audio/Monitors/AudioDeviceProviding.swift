@@ -27,6 +27,9 @@ protocol AudioDeviceProviding: AnyObject {
     /// Core Audio ID and name of a stalled output, for probing it again.
     func stalledOutput(for uid: String) -> AudioDevice?
 
+    /// Rebuilds the device lists after a custom device name was set or cleared.
+    func customNamesChanged()
+
     func start()
     func stop()
 }
@@ -38,4 +41,6 @@ extension AudioDeviceProviding {
     var stalledOutputUIDs: Set<String> { [] }
     func setOutputStalled(_ uid: String, _ stalled: Bool) {}
     func stalledOutput(for uid: String) -> AudioDevice? { nil }
+    // Default for providers that do not apply custom names
+    func customNamesChanged() {}
 }

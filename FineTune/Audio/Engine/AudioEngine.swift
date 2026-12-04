@@ -483,6 +483,9 @@ final class AudioEngine {
             realMonitor.hidesOutputsOfAbsentDisplays = { [weak self] in
                 self?.settingsManager.appSettings.disconnectOutputsOfAbsentDisplays ?? false
             }
+            realMonitor.customName = { [weak self] uid in
+                self?.settingsManager.getDeviceCustomName(for: uid)
+            }
             realMonitor.onOutputDeviceFormatChanging = { [weak self] uid in
                 self?.prepareTapsForOutputFormatChange(uid: uid)
             }

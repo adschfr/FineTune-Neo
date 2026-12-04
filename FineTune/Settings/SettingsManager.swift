@@ -192,6 +192,7 @@ final class SettingsManager {
         // the user via the device detail sheet's manual override toggle.
         var deviceVolumeTierOverride: [String: VolumeControlTier] = [:]
         var deviceIconOverrides: [String: String] = [:]  // device UID → SF Symbol name
+        var deviceCustomNames: [String: String] = [:]  // device UID → name shown instead of the Core Audio name
 
         // Device priority (ordered device UIDs, highest priority first)
         var outputDevicePriority: [String] = []
@@ -248,6 +249,7 @@ final class SettingsManager {
                 .mapValues { min($0, 1.0) }
             deviceVolumeTierOverride = try c.decodeIfPresent([String: VolumeControlTier].self, forKey: .deviceVolumeTierOverride) ?? [:]
             deviceIconOverrides = try c.decodeIfPresent([String: String].self, forKey: .deviceIconOverrides) ?? [:]
+            deviceCustomNames = try c.decodeIfPresent([String: String].self, forKey: .deviceCustomNames) ?? [:]
             outputDevicePriority = try c.decodeIfPresent([String].self, forKey: .outputDevicePriority) ?? []
             inputDevicePriority = try c.decodeIfPresent([String].self, forKey: .inputDevicePriority) ?? []
             hiddenOutputDeviceUIDs = try c.decodeIfPresent(Set<String>.self, forKey: .hiddenOutputDeviceUIDs) ?? []
@@ -543,6 +545,27 @@ final class SettingsManager {
             settings.deviceIconOverrides[deviceUID] = symbol
         } else {
             settings.deviceIconOverrides.removeValue(forKey: deviceUID)
+        }
+        scheduleSave()
+    }
+
+    // MARK: - Per-Device Custom Name
+
+    func getDeviceCustomName(for deviceUID: String) -> String? {
+        settings.deviceCustomNames[deviceUID]
+    }
+
+    /// All UID → name entries, for views that also list devices that are not connected.
+    var deviceCustomNames: [String: String] {
+        settings.deviceCustomNames
+    }
+
+    /// Passing `nil` returns the device to its Core Audio name.
+    func setDeviceCustomName(for deviceUID: String, to name: String?) {
+        if let name {
+            settings.deviceCustomNames[deviceUID] = name
+        } else {
+            settings.deviceCustomNames.removeValue(forKey: deviceUID)
         }
         scheduleSave()
     }
@@ -937,6 +960,7 @@ final class SettingsManager {
         settings.softwareDeviceSavedVolumes.removeAll()
         settings.deviceVolumeTierOverride.removeAll()
         settings.deviceIconOverrides.removeAll()
+        settings.deviceCustomNames.removeAll()
         settings.outputDevicePriority.removeAll()
         settings.inputDevicePriority.removeAll()
         settings.hiddenOutputDeviceUIDs.removeAll()

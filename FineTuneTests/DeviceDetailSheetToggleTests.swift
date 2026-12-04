@@ -40,6 +40,7 @@ struct DeviceDetailSheetToggleTests {
             autoDetectedTier: autoDetectedTier,
             currentOverride: currentOverride,
             onOverrideChange: onOverrideChange,
+            onRename: { _ in },
             onDismiss: {}
         )
     }
