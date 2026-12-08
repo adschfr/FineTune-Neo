@@ -91,7 +91,7 @@ Neo is a fork of [FineTune](https://github.com/ronitsingh10/FineTune) by Ronit S
 - **Hide devices.** Eye toggle in edit mode hides output and input devices you don't want in the list, mirroring the app-hide flow
 - **Bluetooth device management.** Connect paired devices directly from the menu bar
 - **Monitor speaker control.** Adjust volume on external displays via DDC
-- **Media keys and volume HUD.** Opt in F10 through F12 control for the default output device, with an optional Tahoe or Classic onscreen HUD. Turn the HUD off when another app already displays volume changes. The write goes through FineTune's volume pipeline, so keys keep working on USB interfaces and HDMI outputs where macOS's own keys are greyed out because the hardware slider is broken.
+- **Media keys and volume HUD.** F10 through F12 control the default output device, with a Tahoe or Classic onscreen HUD. The keys are on by default and need the Accessibility permission, which macOS asks for once at launch. Turn the HUD off when another app already displays volume changes. The write goes through FineTune's volume pipeline, so keys keep working on USB interfaces and HDMI outputs where macOS's own keys are greyed out because the hardware slider is broken.
 - **Menu bar icon.** Pick a style in Settings. The **Speaker** style shows the real level, for the output, the microphone or both, and switches to a slashed speaker when muted. All styles briefly show the new output's symbol when the device changes.
 - **Menu bar app.** Lightweight, always accessible
 - **URL schemes.** Automate volume, mute, device routing, and more from scripts
