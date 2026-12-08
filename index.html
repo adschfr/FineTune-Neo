@@ -101,7 +101,8 @@ picture { display: block; }
 .button:active { transform: scale(0.98); }
 .note { margin-top: var(--space-lg); font-size: var(--text-sm); color: var(--color-muted); max-width: 44ch; }
 .shot { border-radius: var(--radius-card); }
-.hero .shot { width: 384px; margin-inline: auto; }
+.hero .shot { width: 440px; margin-inline: auto; }
+.switcher { width: 384px; }
 
 .row { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--gap-columns); padding-block: var(--space-2xl); border-top: var(--rule-hair) solid var(--color-rule); }
 .row > div > * + * { margin-top: var(--space-lg); }
@@ -145,8 +146,8 @@ footer a { color: var(--color-ink-2); }
       <p class="note">macOS 15.4 or later, Apple silicon and Intel. Free and open source (GPL v3).</p>
     </div>
     <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="switcher-dark.png">
-      <img class="shot" src="switcher-light.png" width="768" height="684" alt="The output switcher of FineTune Neo with a TV selected as output, next to the MacBook speakers and AirPods Pro">
+      <source media="(prefers-color-scheme: dark)" srcset="popup-dark.png">
+      <img class="shot" src="popup-light.png" width="960" height="1102" alt="The FineTune Neo pop-up with four outputs and their volumes, a paired speaker, and two apps with their own volume, one of them with its EQ open">
     </picture>
   </section>
 
@@ -165,12 +166,18 @@ footer a { color: var(--color-ink-2); }
 
   <section class="row">
     <h2>A volume for every app</h2>
-    <ul class="points">
-      <li>Turn a call up and the music under it down. Apps that stay too quiet at full volume can be boosted up to 4x.</li>
-      <li>Music on the speakers, a call on the headphones, or one app on several outputs at once.</li>
-      <li>An EQ per app, with less bass for one and clearer voices for another, plus AutoEQ profiles for thousands of headphone models.</li>
-      <li>Turn the app you're listening to up or down from any other app, and switch outputs with a switcher that works like ⌘Tab.</li>
-    </ul>
+    <div>
+      <ul class="points">
+        <li>Turn a call up and the music under it down. Apps that stay too quiet at full volume can be boosted up to 4x.</li>
+        <li>Music on the speakers, a call on the headphones, or one app on several outputs at once.</li>
+        <li>An EQ per app, with less bass for one and clearer voices for another, plus AutoEQ profiles for thousands of headphone models.</li>
+        <li>Turn the app you're listening to up or down from any other app, and switch outputs with a switcher that works like ⌘Tab.</li>
+      </ul>
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="switcher-dark.png">
+        <img class="shot switcher" src="switcher-light.png" width="768" height="684" alt="The output switcher of FineTune Neo with a TV selected as output, next to the MacBook speakers and AirPods Pro">
+      </picture>
+    </div>
   </section>
 
   <section class="row">
