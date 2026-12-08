@@ -13,7 +13,7 @@ FineTune Neo versions follow YEAR.MONTH.N: the year and month of the release, th
 
 ### Added
 
-- **Your own names for outputs.** macOS doesn't let you rename some outputs, such as an HDMI display, so FineTune showed whatever name the device reported, often a model number. You can now give an output a name of your own: in the popup, click the pencil, then the info button on the output, and type the name into **Name**. FineTune uses it in the popup, the switcher and the settings. Clear the field to get the system name back. Microphones and other apps keep the system name.
+- **Your own names for outputs.** macOS doesn't let you rename some outputs, such as an HDMI display, so FineTune showed whatever name the device reported, often a model number. You can now give an output a name of your own: in the popup, click the pencil, then the info button on the output, and type the name into **Name**. FineTune uses it in the popup, the switcher and the settings. Clear the field to get the system name back. The name stays inside FineTune, so macOS and other apps keep showing the system name. Microphones keep it for now as well: on many devices the output and the microphone are one entry in macOS, and only outputs have an inspector in which you could change or reset the name.
 
 ## 2026.12.0 (2026-12-03)
 
