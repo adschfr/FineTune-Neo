@@ -1,5 +1,6 @@
 // FineTuneTests/SettingsManagerAppSettingsBindingTests.swift
 import Foundation
+import ServiceManagement
 import Testing
 @testable import FineTune
 
@@ -62,6 +63,44 @@ struct SettingsManagerAppSettingsBindingTests {
         #expect(loginItem.calls == [.unregister])
     }
 
+    @Test("Launch: a stored on registers once for an app that the system does not know")
+    func launchRegistersMissingLoginItemOnce() async {
+        let directory = Self.makeTempDirectory()
+        Self.storeLaunchAtLogin(true, checked: false, in: directory)
+        let first = RecordingLaunchAtLogin(status: .notRegistered)
+        let manager = SettingsManager(directory: directory, launchAtLogin: first)
+        #expect(first.calls == [.register])
+        #expect(manager.appSettings.launchAtLogin == true)
+
+        // Later the user removed the item in System Settings.
+        Self.storeLaunchAtLogin(true, checked: true, in: directory)
+        let later = RecordingLaunchAtLogin(status: .notRegistered)
+        let relaunched = SettingsManager(directory: directory, launchAtLogin: later)
+        #expect(later.calls.isEmpty)
+        #expect(relaunched.appSettings.launchAtLogin == false)
+    }
+
+    @Test("Launch: an enabled or blocked item sets the switch")
+    func launchTakesSystemState() async {
+        let directory = Self.makeTempDirectory()
+        Self.storeLaunchAtLogin(true, checked: false, in: directory)
+        let blocked = RecordingLaunchAtLogin(status: .requiresApproval)
+        let off = SettingsManager(directory: directory, launchAtLogin: blocked)
+        #expect(blocked.calls.isEmpty)
+        #expect(off.appSettings.launchAtLogin == false)
+
+        let enabled = RecordingLaunchAtLogin(status: .enabled)
+        let on = SettingsManager(directory: Self.makeTempDirectory(), launchAtLogin: enabled)
+        #expect(enabled.calls.isEmpty)
+        #expect(on.appSettings.launchAtLogin == true)
+    }
+
+    private static func storeLaunchAtLogin(_ value: Bool, checked: Bool, in directory: URL) {
+        let json = #"{"appSettings":{"launchAtLogin":\#(value)},"launchAtLoginChecked":\#(checked)}"#
+        try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        try? Data(json.utf8).write(to: directory.appendingPathComponent("settings.json"))
+    }
+
     private static func makeTempDirectory() -> URL {
         FileManager.default.temporaryDirectory.appendingPathComponent("FineTuneTests-\(UUID().uuidString)")
     }
@@ -71,6 +110,9 @@ struct SettingsManagerAppSettingsBindingTests {
 final class RecordingLaunchAtLogin: LaunchAtLoginControlling {
     enum Call: Equatable { case register, unregister }
     private(set) var calls: [Call] = []
+    let status: SMAppService.Status
+
+    init(status: SMAppService.Status = .notRegistered) { self.status = status }
 
     func register() throws { calls.append(.register) }
     func unregister() throws { calls.append(.unregister) }

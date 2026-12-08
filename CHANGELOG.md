@@ -2,6 +2,12 @@
 
 FineTune Neo versions follow YEAR.MONTH.N: the year and month of the release, then a running number within that month starting at 0. The current version is in [VERSION](VERSION). Until 2026.11.1 the app was called FineTune Fork. Its first release was 1.9.0-fork.1, based on FineTune 1.9.0 by Ronit Singh.
 
+## 2026.12.2 (2026-12-08)
+
+### Fixed
+
+- **Launch at Login after the switch from FineTune Fork.** Neo took the setting over from FineTune Fork and showed **Launch at Login** as on, but macOS didn't know about it, so Neo didn't start after a restart unless you had switched it off and on. Neo now registers once at launch if the switch is on. After that the switch follows macOS: if you remove FineTune Neo under System Settings → General → Login Items & Extensions, it shows off.
+
 ## 2026.12.1 (2026-12-08)
 
 ### Fixed

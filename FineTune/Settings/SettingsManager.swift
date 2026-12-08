@@ -132,18 +132,21 @@ nonisolated struct AppSettings: Codable, Equatable {
 /// isolated (test) instances never change the host app's real login item.
 @MainActor
 protocol LaunchAtLoginControlling {
+    var status: SMAppService.Status { get }
     func register() throws
     func unregister() throws
 }
 
 /// Registers the running app bundle via ServiceManagement.
 struct SystemLaunchAtLogin: LaunchAtLoginControlling {
+    var status: SMAppService.Status { SMAppService.mainApp.status }
     func register() throws { try SMAppService.mainApp.register() }
     func unregister() throws { try SMAppService.mainApp.unregister() }
 }
 
 /// Default for instances with their own settings directory, which only tests create.
 struct NoLaunchAtLogin: LaunchAtLoginControlling {
+    var status: SMAppService.Status { .notRegistered }
     func register() throws {}
     func unregister() throws {}
 }
@@ -210,6 +213,9 @@ final class SettingsManager {
         // User-created EQ presets (named EQ curves)
         var userEQPresets: [UserEQPreset] = []
 
+        /// Set after the first launch that compared the stored switch with the system.
+        var launchAtLoginChecked: Bool = false
+
         init() {}
 
         init(from decoder: Decoder) throws {
@@ -258,6 +264,7 @@ final class SettingsManager {
             favoriteAutoEQProfiles = try c.decodeIfPresent(Set<String>.self, forKey: .favoriteAutoEQProfiles) ?? []
             autoEQPreampEnabled = try c.decodeIfPresent(Bool.self, forKey: .autoEQPreampEnabled) ?? true
             userEQPresets = try c.decodeIfPresent([UserEQPreset].self, forKey: .userEQPresets) ?? []
+            launchAtLoginChecked = try c.decodeIfPresent(Bool.self, forKey: .launchAtLoginChecked) ?? false
         }
     }
 
@@ -269,6 +276,7 @@ final class SettingsManager {
         self.launchAtLogin = launchAtLogin ?? (directory == nil ? SystemLaunchAtLogin() : NoLaunchAtLogin())
         self.settings = Settings()
         loadFromDisk()
+        reconcileLaunchAtLogin()
     }
 
     func getVolume(for identifier: String) -> Float? {
@@ -930,9 +938,22 @@ final class SettingsManager {
         }
     }
 
-    /// Returns the actual launch at login status from the system
-    var isLaunchAtLoginEnabled: Bool {
-        SMAppService.mainApp.status == .enabled
+    /// The stored switch can disagree with the system: settings taken over from FineTune Fork
+    /// say on for an app that never registered, and the user can remove the item in System
+    /// Settings. A stored "on" registers once; after that the system's state wins.
+    private func reconcileLaunchAtLogin() {
+        let wanted = settings.appSettings.launchAtLogin
+        let status = launchAtLogin.status
+        if status == .enabled {
+            settings.appSettings.launchAtLogin = true
+        } else if wanted, status != .requiresApproval, !settings.launchAtLoginChecked {
+            setLaunchAtLogin(true)
+        } else {
+            settings.appSettings.launchAtLogin = false
+        }
+        let changed = settings.appSettings.launchAtLogin != wanted || !settings.launchAtLoginChecked
+        settings.launchAtLoginChecked = true
+        if changed { scheduleSave() }
     }
 
     // MARK: - Reset All Settings
