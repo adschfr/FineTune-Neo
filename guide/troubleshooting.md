@@ -5,7 +5,7 @@
 FineTune requires the **Screen & System Audio Recording** permission to capture and route app audio.
 
 1. Open **System Settings** → **Privacy & Security** → **Screen & System Audio Recording**
-2. Find FineTune in the list and enable it
+2. Find FineTune Neo in the list and enable it
 3. **Restart FineTune** — the permission doesn't take effect until relaunch
 
 If you previously denied the permission prompt, you'll need to enable it manually from System Settings.
@@ -68,7 +68,7 @@ Input and output devices have **separate priority lists** — switch between the
 FineTune's input device monitoring requires separate microphone permission.
 
 1. Open **System Settings** → **Privacy & Security** → **Microphone**
-2. Find FineTune and enable it
+2. Find FineTune Neo and enable it
 3. Restart FineTune
 
 ## Media keys don't control FineTune
