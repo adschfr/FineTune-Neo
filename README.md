@@ -21,10 +21,6 @@
 </p>
 
 <p align="center">
-  <strong>English</strong> · <a href="README.zh-CN.md">简体中文</a>
-</p>
-
-<p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/switcher-dark.png">
     <img src="assets/switcher-light.png" alt="The output switcher with three outputs and three microphones" width="384">
@@ -41,65 +37,64 @@ Neo is a fork of [FineTune](https://github.com/ronitsingh10/FineTune) by Ronit S
 
 ## What it does
 
-- **A volume for every app.** Each app gets a slider and a mute button, and the quiet ones a boost of up to 4x.
-- **Sound where you want it.** Send an app to one output or to several at once, or let it follow the system.
-- **An EQ per app.** Ten bands with presets, plus AutoEQ correction profiles for thousands of headphones.
-- **Volume for outputs that have none.** A TV or monitor over HDMI gets a real volume, and the volume keys work on it.
-- **Devices come and go.** You decide which output wins when several are connected. Apps return to a device when it's back, with their volume, routing and EQ.
-- **Shortcuts for the things you do all day.** App volume, mute, the pop-up, and a switcher for outputs that works like ⌘Tab.
+- **A volume for every app.** Turn a call up and the music under it down, or keep a chat app's sounds quiet while a video plays. Apps that stay too quiet at full volume can be boosted up to 4x.
+- **Sound where you want it.** Music on the speakers, a call on the headphones. An app can also play on several outputs at once, or follow the output macOS uses.
+- **An EQ per app.** Less bass for one app, clearer voices for another. AutoEQ profiles even out the sound of thousands of headphone models.
+- **Volume for outputs that have none.** A TV or monitor over HDMI gets a volume slider, and the volume keys work on it.
+- **Devices come and go.** You decide which output takes over when several are connected. When a device is back, apps return to it with their volume, output and EQ.
+- **Shortcuts for the things you do all day.** Turn the app you're listening to up or down from any other app, open the pop-up with a key, and switch outputs with a switcher that works like ⌘Tab.
 
 <details>
 <summary><strong>The full feature list</strong></summary>
 <br>
 
-**Volume Control**
+**Volume**
 
-- **Per-app volume.** Individual sliders and mute for each application
-- **Per-app volume boost.** 2x / 3x / 4x gain presets
-- **Pinned apps.** Keep apps visible in the menu bar even when they're not playing, so you can configure volume, EQ, and routing in advance
-- **Ignore apps.** Completely disengage FineTune from specific apps. Tears down the audio tap so the app returns to normal macOS audio
-- **Scroll-wheel volume.** Hover any slider in the popup, the HUD, or the EQ panel and scroll to adjust.
+- **Per-app volume and mute.** Every app that plays sound gets a slider and a mute button in the pop-up.
+- **Boost.** 2x, 3x or 4x for apps that stay too quiet at full volume.
+- **Pinned apps.** A pinned app stays in the list while it's silent, so its volume, output and EQ are set before it plays.
+- **Ignored apps.** FineTune leaves an ignored app alone, and it plays as if FineTune weren't running. On a TV or monitor without its own volume control, that means full volume.
+- **Default volume.** The volume an app gets the first time it plays.
+- **Skip apps on calls.** While an app uses the microphone, FineTune leaves it untouched, which avoids quiet call audio and echo. On outputs without their own volume control the call app is still adjusted.
+- **Scrolling.** Scroll over any slider to change it. With **Scroll to Change Volume** on, scrolling over the menu bar icon changes the volume of the current output.
 
 **Keyboard**
 
-- **Global volume hotkeys.** Bind your own keys to **App Volume Up**, **App Volume Down**, and **App Mute** from Settings → Shortcuts. The "app" is whichever is currently making sound, so volume-down while a YouTube tab plays behind a foreground Terminal turns down YouTube, not the terminal. If nothing is audible, the hotkey falls through to the frontmost app.
-- **Toggle the popup from anywhere.** Bind a hotkey to **Toggle FineTune Popup** and the menu bar opens or closes on demand, including from full-screen apps.
-- **Configurable step size.** Pick **Coarse / Normal / Fine / Extra-Fine** under Settings → Shortcuts → Volume Step. The same setting governs the F10–F12 media keys, the global hotkeys, and the popup's arrow-key navigation.
-- **Hold to ramp, auto-unmute on volume-up.** Holding App Volume Up or Down emits repeats the way macOS does for arrow keys. Volume-up while muted unmutes and sets the new level in one keystroke.
-- **Drive the popup with the keyboard.** Once the popup is open, **↑ / ↓** move between rows, **← / →** adjusts the focused row's volume (Shift = 2× step), **M** toggles mute, **Return / Space** activates, **Tab** switches between Output and Input device tabs, **Esc** closes. The focused row autoscrolls to center as you arrow through.
+- **Volume keys.** F10 to F12 control the current output, also on TVs and monitors where macOS greys them out. They're on by default and need the Accessibility permission, which macOS asks for once at launch.
+- **Volume indicator.** Shows the new level when you press a volume key, in the style of macOS 26 (Tahoe) or in the older Classic style. Turn it off if another app already shows one.
+- **Hotkeys for the app you're listening to.** **App Volume Up**, **App Volume Down** and **App Mute** act on the app that is playing, not the one in front. With a YouTube tab playing behind a Terminal window, the YouTube tab gets quieter. If nothing plays, they act on the app in front. Hold a key to keep changing the volume. Volume up on a muted app unmutes it.
+- **The pop-up on a key**, also from full-screen apps.
+- **Output switcher.** Hold the shortcut's modifier keys and press it again to move through the outputs, like ⌘Tab for apps, then let go to switch. A short press switches back to the output used before. A second row shows the microphones, which **Show Microphones** in Settings turns off.
+- **Step size.** Coarse, Normal, Fine or Extra-Fine, for the volume keys, the hotkeys and the arrow keys in the pop-up.
+- **The pop-up by keyboard.** **↑ / ↓** move between rows, **← / →** change the volume (with Shift in double steps), **M** mutes, **Return / Space** makes the selected output or microphone the one in use, **Tab** switches between outputs and microphones, **Esc** closes.
 
-**Audio Routing**
+**Outputs and devices**
 
-- **Multi-device output.** Route audio to multiple devices simultaneously
-- **Audio routing.** Send apps to different outputs or follow system default
-- **Device priority.** Choose which device FineTune switches to when a new device connects, with automatic fallback on disconnect
-- **Auto-restore.** When a device reconnects, apps automatically return to it with their volume, routing, and EQ intact
+- **Where an app plays.** On one output of your choice, on several at once, such as the speakers and the headphones together, or on the output macOS uses.
+- **Device order.** In edit mode, drag outputs into the order you want. When a device connects, FineTune switches to it if it ranks higher than the current one. When it disconnects, the next one in the list takes over.
+- **Apps come back.** When a device reconnects, apps return to it with their volume, output and EQ.
+- **Switched-off displays.** A TV or monitor whose screen is disabled in macOS counts as disconnected while the cable stays plugged in, so the sound moves to the next output.
+- **Names of your own.** Give an output a name in the device inspector, for example an HDMI display that macOS does not let you rename. The name applies inside FineTune only.
+- **Volume control per output.** FineTune uses the output's own volume control, the monitor's control over DDC, or its own software volume. If an output's slider moves but the sound stays the same, switch that output to software volume in the device inspector. FineTune remembers it.
+- **Monitor speakers over DDC.** Changes the volume in the monitor itself, if the monitor supports it. If a display goes dark when FineTune starts, turn this off in Settings.
+- **Device inspector.** The info button on an output shows its connection, sample rate and ID, and lets you change the sample rate.
+- **Hidden devices.** Hide outputs and microphones you never use, in edit mode with the eye icon.
+- **Bluetooth.** Connect paired Bluetooth devices from the pop-up. **Headphones as output only** keeps the built-in microphone as input, so Bluetooth headphones keep their better playback quality.
+- **Microphones.** Set the input level of each microphone. **Lock Input Device** keeps macOS from switching the microphone when a device connects.
+- **System sounds.** Choose where alerts and effects play, and how loud.
 
-**EQ & Correction**
+**EQ and sound**
 
-- **10-band EQ.** 20 presets across 5 categories
-- **User EQ presets.** Save, rename, and manage custom EQ configurations per app
-- **AutoEQ headphone correction.** Search thousands of headphone profiles or import your own ParametricEQ.txt files for per-device frequency response correction
-- **Loudness compensation.** Automatic bass and treble correction at low volumes using ISO 226:2023 equal-loudness contours, with real-time level management to keep perceived loudness consistent
+- **10-band EQ per app.** 20 presets, plus presets of your own that you can save and rename.
+- **AutoEQ.** Search thousands of headphone models for a profile that evens out their frequency response, or import a ParametricEQ.txt file. The profile belongs to the headphones, so it applies to every app that plays on them.
+- **Loudness compensation.** At low volume the ear hears less bass. This adds it back, based on the ISO 226:2023 equal-loudness contours, and keeps the perceived loudness steady.
 
-**Devices & System**
+**Menu bar and appearance**
 
-- **Input device control.** Monitor and adjust microphone levels
-- **Alert volume.** Control macOS notification and alert volume from settings
-- **Smart volume backend.** FineTune auto-picks hardware, DDC, or software volume per device. If the hardware slider on a USB DAC or HDMI output doesn't actually control level, force software volume from the device inspector and FineTune remembers the choice for that device
-- **Device inspector.** Tap the info button on any device row for sample rate (with picker), transport, UID copy, hog-mode banner, and the software-volume override
-- **Hide devices.** Eye toggle in edit mode hides output and input devices you don't want in the list, mirroring the app-hide flow
-- **Bluetooth device management.** Connect paired devices directly from the menu bar
-- **Monitor speaker control.** Adjust volume on external displays via DDC
-- **Media keys and volume HUD.** F10 through F12 control the default output device, with a Tahoe or Classic onscreen HUD. The keys are on by default and need the Accessibility permission, which macOS asks for once at launch. Turn the HUD off when another app already displays volume changes. The write goes through FineTune's volume pipeline, so keys keep working on USB interfaces and HDMI outputs where macOS's own keys are greyed out because the hardware slider is broken.
-- **Menu bar icon.** Pick a style in Settings. The **Speaker** style shows the real level, for the output, the microphone or both, and switches to a slashed speaker when muted. All styles briefly show the new output's symbol when the device changes.
-- **Menu bar app.** Lightweight, always accessible
-- **URL schemes.** Automate volume, mute, device routing, and more from scripts
-
-**Appearance**
-
-- **Light or Dark theme.** Settings → General → Theme matches macOS or locks FineTune to Light or Dark. The menu bar popup, every popover, and the volume HUD switch immediately.
-- **Popup density.** Settings → General → Popup Size picks **Compact / Comfortable / Spacious** with a live tile preview. Compact fits more apps on small screens, Spacious gives bigger hit areas for trackpads.
+- **Menu bar icon.** Pick a style. The **Speaker** style shows the level of the output, the microphone or both, and a crossed-out speaker when muted. Every style briefly shows the new output's symbol when the output changes.
+- **Theme.** Follow macOS, or keep FineTune light or dark.
+- **Pop-up size.** Compact fits more apps on a small screen, Spacious gives larger targets on a trackpad.
+- **Automation.** URL schemes change volume, mute and outputs from Terminal, Shortcuts, Raycast or scripts. See [URL Schemes](guide/url-schemes.md).
 
 </details>
 
@@ -122,9 +117,13 @@ The full list with issue numbers is in [FORK.md](FORK.md), the changes per relea
 ## Install
 
 1. Download [FineTune-Neo.dmg](https://github.com/adschfr/FineTune-Neo/releases/latest/download/FineTune-Neo.dmg), open it and drag **FineTune Neo** to Applications.
-2. The app is not notarized by Apple, so macOS blocks the first launch. Open it once and click **Done**. Then open **System Settings → Privacy & Security**, scroll down and click **Open Anyway**. In Terminal, this does the same: `xattr -dr com.apple.quarantine "/Applications/FineTune Neo.app"`
+2. macOS blocks the first launch because the app is not notarized by Apple (see below). Open it once and click **Done**. Then open **System Settings → Privacy & Security**, scroll down and click **Open Anyway**. In Terminal, this does the same: `xattr -dr com.apple.quarantine "/Applications/FineTune Neo.app"`
 3. Grant **Screen & System Audio Recording** when asked. You do this once, updates keep the permission.
 4. Click the FineTune icon in your menu bar. Apps playing audio appear automatically.
+
+### Why Neo isn't notarized
+
+Notarization needs a membership in Apple's paid developer program. Neo is a hobby project, and I haven't brought myself to join yet. Maybe at some point. For now, this is the compromise. macOS can't check the app with Apple, so it asks you once to allow it. Releases are signed with a certificate of their own, which lets macOS recognize updates as the same app and keep its permissions. The source is open, and you can also build the app yourself.
 
 Good to know:
 
