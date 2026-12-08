@@ -155,6 +155,7 @@ footer a { color: var(--color-ink-2); }
     <div>
       <p>For many TVs and monitors connected over HDMI, macOS offers no volume control. The slider is greyed out and the volume keys do nothing.</p>
       <p>FineTune Neo gives these outputs a volume of their own. The volume keys control it once you allow Accessibility.</p>
+      <p>A display can also get a name of its own in FineTune, since macOS does not let you rename it.</p>
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="menubar-levels-dark.png">
         <img class="strip" src="menubar-levels-light.png" width="1488" height="174" alt="The menu bar icon of FineTune Neo at different volume levels, from muted to 100 %">
@@ -165,10 +166,10 @@ footer a { color: var(--color-ink-2); }
   <section class="row">
     <h2>A volume for every app</h2>
     <ul class="points">
-      <li>Each app has its own slider and mute button. Quiet apps can be boosted up to 4x.</li>
-      <li>An app can play on one output, on several at once, or follow the system output.</li>
-      <li>A 10-band EQ per app, and AutoEQ correction profiles for headphones.</li>
-      <li>Keyboard shortcuts for app volume, mute and switching outputs.</li>
+      <li>Turn a call up and the music under it down. Apps that stay too quiet at full volume can be boosted up to 4x.</li>
+      <li>Music on the speakers, a call on the headphones, or one app on several outputs at once.</li>
+      <li>An EQ per app, with less bass for one and clearer voices for another, plus AutoEQ profiles for thousands of headphone models.</li>
+      <li>Turn the app you're listening to up or down from any other app, and switch outputs with a switcher that works like ⌘Tab.</li>
     </ul>
   </section>
 
@@ -192,11 +193,14 @@ footer a { color: var(--color-ink-2); }
 
   <section class="row">
     <h2>Install</h2>
-    <ol class="steps">
-      <li><span>Download <a href="https://github.com/adschfr/FineTune-Neo/releases/latest/download/FineTune-Neo.dmg">FineTune-Neo.dmg</a>, open it and drag FineTune Neo to Applications.</span></li>
-      <li><span>The app is not notarized by Apple, so macOS blocks the first launch. Open it once, then go to System Settings → Privacy &amp; Security and click Open Anyway.</span></li>
-      <li><span>Grant Screen &amp; System Audio Recording when asked.</span></li>
-    </ol>
+    <div>
+      <ol class="steps">
+        <li><span>Download <a href="https://github.com/adschfr/FineTune-Neo/releases/latest/download/FineTune-Neo.dmg">FineTune-Neo.dmg</a>, open it and drag FineTune Neo to Applications.</span></li>
+        <li><span>macOS blocks the first launch because the app is not notarized by Apple. Open it once, then go to System Settings → Privacy &amp; Security and click Open Anyway.</span></li>
+        <li><span>Grant Screen &amp; System Audio Recording when asked.</span></li>
+      </ol>
+      <p>Notarization needs a membership in Apple's paid developer program. Neo is a hobby project, and I haven't brought myself to join yet. Maybe at some point. For now, this is the compromise. Releases are signed with a certificate of their own, so macOS recognizes updates as the same app and keeps its permissions.</p>
+    </div>
   </section>
 </main>
 
