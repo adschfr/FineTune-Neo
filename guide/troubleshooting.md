@@ -73,10 +73,10 @@ FineTune's input device monitoring requires separate microphone permission.
 
 ## Media keys don't control FineTune
 
-Media keys (F10 / F11 / F12) are on by default and need the **Accessibility** permission so FineTune can observe the keystrokes. macOS asks for it once at launch. If you declined or it doesn't work:
+Media keys (F10 / F11 / F12) are on by default and need the **Accessibility** permission so FineTune can observe the keystrokes. macOS asks for it once at launch. If you declined, or the keys still don't respond:
 
 1. Open **System Settings** → **Privacy & Security** → **Accessibility**
-2. Enable FineTune in the list. If it's already on, toggle it off and back on to clear a rare permission-bootstrap race.
+2. Enable FineTune Neo in the list. If it's already on, toggle it off and back on to clear a rare permission-bootstrap race.
 3. Open FineTune Settings → **Shortcuts**, check that **Media Keys Control** is on, and turn **Volume HUD** off if another app already displays volume changes
 
 If the keys still don't work right after launch, a WindowServer handoff can briefly swallow the first keypress. Try once more; subsequent presses are reliable.
