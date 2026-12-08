@@ -22,8 +22,8 @@
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/switcher-dark.png">
-    <img src="assets/switcher-light.png" alt="The output switcher with three outputs and three microphones" width="384">
+    <source media="(prefers-color-scheme: dark)" srcset="assets/popup-dark.png">
+    <img src="assets/popup-light.png" alt="The FineTune Neo pop-up with four outputs and their volumes, a paired speaker, and two apps with their own volume, one of them with its EQ open" width="440">
   </picture>
 </p>
 
@@ -43,6 +43,13 @@ Neo is a fork of [FineTune](https://github.com/ronitsingh10/FineTune) by Ronit S
 - **Volume for outputs that have none.** A TV or monitor over HDMI gets a volume slider, and the volume keys work on it.
 - **Devices come and go.** You decide which output takes over when several are connected. When a device is back, apps return to it with their volume, output and EQ.
 - **Shortcuts for the things you do all day.** Turn the app you're listening to up or down from any other app, open the pop-up with a key, and switch outputs with a switcher that works like ⌘Tab.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/switcher-dark.png">
+    <img src="assets/switcher-light.png" alt="The output switcher with three outputs and three microphones" width="384">
+  </picture>
+</p>
 
 <details>
 <summary><strong>The full feature list</strong></summary>
