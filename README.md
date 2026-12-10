@@ -34,8 +34,6 @@ With a TV or monitor over HDMI, macOS usually greys out the volume slider, and t
 
 Neo is a fork of [FineTune](https://github.com/ronitsingh10/FineTune) by Ronit Singh. I started it because my TV has no volume control of its own, and with the original a video sometimes started at full volume. Most changes since then are fixes for setups like that.
 
-> Until 2026.11.1 the app was called FineTune Fork.
-
 ## What it does
 
 - **A volume for every app.** Turn a call up and the music under it down, or keep a chat app's sounds quiet while a video plays. Apps that stay too quiet at full volume can be boosted up to 4x.
@@ -124,6 +122,8 @@ The full list with issue numbers is in [FORK.md](FORK.md), the changes per relea
 
 ## Install
 
+Requires macOS 15.4 (Sequoia) or later, Apple silicon or Intel.
+
 1. Download [FineTune-Neo.dmg](https://github.com/adschfr/FineTune-Neo/releases/latest/download/FineTune-Neo.dmg), open it and drag **FineTune Neo** to Applications.
 2. macOS blocks the first launch because the app is not notarized by Apple (see below). Open it once and click **Done**. Then open **System Settings → Privacy & Security**, scroll down and click **Open Anyway**. In Terminal, this does the same: `xattr -dr com.apple.quarantine "/Applications/FineTune Neo.app"`
 3. Grant **Screen & System Audio Recording** when asked. You do this once, updates keep the permission.
@@ -141,7 +141,7 @@ Good to know:
 
 ### Coming from FineTune Fork
 
-Install Neo and open it. It takes over your settings, asks to quit FineTune Fork if it's still open, and offers to move it to the Trash.
+Until 2026.11.1 the app was called FineTune Fork. Install Neo and open it. It takes over your settings, asks to quit FineTune Fork if it's still open, and offers to move it to the Trash.
 
 To macOS, Neo is a new app. So it asks for the audio permission once more, and for Accessibility unless you switched the media keys off. **Launch at Login** needs to be switched on again too.
 
@@ -154,8 +154,6 @@ cd FineTune-Neo
 ```
 
 This needs Xcode. It builds a Release, installs it as `/Applications/FineTune Neo.app` and launches it. [FORK.md](FORK.md) explains signing and the test script.
-
-> **Tip:** Want FineTune to switch to a specific device whenever you connect it? Open edit mode (pencil icon) and drag it above the built-in speakers. You do this once, and the order is kept.
 
 ## Documentation
 
@@ -177,11 +175,6 @@ This needs Xcode. It builds a Release, installs it as `/Applications/FineTune Ne
 
 - **Report a bug:** [open an issue](https://github.com/adschfr/FineTune-Neo/issues). For audio problems, include your macOS version, the output device (for example "TV over HDMI") and which apps were playing.
 - **Contribute code:** see [CONTRIBUTING.md](CONTRIBUTING.md).
-
-## Requirements
-
-- macOS 15.4 (Sequoia) or later, Apple silicon or Intel
-- Screen & System Audio Recording permission (asked on first launch)
 
 ## Support
 
