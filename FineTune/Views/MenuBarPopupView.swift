@@ -584,6 +584,8 @@ struct MenuBarPopupView: View {
                 }
                 ForEach(sortedDevices) { device in
                     let selection = audioEngine.getAutoEQSelection(for: device.uid)
+                    let status: String? = audioEngine.isOutputOnAnotherDevice(device.uid)
+                        ? DeviceRow.onAnotherDeviceStatus : nil
                     let profileName: String? = {
                         guard let sel = selection else { return nil }
                         return audioEngine.autoEQProfileManager.profile(for: sel.profileID)?.name
@@ -633,7 +635,8 @@ struct MenuBarPopupView: View {
                             audioEngine.setAutoEQPreampEnabled(!audioEngine.autoEQPreampEnabled)
                         },
                         isFocused: hasKeyboardEngaged && selectedRow == .device(uid: device.uid),
-                        iconOverrideSymbol: audioEngine.settingsManager.getDeviceIconOverride(for: device.uid)
+                        iconOverrideSymbol: audioEngine.settingsManager.getDeviceIconOverride(for: device.uid),
+                        statusText: status
                     )
                     .id(PopupKeyboardNavModel.RowID.device(uid: device.uid))
                 }

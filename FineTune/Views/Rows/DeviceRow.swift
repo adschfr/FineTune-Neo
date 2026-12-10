@@ -43,6 +43,8 @@ struct DeviceRow: View {
     let onAutoEQPreampToggle: (() -> Void)?
     let isFocused: Bool
     let iconOverrideSymbol: String?
+    /// A short state shown under the name, before the AutoEQ profile (e.g. "On another device").
+    let statusText: String?
 
     @State private var sliderValue: Double
     @State private var isEditing = false
@@ -94,7 +96,8 @@ struct DeviceRow: View {
         autoEQPreampEnabled: Bool = true,
         onAutoEQPreampToggle: (() -> Void)? = nil,
         isFocused: Bool = false,
-        iconOverrideSymbol: String? = nil
+        iconOverrideSymbol: String? = nil,
+        statusText: String? = nil
     ) {
         self.device = device
         self.isDefault = isDefault
@@ -118,6 +121,7 @@ struct DeviceRow: View {
         self.onAutoEQPreampToggle = onAutoEQPreampToggle
         self.isFocused = isFocused
         self.iconOverrideSymbol = iconOverrideSymbol
+        self.statusText = statusText
         self._sliderValue = State(initialValue: Self.volumeToSlider(volume, backend: volumeBackend))
     }
 
@@ -155,7 +159,7 @@ struct DeviceRow: View {
                         .lineLimit(1)
                         .help(device.name)
 
-                    if let subtitle = Self.autoEQSubtitle(profileName: autoEQProfileName, isEnabled: autoEQEnabled) {
+                    if let subtitle = Self.subtitle(status: statusText, profileName: autoEQProfileName, isEnabled: autoEQEnabled) {
                         Text(subtitle)
                             .font(.system(size: 9))
                             .foregroundStyle(DesignTokens.Colors.textTertiary)
@@ -270,6 +274,16 @@ extension DeviceRow {
         guard let profileName else { return nil }
         return isEnabled ? profileName : "\(profileName) (off)"
     }
+
+    /// The line under the name: the status first, then the AutoEQ profile.
+    static func subtitle(status: String?, profileName: String?, isEnabled: Bool) -> String? {
+        let parts = [status, autoEQSubtitle(profileName: profileName, isEnabled: isEnabled)].compactMap { $0 }
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
+    }
+
+    /// Status of a Bluetooth output that another device (a phone, a tablet) has taken while
+    /// macOS keeps it listed. macOS does not tell apps what kind of device took it.
+    static let onAnotherDeviceStatus = "On another device"
 }
 
 // MARK: - Previews

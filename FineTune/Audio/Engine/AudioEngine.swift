@@ -165,6 +165,12 @@ final class AudioEngine {
         deviceMonitor.outputDevices
     }
 
+    /// Whether another device has just taken this listed Bluetooth output (see
+    /// `AudioDeviceMonitor.outputsOwnedElsewhere`).
+    func isOutputOnAnotherDevice(_ uid: String) -> Bool {
+        deviceMonitor.outputsOwnedElsewhere.contains(uid)
+    }
+
     /// Bluetooth outputs another device owns right now (see `AudioDeviceMonitor.outputsInUseElsewhere`).
     var outputsInUseElsewhere: [AudioDevice] {
         deviceMonitor.outputsInUseElsewhere
