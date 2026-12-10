@@ -159,5 +159,12 @@ struct AppRowControls: View {
             .animation(DesignTokens.Animation.hover, value: isEQButtonHovered)
         }
         .fixedSize()
+        // Scrolling writes the override like a drag but has no end that clears it. A volume
+        // that no longer matches it came from elsewhere, e.g. the percentage field.
+        .onChange(of: volume) { _, newVolume in
+            if let shown = dragOverrideValue, abs(VolumeMapping.gainToSlider(newVolume) - shown) > 0.0005 {
+                dragOverrideValue = nil
+            }
+        }
     }
 }
