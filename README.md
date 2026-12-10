@@ -10,7 +10,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/adschfr/FineTune-Neo/releases/latest/download/FineTune-Neo.dmg"><img src="assets/download-badge.svg" alt="Download for macOS" height="48"/></a>
+  <a href="https://github.com/adschfr/FineTune-Neo/releases/latest/download/FineTune-Neo.dmg"><img src="assets/download-badge.svg" alt="Download for macOS" height="48"/></a><br>
+  <sub>Not notarized by Apple, so macOS blocks the first launch. See <a href="#install">Install</a> for how to allow it.</sub>
 </p>
 
 <p align="center">
