@@ -125,6 +125,50 @@ struct OutputDeviceFlapRoutingTests {
         }
     }
 
+    @Test("A pinned app whose move back failed returns at the next reconnect")
+    func pinnedAppReturnsAfterFailedMoveBack() async throws {
+        let fix = FlapFixture()
+        let app = makeApps()[0]
+        fix.play([app])
+        fix.engine.setDevice(for: app, deviceUID: fix.tv.uid)
+        let tap = try #require(fix.currentTap(for: app))
+
+        fix.disconnectTV()
+        await fix.engine.waitForRoutingPasses()
+        #expect(tap.currentDeviceUIDs == [fix.speakers.uid])
+
+        // The display is back for a moment, too short for the move back to succeed.
+        tap.switchError = FakeTapError()
+        fix.reconnectTV()
+        await fix.engine.waitForRoutingPasses()
+        #expect(tap.currentDeviceUIDs == [fix.speakers.uid])
+        tap.switchError = nil
+
+        fix.disconnectTV()
+        fix.reconnectTV()
+        await fix.engine.waitForRoutingPasses()
+
+        #expect(fix.currentTap(for: app)?.currentDeviceUIDs == [fix.tv.uid])
+    }
+
+    @Test("A reconnect leaves an app on several outputs as it is")
+    func reconnectKeepsMultiOutput() async throws {
+        let fix = FlapFixture()
+        let app = makeApps()[0]
+        fix.play([app])
+        fix.engine.setDevice(for: app, deviceUID: fix.tv.uid)
+        let tap = try #require(fix.currentTap(for: app))
+        let both = [fix.speakers.uid, fix.tv.uid]
+        fix.engine.setSelectedDeviceUIDs(for: app, to: Set(both))
+        fix.engine.setDeviceSelectionMode(for: app, to: .multi)
+        #expect(await waitUntil { tap.currentDeviceUIDs == both })
+
+        fix.reconnectTV()
+        await fix.engine.waitForRoutingPasses()
+
+        #expect(tap.switchTargets == [both])
+    }
+
     @Test("Reconnect before any fallback move ran")
     func reconnectBeforeFallbackMoves() async throws {
         let fix = FlapFixture()

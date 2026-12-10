@@ -1872,8 +1872,10 @@ final class AudioEngine {
             let persistedUID = settingsManager.getDeviceRouting(for: app.persistenceIdentifier)
             guard persistedUID == deviceUID else { continue }
 
-            // App was pinned to this device - switch it back
-            guard appDeviceRouting[app.id] != deviceUID else { continue }
+            // App was pinned to this device - switch it back. The routing alone does not
+            // tell: it is written before the move, and an earlier move back may have failed.
+            let isThere = tap.currentDeviceUIDs == [deviceUID] || getDeviceSelectionMode(for: app) == .multi
+            guard appDeviceRouting[app.id] != deviceUID || !isThere else { continue }
 
             affectedApps.append(app)
             appDeviceRouting[app.id] = deviceUID
