@@ -1880,7 +1880,9 @@ final class AudioEngine {
             let isThere = tap.currentDeviceUIDs == [deviceUID] || getDeviceSelectionMode(for: app) == .multi
             guard appDeviceRouting[app.id] != deviceUID || !isThere else { continue }
 
-            affectedApps.append(app)
+            // Counted once: a re-entry while the move back is still running, or a second
+            // try after a failed one, is not a new return.
+            if appDeviceRouting[app.id] != deviceUID { affectedApps.append(app) }
             appDeviceRouting[app.id] = deviceUID
             // Remove from followsDefault since we're restoring explicit routing
             followsDefault.remove(app.id)
