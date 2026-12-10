@@ -1,6 +1,6 @@
 # Contributing to FineTune Neo
 
-Thank you for your interest in contributing to FineTune!
+Thank you for your interest in contributing to FineTune Neo!
 
 ## Building from Source
 
@@ -10,17 +10,19 @@ Thank you for your interest in contributing to FineTune!
    cd FineTune-Neo
    ```
 
-2. Open in Xcode:
+2. Build, install and launch:
    ```bash
-   open FineTune.xcodeproj
+   ./scripts/install-neo.sh
    ```
+   This needs Xcode. It builds a Release and installs it as `/Applications/FineTune Neo.app`. [FORK.md](FORK.md) explains signing.
 
-3. Set your development team in Xcode:
-   - Select the FineTune target
-   - Go to Signing & Capabilities
-   - Select your team from the dropdown
+3. Run the unit tests:
+   ```bash
+   ./scripts/test.sh
+   ```
+   A test run does not create taps, request permissions or touch the installed app.
 
-4. Build and run (Cmd+R)
+To run a Debug build from Xcode instead, set your own signing under Signing & Capabilities and quit the installed app first. Both would process the same apps and use the same settings file.
 
 ## Submitting Issues
 
@@ -46,7 +48,7 @@ Thank you for your interest in contributing to FineTune!
 
 ## Audio Callback Guidelines
 
-Code running in `processAudio()` must be real-time safe:
+Code running in `processAudioCallback()` must be real-time safe:
 
 - No memory allocations (`malloc`, `new`, `Array.append`)
 - No locks (`NSLock`, `DispatchSemaphore`, `os_unfair_lock`)
@@ -57,6 +59,7 @@ Code running in `processAudio()` must be real-time safe:
 ## Testing
 
 Before submitting:
+- Run `./scripts/test.sh`
 - Test with 2+ output devices
 - Test device hot-plug (disconnect during playback)
 - Test with 5+ apps playing audio simultaneously
