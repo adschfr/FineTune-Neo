@@ -277,36 +277,121 @@ struct AudioEngineTapLifecycleTests {
         #expect(!tap.isInvalidated)
     }
 
-    @Test("While an output is in use elsewhere, a resumed app's tap waits before it restarts")
-    func resumeWaitsWhileOutputInUseElsewhere() async throws {
+    /// The phone takes the AirPods: they leave the device list and show up as in use elsewhere.
+    private func handOff(_ fix: Fixture) -> String {
+        let uid = "AA-BB-CC-DD-EE-FF:output"
+        fix.deviceMonitor.outputsInUseElsewhere = [
+            AudioDevice(id: 99, uid: uid, name: "AirPods", icon: nil, supportsAutoEQ: false)
+        ]
+        fix.deviceMonitor.onDeviceDisconnected?(uid, "AirPods")
+        return uid
+    }
+
+    @Test("After a hand-off a quiet playing tap stops and lets its app play on its own")
+    func quietTapIsReleasedAfterHandOff() async throws {
+        let fix = makeFixture()
+        let app = makePlayer()
+        let tap = try startPlaying(fix, app)
+        _ = handOff(fix)
+
+        tap.audioLevel = 0
+        fix.publish([app])
+        fix.clock.advance(1)
+        fix.publish([app])
+        #expect(!tap.isSuspended)
+
+        fix.clock.advance(AudioEngine.handOffReleaseAfter)
+        fix.publish([app])
+        #expect(tap.isSuspended)
+        #expect(tap.passesSoundWhileSuspended)
+
+        // The app keeps its output open: the tap stays stopped.
+        fix.clock.advance(5)
+        fix.publish([app])
+        await settle()
+        #expect(tap.isSuspended)
+    }
+
+    @Test("A tap that carries sound after a hand-off keeps running")
+    func playingTapIsNotReleasedAfterHandOff() throws {
+        let fix = makeFixture()
+        let app = makePlayer()
+        let tap = try startPlaying(fix, app)
+        _ = handOff(fix)
+        tap.audioLevel = 0.3
+        fix.publish([app])
+        fix.clock.advance(5)
+        fix.publish([app])
+        #expect(!tap.isSuspended)
+        #expect(!tap.passesSoundWhileSuspended)
+    }
+
+    @Test("A released app that restarts its output plays on its own for the hold, then its tap starts muted")
+    func releasedAppRestartingGetsHoldThenTap() async throws {
+        let fix = makeFixture()
+        let app = makePlayer()
+        let tap = try startPlaying(fix, app)
+        _ = handOff(fix)
+        fix.clock.advance(AudioEngine.handOffReleaseAfter + 0.1)
+        fix.publish([app])
+        fix.clock.advance(AudioEngine.handOffReleaseAfter + 0.1)
+        fix.publish([app])
+        #expect(tap.isSuspended)
+
+        fix.running.ids = []
+        fix.publish([app])
+        fix.running.ids.insert(mainProcess)
+        fix.publish([app])
+        #expect(tap.isSuspended)
+        #expect(tap.passesSoundWhileSuspended)
+
+        fix.clock.advance(AudioEngine.handBackHold)
+        fix.publish([app])
+        #expect(!tap.isSuspended)
+        #expect(!tap.passesSoundWhileSuspended)
+    }
+
+    @Test("A suspended app that starts playing during a hand-off plays on its own for the hold first")
+    func suspendedAppGetsHoldDuringHandOff() throws {
         let fix = makeFixture()
         let app = makePlayer()
         let tap = try startPlaying(fix, app)
         stayIdle(fix, app, for: 10)
         #expect(tap.isSuspended)
-        fix.deviceMonitor.outputsInUseElsewhere = [
-            AudioDevice(id: 99, uid: "AA-BB-CC-DD-EE-FF:output", name: "AirPods", icon: nil, supportsAutoEQ: false)
-        ]
+        _ = handOff(fix)
 
         fix.running.ids.insert(mainProcess)
         fix.publish([app])
-        await settle()
         #expect(tap.isSuspended)
-
-        fix.clock.advance(0.5)
-        fix.publish([app])
-        await settle()
-        #expect(tap.isSuspended)
+        #expect(tap.passesSoundWhileSuspended)
 
         fix.clock.advance(AudioEngine.handBackHold)
         fix.publish([app])
-        await settle()
         #expect(!tap.isSuspended)
         #expect(tap.resumeCount == 1)
+        #expect(!tap.passesSoundWhileSuspended)
     }
 
-    @Test("Without an output in use elsewhere a resumed app's tap restarts at once")
-    func resumeIsImmediateWithoutOutputInUseElsewhere() async throws {
+    @Test("When the output comes back, released taps start and mute their app again")
+    func handOffEndsWhenOutputReturns() throws {
+        let fix = makeFixture()
+        let app = makePlayer()
+        let tap = try startPlaying(fix, app)
+        let uid = handOff(fix)
+        fix.clock.advance(AudioEngine.handOffReleaseAfter + 0.1)
+        fix.publish([app])
+        fix.clock.advance(AudioEngine.handOffReleaseAfter + 0.1)
+        fix.publish([app])
+        #expect(tap.isSuspended)
+
+        fix.deviceMonitor.outputsInUseElsewhere = []
+        fix.deviceMonitor.onDeviceConnected?(uid, "AirPods")
+        #expect(!tap.isSuspended)
+        #expect(!tap.passesSoundWhileSuspended)
+    }
+
+    @Test("Without a hand-off a resumed app's tap restarts at once")
+    func resumeIsImmediateWithoutHandOff() async throws {
         let fix = makeFixture()
         let app = makePlayer()
         let tap = try startPlaying(fix, app)
