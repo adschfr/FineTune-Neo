@@ -32,6 +32,14 @@ final class AutoEQProcessor: BiquadProcessor, @unchecked Sendable {
         )
     }
 
+    /// The processor of a crossfade's second tap. It takes the preamp mode of `primary` and
+    /// `profile`, or without one of its own the profile of `primary`.
+    convenience init(sampleRate: Double, continuing primary: AutoEQProcessor?, profile: AutoEQProfile?) {
+        self.init(sampleRate: sampleRate)
+        _preampEnabled = primary?._preampEnabled ?? true
+        if let profile = profile ?? primary?.currentProfile { updateProfile(profile) }
+    }
+
     // MARK: - Profile Update
 
     /// Update the correction profile (call from main thread).

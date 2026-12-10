@@ -1212,13 +1212,7 @@ final class ProcessTapController: ProcessTapControlling {
         }
         secondaryEQProcessor = secEQ
 
-        let secAutoEQ = AutoEQProcessor(sampleRate: sampleRate)
-        if let profile = autoEQProfile {
-            secAutoEQ.updateProfile(profile)
-        } else if let profile = autoEQProcessor?.currentProfile {
-            secAutoEQ.updateProfile(profile)
-        }
-        secondaryAutoEQProcessor = secAutoEQ
+        secondaryAutoEQProcessor = AutoEQProcessor(sampleRate: sampleRate, continuing: autoEQProcessor, profile: autoEQProfile)
 
         let secLoudnessEqualizer = LoudnessEqualizer(settings: loudnessEqualizerProcessor?.currentSettings ?? LoudnessEqualizerSettings(), sampleRate: Float(sampleRate))
         secondaryLoudnessEqualizerProcessor = secLoudnessEqualizer
