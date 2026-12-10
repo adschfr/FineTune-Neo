@@ -390,6 +390,28 @@ struct AudioEngineTapLifecycleTests {
         #expect(!tap.passesSoundWhileSuspended)
     }
 
+    @Test("A released tap whose app is missing when the output returns starts after the move")
+    func releasedTapStartsAfterReturnEvenIfAppMissing() async throws {
+        let fix = makeFixture()
+        let app = makePlayer()
+        let tap = try startPlaying(fix, app)
+        let uid = handOff(fix)
+        fix.publish([app])
+        fix.clock.advance(AudioEngine.handOffReleaseAfter)
+        fix.publish([app])
+        #expect(tap.isSuspended)
+
+        // The output returns while the app is briefly missing from the process list.
+        fix.publish([])
+        fix.deviceMonitor.outputsInUseElsewhere = []
+        fix.deviceMonitor.onDeviceConnected?(uid, "AirPods")
+        #expect(tap.isSuspended)
+
+        fix.publish([app])
+        #expect(await waitUntil { !tap.isSuspended })
+        #expect(!tap.passesSoundWhileSuspended)
+    }
+
     @Test("After the hand-off window, released taps start again and taps are no longer let go")
     func handOffEndsAfterWindow() throws {
         let fix = makeFixture()

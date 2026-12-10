@@ -2602,11 +2602,31 @@ final class AudioEngine {
         handOffStartedAt = nil
         handOffWatch?.cancel()
         handOffWatch = nil
+        let released = Set(tapsReleasedForHandBack.keys)
         tapsReleasedForHandBack.removeAll()
         releasedAppsStopped.removeAll()
         tapQuietSince.removeAll()
         // Restarts the taps of playing apps; they mute their app while they run.
         syncTapsWithProcessState()
+        // A released tap is stopped while its app plays, which nothing else expects: the
+        // app list does not change, and a routing pass moves a stopped tap without starting
+        // it. When the output comes back the default moves to it, and during that change
+        // the app can be briefly missing from the process list, so the sync above may skip
+        // it (21:01:54: Chrome's tap moved to the AirPods stopped and stayed silent). So a
+        // pass of its own starts every released tap after any queued move, and a few later
+        // syncs catch an app that was missing.
+        for pid in released where taps[pid]?.isSuspended == true { tapsToResumeAfterRoute.insert(pid) }
+        if !tapsToResumeAfterRoute.isEmpty {
+            enqueueRoutingPass { [weak self] in
+                await self?.switchFollowsDefaultTapsToCurrentRoute()
+            }
+        }
+        Task { [weak self] in
+            for delay in [0.5, 1.5, 3.0] {
+                try? await Task.sleep(for: .seconds(delay))
+                self?.syncTapsWithProcessState()
+            }
+        }
         for pid in tapsPassingSound { taps[pid]?.setPassesSoundWhileSuspended(false) }
         tapsPassingSound.removeAll()
         logger.notice("Hand-off over, taps work as usual")
