@@ -100,6 +100,7 @@ picture { display: block; }
 .button:hover { background: var(--color-accent-hover); }
 .button:active { transform: scale(0.98); }
 .note { margin-top: var(--space-lg); font-size: var(--text-sm); color: var(--color-muted); max-width: 44ch; }
+.note + .note { margin-top: var(--space-xs); }
 .shot { border-radius: var(--radius-card); }
 .hero .shot { width: 440px; margin-inline: auto; }
 .switcher { width: 384px; }
@@ -144,6 +145,7 @@ footer a { color: var(--color-ink-2); }
         <a class="button" href="https://github.com/adschfr/FineTune-Neo/releases/latest/download/FineTune-Neo.dmg">Download for macOS</a>
       </div>
       <p class="note">macOS 15.4 or later, Apple silicon and Intel. Free and open source (GPL v3).</p>
+      <p class="note">Not notarized by Apple, so macOS blocks the first launch. See <a href="#install">Install</a> for how to allow it.</p>
     </div>
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset="popup-dark.png">
@@ -198,7 +200,7 @@ footer a { color: var(--color-ink-2); }
     </div>
   </section>
 
-  <section class="row">
+  <section class="row" id="install">
     <h2>Install</h2>
     <div>
       <ol class="steps">
