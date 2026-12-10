@@ -1,7 +1,8 @@
 // FineTuneTests/MultiOutputFollowDefaultTests.swift
 //
 // An app set to several outputs keeps the "follows the default" mark it had before. A
-// change of the default output must not move its tap to that one device.
+// change of the default output must not move a tap that plays on several outputs. A tap
+// on one output, such as a fallback with none of the chosen outputs connected, follows.
 
 import Testing
 import Foundation
@@ -12,26 +13,30 @@ import AudioToolbox
 @Suite("Multi-device output while the default output changes")
 @MainActor
 struct MultiOutputFollowDefaultTests {
+    private let speakers = AudioDevice(id: AudioDeviceID(43), uid: "uid-speakers", name: "Speakers", icon: nil, supportsAutoEQ: false)
+    private let tv = AudioDevice(id: AudioDeviceID(42), uid: "uid-tv", name: "LG TV", icon: nil, supportsAutoEQ: false)
+    private let headphones = AudioDevice(id: AudioDeviceID(44), uid: "uid-headphones", name: "Headphones", icon: nil, supportsAutoEQ: false)
+    private let app = AudioApp(id: 4242, processObjectIDs: [], name: "Player", icon: NSImage(), bundleID: "com.test.multioutput")
 
-    @Test("An app on two outputs stays on both when the default changes")
-    func defaultChangeKeepsMultiOutput() async throws {
+    private let deviceMonitor = MockAudioDeviceMonitor()
+    private let deviceVolume: MockDeviceVolumeProviding
+    private let taps = FakeTapFactory()
+    private let engine: AudioEngine
+
+    init() {
         let settings = SettingsManager(directory: FileManager.default.temporaryDirectory
             .appendingPathComponent("FineTuneTests-\(UUID().uuidString)"))
-        let deviceMonitor = MockAudioDeviceMonitor()
-        let speakers = AudioDevice(id: AudioDeviceID(43), uid: "uid-speakers", name: "Speakers", icon: nil, supportsAutoEQ: false)
-        let tv = AudioDevice(id: AudioDeviceID(42), uid: "uid-tv", name: "LG TV", icon: nil, supportsAutoEQ: false)
-        let headphones = AudioDevice(id: AudioDeviceID(44), uid: "uid-headphones", name: "Headphones", icon: nil, supportsAutoEQ: false)
         for device in [speakers, tv, headphones] { deviceMonitor.addOutputDevice(device) }
 
-        let deviceVolume = MockDeviceVolumeProviding(deviceMonitor: deviceMonitor)
+        deviceVolume = MockDeviceVolumeProviding(deviceMonitor: deviceMonitor)
         deviceVolume.volumes = [speakers.id: 0.6, tv.id: 0.6, headphones.id: 0.6]
         deviceVolume.defaultDeviceID = speakers.id
         deviceVolume.defaultDeviceUID = speakers.uid
 
         let permission = AudioRecordingPermission()
         permission.status = .authorized
-        let taps = FakeTapFactory()
-        let engine = AudioEngine(
+        let taps = self.taps
+        engine = AudioEngine(
             permission: permission,
             settingsManager: settings,
             autoEQProfileManager: AutoEQProfileManager.isolated(),
@@ -40,26 +45,64 @@ struct MultiOutputFollowDefaultTests {
             deviceVolumeMonitor: deviceVolume,
             tapFactory: { app, uids, source in try taps.make(app: app, deviceUIDs: uids, source: source) },
             isAlive: { _ in true },
+            // The app plays to the speakers, the default at the start.
+            processOutputDeviceUIDs: { _ in ["uid-speakers"] },
             startMonitorsAutomatically: false
         )
+    }
 
-        let app = AudioApp(id: 4242, processObjectIDs: [], name: "Player", icon: NSImage(), bundleID: "com.test.multioutput")
+    /// The app's tap, following the default output, which is the speakers.
+    private func tapOnSpeakers() throws -> FakeTapController {
         engine.setDevice(for: app, deviceUID: nil)
         let tap = try #require(taps.last)
         #expect(tap.currentDeviceUIDs == [speakers.uid])
+        return tap
+    }
+
+    private func makeDefault(_ device: AudioDevice) async {
+        deviceVolume.defaultDeviceID = device.id
+        deviceVolume.defaultDeviceUID = device.uid
+        deviceVolume.onDefaultDeviceChanged?(device.uid)
+        await engine.waitForRoutingPasses()
+        await settle()
+    }
+
+    @Test("An app on two outputs stays on both when the default changes")
+    func defaultChangeKeepsMultiOutput() async throws {
+        let tap = try tapOnSpeakers()
+        let both = [speakers.uid, tv.uid]
+        engine.setSelectedDeviceUIDs(for: app, to: Set(both))
+        engine.setDeviceSelectionMode(for: app, to: .multi)
+        #expect(await waitUntil { tap.currentDeviceUIDs == both })
+
+        await makeDefault(headphones)
+
+        #expect(engine.getDeviceSelectionMode(for: app) == .multi)
+        #expect(tap.currentDeviceUIDs == both)
+    }
+
+    @Test("A tap on two outputs captures the app on any device, not only on the default")
+    func multiOutputTapUsesProcessWideTap() async throws {
+        let tap = try tapOnSpeakers()
+        #expect(tap.tapSourceDeviceUID == speakers.uid)
 
         let both = [speakers.uid, tv.uid]
         engine.setSelectedDeviceUIDs(for: app, to: Set(both))
         engine.setDeviceSelectionMode(for: app, to: .multi)
         #expect(await waitUntil { tap.currentDeviceUIDs == both })
 
-        deviceVolume.defaultDeviceID = headphones.id
-        deviceVolume.defaultDeviceUID = headphones.uid
-        deviceVolume.onDefaultDeviceChanged?(headphones.uid)
-        await engine.waitForRoutingPasses()
-        await settle()
+        #expect(tap.tapSourceDeviceUID == nil)
+    }
 
-        #expect(engine.getDeviceSelectionMode(for: app) == .multi)
-        #expect(tap.currentDeviceUIDs == both)
+    @Test("An app in Multi that plays on one output follows the default")
+    func defaultChangeMovesAppOnOneOutput() async throws {
+        let tap = try tapOnSpeakers()
+        // No output is ticked, so the tap stays where it was.
+        engine.setDeviceSelectionMode(for: app, to: .multi)
+        #expect(tap.currentDeviceUIDs == [speakers.uid])
+
+        await makeDefault(headphones)
+
+        #expect(tap.currentDeviceUIDs == [headphones.uid])
     }
 }

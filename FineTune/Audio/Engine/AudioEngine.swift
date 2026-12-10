@@ -1619,8 +1619,9 @@ final class AudioEngine {
         let waiting = pids.filter(tapsToResumeAfterRoute.contains)
         for pid in waiting + pids.filter({ !waiting.contains($0) }) {
             // An app on several outputs keeps its follows-default mark and stays where it is.
+            // On one output, such as a fallback with none of its own connected, it follows.
             guard followsDefault.contains(pid), let tap = taps[pid],
-                  volumeState.getDeviceSelectionMode(for: pid) != .multi,
+                  !(volumeState.getDeviceSelectionMode(for: pid) == .multi && tap.currentDeviceUIDs.count > 1),
                   let targetUID = appDeviceRouting[pid],
                   tap.currentDeviceUIDs != [targetUID] else { continue }
             let app = tap.app
@@ -2279,8 +2280,11 @@ final class AudioEngine {
     /// full scale. So while such an output is connected or known from earlier use, every app
     /// gets the process-wide tap, which mutes it on all devices; that costs multichannel
     /// capture and nothing else.
+    ///
+    /// A tap on several outputs stays where it is when the default changes, while the app
+    /// moves on. It gets the process-wide tap as well.
     private func preferredTapSourceDeviceUID(for app: AudioApp, outputUIDs: [String], isFollowsDefault: Bool) -> String? {
-        guard isFollowsDefault, !mayPlayToSoftwareVolumeOutput else { return nil }
+        guard isFollowsDefault, outputUIDs.count == 1, !mayPlayToSoftwareVolumeOutput else { return nil }
         guard let defaultUID = deviceVolumeMonitor.defaultDeviceUID, outputUIDs.contains(defaultUID) else { return nil }
         return processOutputDeviceUIDs(app).contains(defaultUID) ? defaultUID : nil
     }
