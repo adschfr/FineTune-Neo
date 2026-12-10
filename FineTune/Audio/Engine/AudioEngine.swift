@@ -65,8 +65,15 @@ final class AudioEngine {
     @ObservationIgnored private var handOffWatch: Task<Void, Never>?
     /// Taps whose state during the hand-off has been logged once.
     private var handOffLoggedTaps: Set<pid_t> = []
-    /// How long a tap may carry no sound after a hand-off before FineTune lets it go.
-    nonisolated static let handOffReleaseAfter: TimeInterval = 2
+    /// How long a tap may carry no sound after a hand-off before FineTune lets it go. Short:
+    /// macOS paused the app when the other device took the output, and FineTune only learns
+    /// of the hand-off when the output leaves Core Audio's list, about 3 s later.
+    nonisolated static let handOffReleaseAfter: TimeInterval = 0.5
+    /// How long after a hand-off a resume may take the output back. Later on, apps playing on
+    /// the Mac's own outputs keep FineTune's processing.
+    nonisolated static let handOffWindow: TimeInterval = 60
+    /// When the current hand-off began.
+    private var handOffStartedAt: Date?
     /// How long an app that plays again during a hand-off plays on its own before its tap
     /// restarts, so macOS can hand the output back.
     nonisolated static let handBackHold: TimeInterval = 1
@@ -2476,6 +2483,10 @@ final class AudioEngine {
     /// Called on every app-list change and from the health monitor loop.
     private func syncTapsWithProcessState() {
         let now = currentDate()
+        if let started = handOffStartedAt, now.timeIntervalSince(started) >= Self.handOffWindow {
+            endHandOff()
+            return
+        }
         let presentApps = Dictionary(processMonitor.activeApps.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         var aSilentTapIsDue = false
         var aTappedAppPlays = false
@@ -2566,6 +2577,7 @@ final class AudioEngine {
     private func beginHandOff(of uid: String) {
         guard deviceMonitor.outputsInUseElsewhere.contains(where: { $0.uid == uid }) else { return }
         handOffOutputUID = uid
+        handOffStartedAt = currentDate()
         handOffLoggedTaps.removeAll()
         let states = taps.map { pid, tap in "\(tap.app.name): \(tap.isSuspended ? "stopped" : "running"), level \(tap.audioLevel), app \(tapSilentSince[pid] == nil ? "playing" : "silent")" }
         logger.notice("Another device took a Bluetooth output; silent taps stop so a resume can take it back. Taps: \(states.joined(separator: "; "), privacy: .public)")
@@ -2587,6 +2599,7 @@ final class AudioEngine {
     private func endHandOff() {
         guard handOffOutputUID != nil else { return }
         handOffOutputUID = nil
+        handOffStartedAt = nil
         handOffWatch?.cancel()
         handOffWatch = nil
         tapsReleasedForHandBack.removeAll()

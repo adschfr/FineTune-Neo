@@ -296,7 +296,7 @@ struct AudioEngineTapLifecycleTests {
 
         tap.audioLevel = 0
         fix.publish([app])
-        fix.clock.advance(1)
+        fix.clock.advance(AudioEngine.handOffReleaseAfter / 2)
         fix.publish([app])
         #expect(!tap.isSuspended)
 
@@ -388,6 +388,27 @@ struct AudioEngineTapLifecycleTests {
         fix.deviceMonitor.onDeviceConnected?(uid, "AirPods")
         #expect(!tap.isSuspended)
         #expect(!tap.passesSoundWhileSuspended)
+    }
+
+    @Test("After the hand-off window, released taps start again and taps are no longer let go")
+    func handOffEndsAfterWindow() throws {
+        let fix = makeFixture()
+        let app = makePlayer()
+        let tap = try startPlaying(fix, app)
+        _ = handOff(fix)
+        fix.publish([app])
+        fix.clock.advance(AudioEngine.handOffReleaseAfter)
+        fix.publish([app])
+        #expect(tap.isSuspended)
+
+        fix.clock.advance(AudioEngine.handOffWindow)
+        fix.publish([app])
+        #expect(!tap.isSuspended)
+        #expect(!tap.passesSoundWhileSuspended)
+
+        fix.clock.advance(5)
+        fix.publish([app])
+        #expect(!tap.isSuspended)
     }
 
     @Test("Without a hand-off a resumed app's tap restarts at once")
