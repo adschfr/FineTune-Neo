@@ -946,6 +946,14 @@ final class AudioEngine {
         if taps[pid] != nil { ensureHealthMonitorRunning() }
     }
 
+    /// After a device switch returned. A tap that is not on `deviceUIDs` was taken over by a
+    /// newer switch, which applies its own state; this one's gain belongs to another device.
+    private func applyOutputStateAfterSwitch(to tap: any ProcessTapControlling, for pid: pid_t, deviceUIDs: [String], profile: AutoEQProfile?) {
+        guard tap.currentDeviceUIDs == deviceUIDs else { return }
+        applyTapOutputState(to: tap, for: pid, deviceUIDs: deviceUIDs)
+        if profile == nil { applyAutoEQToTap(tap) }
+    }
+
     private func refreshAllTapOutputStates() {
         for tap in taps.values {
             applyTapOutputState(to: tap, for: tap.app.id, deviceUIDs: tap.currentDeviceUIDs)
@@ -1203,8 +1211,7 @@ final class AudioEngine {
                 do {
                     let profile = self.autoEQProfileForActivation(deviceUID: targetUID)
                     try await tap.switchDevice(to: targetUID, preferredTapSourceDeviceUID: preferredTapSourceUID, destinationVolume: self.effectiveVolume(for: app.id, deviceUIDs: [targetUID]), autoEQProfile: profile)
-                    self.applyTapOutputState(to: tap, for: app.id, deviceUIDs: [targetUID])
-                    if profile == nil { self.applyAutoEQToTap(tap) }
+                    self.applyOutputStateAfterSwitch(to: tap, for: app.id, deviceUIDs: [targetUID], profile: profile)
                     self.logger.debug("Switched \(app.name) to device: \(targetUID)")
                 } catch {
                     self.logger.error("Failed to switch device for \(app.name): \(error.localizedDescription)")
@@ -1297,8 +1304,7 @@ final class AudioEngine {
                     let preferredTapSourceUID = preferredTapSourceDeviceUID(for: app, outputUIDs: deviceUIDs, isFollowsDefault: followsDefault.contains(app.id))
                     let profile = autoEQProfileForActivation(deviceUID: deviceUIDs.first ?? "")
                     try await tap.updateDevices(to: deviceUIDs, preferredTapSourceDeviceUID: preferredTapSourceUID, destinationVolume: self.effectiveVolume(for: app.id, deviceUIDs: deviceUIDs), autoEQProfile: profile)
-                    applyTapOutputState(to: tap, for: app.id, deviceUIDs: deviceUIDs)
-                    if profile == nil { applyAutoEQToTap(tap) }
+                    applyOutputStateAfterSwitch(to: tap, for: app.id, deviceUIDs: deviceUIDs, profile: profile)
                     logger.debug("Updated \(app.name) to \(deviceUIDs.count) device(s)")
                 } catch {
                     logger.error("Failed to update devices for \(app.name): \(error.localizedDescription)")
@@ -1450,8 +1456,7 @@ final class AudioEngine {
                     do {
                         let profile = self.autoEQProfileForActivation(deviceUID: deviceUID)
                         try await existingTap.switchDevice(to: deviceUID, preferredTapSourceDeviceUID: preferredSource, destinationVolume: effectiveVolume(for: app.id, deviceUIDs: [deviceUID]), autoEQProfile: profile)
-                        self.applyTapOutputState(to: existingTap, for: app.id, deviceUIDs: [deviceUID])
-                        if profile == nil { self.applyAutoEQToTap(existingTap) }
+                        self.applyOutputStateAfterSwitch(to: existingTap, for: app.id, deviceUIDs: [deviceUID], profile: profile)
                     } catch {
                         self.logger.error("Failed to re-route \(app.name) to \(deviceUID): \(error.localizedDescription)")
                     }
@@ -1624,8 +1629,7 @@ final class AudioEngine {
                 let profile = autoEQProfileForActivation(deviceUID: targetUID)
                 let preferredTapSourceUID = preferredTapSourceDeviceUID(for: app, outputUIDs: [targetUID], isFollowsDefault: true)
                 try await tap.switchDevice(to: targetUID, preferredTapSourceDeviceUID: preferredTapSourceUID, destinationVolume: effectiveVolume(for: app.id, deviceUIDs: [targetUID]), autoEQProfile: profile)
-                applyTapOutputState(to: tap, for: app.id, deviceUIDs: [targetUID])
-                if profile == nil { applyAutoEQToTap(tap) }
+                applyOutputStateAfterSwitch(to: tap, for: app.id, deviceUIDs: [targetUID], profile: profile)
             } catch {
                 logger.error("Failed to switch \(app.name) to \(targetUID): \(error.localizedDescription, privacy: .public)")
             }
@@ -1807,8 +1811,7 @@ final class AudioEngine {
                         // pass may have moved it to a live one already
                         let sourceDead = tap.currentDeviceUIDs.contains(deviceUID)
                         try await tap.switchDevice(to: targetUID, preferredTapSourceDeviceUID: preferredTapSourceUID, sourceDeviceDead: sourceDead, destinationVolume: self.effectiveVolume(for: tap.app.id, deviceUIDs: [targetUID]), autoEQProfile: profile)
-                        self.applyTapOutputState(to: tap, for: tap.app.id, deviceUIDs: [targetUID])
-                        if profile == nil { self.applyAutoEQToTap(tap) }
+                        self.applyOutputStateAfterSwitch(to: tap, for: tap.app.id, deviceUIDs: [targetUID], profile: profile)
                     } catch {
                         self.logger.error("Failed to switch \(tap.app.name) to fallback: \(error.localizedDescription)")
                     }
@@ -1822,8 +1825,7 @@ final class AudioEngine {
                         let preferredTapSourceUID = self.preferredTapSourceDeviceUID(for: tap.app, outputUIDs: remainingUIDs, isFollowsDefault: self.followsDefault.contains(tap.app.id))
                         let profile = self.autoEQProfileForActivation(deviceUID: remainingUIDs.first ?? "")
                         try await tap.updateDevices(to: remainingUIDs, preferredTapSourceDeviceUID: preferredTapSourceUID, sourceDeviceDead: true, destinationVolume: self.effectiveVolume(for: tap.app.id, deviceUIDs: remainingUIDs), autoEQProfile: profile)
-                        self.applyTapOutputState(to: tap, for: tap.app.id, deviceUIDs: remainingUIDs)
-                        if profile == nil { self.applyAutoEQToTap(tap) }
+                        self.applyOutputStateAfterSwitch(to: tap, for: tap.app.id, deviceUIDs: remainingUIDs, profile: profile)
                         self.logger.debug("Removed \(deviceName) from \(tap.app.name) multi-device output")
                     } catch {
                     }
@@ -1895,8 +1897,7 @@ final class AudioEngine {
                     do {
                         let preferredTapSourceUID = self.preferredTapSourceDeviceUID(for: tap.app, outputUIDs: [deviceUID], isFollowsDefault: false)
                         try await tap.switchDevice(to: deviceUID, preferredTapSourceDeviceUID: preferredTapSourceUID, destinationVolume: self.effectiveVolume(for: tap.app.id, deviceUIDs: [deviceUID]), autoEQProfile: profile)
-                        self.applyTapOutputState(to: tap, for: tap.app.id, deviceUIDs: [deviceUID])
-                        if profile == nil { self.applyAutoEQToTap(tap) }
+                        self.applyOutputStateAfterSwitch(to: tap, for: tap.app.id, deviceUIDs: [deviceUID], profile: profile)
                     } catch {
                         self.logger.error("Failed to switch \(tap.app.name) back to \(deviceName): \(error.localizedDescription)")
                     }

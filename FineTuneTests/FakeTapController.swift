@@ -101,12 +101,19 @@ final class FakeTapController: ProcessTapControlling {
     /// While true, a device switch that has begun waits before it completes.
     var holdsSwitch = false
 
+    /// Counts switches. A real tap cancels the switch in flight when a new one begins, and
+    /// the cancelled call returns without an error and without having moved the tap.
+    private var switchCount = 0
+
     func switchDevice(to newDeviceUID: String, preferredTapSourceDeviceUID: String?, sourceDeviceDead: Bool, destinationVolume: Float?, autoEQProfile: AutoEQProfile?) async throws {
         switchTargets.append([newDeviceUID])
         switchDestinationVolumes.append(destinationVolume)
         suspendedAtSwitch.append(isSuspended)
+        switchCount += 1
+        let number = switchCount
         if let switchDuration { try await Task.sleep(for: switchDuration) }
-        while holdsSwitch { try await Task.sleep(for: .milliseconds(5)) }
+        while holdsSwitch, number == switchCount { try await Task.sleep(for: .milliseconds(5)) }
+        guard number == switchCount else { return }
         if let switchError { throw switchError }
         currentDeviceUIDs = [newDeviceUID]
         tapSourceDeviceUID = preferredTapSourceDeviceUID
