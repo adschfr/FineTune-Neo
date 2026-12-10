@@ -1613,7 +1613,9 @@ final class AudioEngine {
         let pids = playingFirst(Array(taps.keys), tap: { self.taps[$0] })
         let waiting = pids.filter(tapsToResumeAfterRoute.contains)
         for pid in waiting + pids.filter({ !waiting.contains($0) }) {
+            // An app on several outputs keeps its follows-default mark and stays where it is.
             guard followsDefault.contains(pid), let tap = taps[pid],
+                  volumeState.getDeviceSelectionMode(for: pid) != .multi,
                   let targetUID = appDeviceRouting[pid],
                   tap.currentDeviceUIDs != [targetUID] else { continue }
             let app = tap.app
