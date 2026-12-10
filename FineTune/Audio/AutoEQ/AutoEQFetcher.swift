@@ -191,9 +191,20 @@ final class AutoEQFetcher {
             }
         }
 
-        return bestByName.values
-            .map(\.entry)
+        return withUniqueIDs(bestByName.values.map(\.entry))
             .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+    }
+
+    /// Different names can share a slug ("CCA CRA", "CCA CRA+"). The id names the cached
+    /// profile file and the stored selection, so each of those entries gets an id with a
+    /// hash of its name. The shared id and its cached file are then no longer used.
+    static func withUniqueIDs(_ entries: [AutoEQCatalogEntry]) -> [AutoEQCatalogEntry] {
+        let shared = Dictionary(grouping: entries, by: \.id).filter { $0.value.count > 1 }
+        return entries.map { entry in
+            guard shared[entry.id] != nil else { return entry }
+            let hash = entry.name.utf8.reduce(UInt32(2_166_136_261)) { ($0 ^ UInt32($1)) &* 16_777_619 }
+            return AutoEQCatalogEntry(id: "\(entry.id)-\(String(hash, radix: 16))", name: entry.name, measuredBy: entry.measuredBy, relativePath: entry.relativePath)
+        }
     }
 
     /// Parse a single INDEX.md line into a catalog entry.
@@ -261,7 +272,7 @@ final class AutoEQFetcher {
         guard FileManager.default.fileExists(atPath: url.path) else { return nil }
         do {
             let data = try Data(contentsOf: url)
-            return try JSONDecoder().decode([AutoEQCatalogEntry].self, from: data)
+            return Self.withUniqueIDs(try JSONDecoder().decode([AutoEQCatalogEntry].self, from: data))
         } catch {
             logger.warning("Failed to load catalog cache: \(error.localizedDescription)")
             return nil
