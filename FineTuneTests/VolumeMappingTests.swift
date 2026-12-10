@@ -193,3 +193,29 @@ struct BoostLevelTests {
         #expect(BoostLevel(rawValue: 0.0) == nil)
     }
 }
+
+// MARK: - VolumeMapping — keyboard step on a device slider
+
+@Suite("VolumeMapping — a step on a device's slider")
+struct VolumeMappingSliderStepTests {
+
+    @Test("Software volume: the slider moves by the step, up and down",
+          arguments: [(0.25, 0.0625), (0.2, -0.0625), (0.9, 0.0625)])
+    func softwareStepMovesSlider(slider: Double, delta: Double) {
+        let gain = VolumeMapping.systemGain(forSliderFraction: slider, tier: .software)
+        let next = VolumeMapping.systemGain(gain, sliderMovedBy: delta, tier: .software)
+        let moved = VolumeMapping.sliderFraction(forSystemGain: next, tier: .software)
+        #expect(abs(moved - (slider + delta)) < 0.001)
+    }
+
+    @Test("Hardware and DDC volume: the scalar moves by the step", arguments: [VolumeControlTier.hardware, .ddc])
+    func hardwareStepMovesScalar(tier: VolumeControlTier) {
+        #expect(abs(VolumeMapping.systemGain(0.5, sliderMovedBy: 0.0625, tier: tier) - 0.5625) < 1e-6)
+    }
+
+    @Test("The step stops at both ends", arguments: [VolumeControlTier.software, .hardware, .ddc])
+    func stepIsClamped(tier: VolumeControlTier) {
+        #expect(VolumeMapping.systemGain(0.99, sliderMovedBy: 0.125, tier: tier) == 1.0)
+        #expect(VolumeMapping.systemGain(0.001, sliderMovedBy: -0.125, tier: tier) == 0.0)
+    }
+}

@@ -1413,8 +1413,8 @@ struct MenuBarPopupView: View {
                 guard let device = sortedDevices.first(where: { $0.uid == uid }) else {
                     return .ignored
                 }
-                let current = Double(deviceVolumeMonitor.volumes[device.id] ?? 1.0)
-                let next = Float(max(0.0, min(1.0, current + delta)))
+                let tier = audioEngine.outputVolumeBackend(for: device.id)
+                let next = VolumeMapping.systemGain(deviceVolumeMonitor.volumes[device.id] ?? 1.0, sliderMovedBy: delta, tier: tier)
                 deviceVolumeMonitor.setVolume(for: device.id, to: next)
             }
             return .handled

@@ -62,4 +62,10 @@ enum VolumeMapping {
             return Float(max(0, min(1, fraction)))
         }
     }
+
+    /// The gain of a device after its slider moved by `sliderDelta`.
+    static func systemGain(_ gain: Float, sliderMovedBy sliderDelta: Double, tier: VolumeControlTier) -> Float {
+        let fraction = sliderFraction(forSystemGain: gain, tier: tier) + sliderDelta
+        return systemGain(forSliderFraction: max(0.0, min(1.0, fraction)), tier: tier)
+    }
 }
