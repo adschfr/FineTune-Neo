@@ -351,6 +351,10 @@ final class AudioProcessMonitor: AudioProcessMonitoring {
             activeApps = sorted
             if previousFingerprints != newSet {
                 previousFingerprints = newSet
+                // Apps compare by pid alone, and Observation skips a value that compares
+                // equal. Views filter this list by the running state, so a change of it
+                // has to reach them as well.
+                withMutation(keyPath: \.activeApps) {}
                 onAppsChanged?(activeApps)
             }
 
