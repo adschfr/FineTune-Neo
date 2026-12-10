@@ -133,6 +133,8 @@ nonisolated struct AppSettings: Codable, Equatable {
 @MainActor
 protocol LaunchAtLoginControlling {
     var status: SMAppService.Status { get }
+    /// The original FineTune is in an Applications folder and may be a login item itself.
+    var originalIsInstalled: Bool { get }
     func register() throws
     func unregister() throws
 }
@@ -140,6 +142,12 @@ protocol LaunchAtLoginControlling {
 /// Registers the running app bundle via ServiceManagement.
 struct SystemLaunchAtLogin: LaunchAtLoginControlling {
     var status: SMAppService.Status { SMAppService.mainApp.status }
+    var originalIsInstalled: Bool {
+        PreviousAppNotice.installedCopy(
+            among: NSWorkspace.shared.urlsForApplications(withBundleIdentifier: "com.finetuneapp.FineTune"),
+            applicationFolders: FileManager.default.urls(for: .applicationDirectory, in: [.localDomainMask, .userDomainMask])
+        ) != nil
+    }
     func register() throws { try SMAppService.mainApp.register() }
     func unregister() throws { try SMAppService.mainApp.unregister() }
 }
@@ -147,6 +155,7 @@ struct SystemLaunchAtLogin: LaunchAtLoginControlling {
 /// Default for instances with their own settings directory, which only tests create.
 struct NoLaunchAtLogin: LaunchAtLoginControlling {
     var status: SMAppService.Status { .notRegistered }
+    var originalIsInstalled: Bool { false }
     func register() throws {}
     func unregister() throws {}
 }
@@ -940,13 +949,15 @@ final class SettingsManager {
 
     /// The stored switch can disagree with the system: settings taken over from FineTune Fork
     /// say on for an app that never registered, and the user can remove the item in System
-    /// Settings. A stored "on" registers once; after that the system's state wins.
+    /// Settings. A stored "on" registers once, unless the original FineTune is installed and
+    /// the "on" may be its own; after that the system's state wins.
     private func reconcileLaunchAtLogin() {
         let wanted = settings.appSettings.launchAtLogin
         let status = launchAtLogin.status
         if status == .enabled {
             settings.appSettings.launchAtLogin = true
-        } else if wanted, status != .requiresApproval, !settings.launchAtLoginChecked {
+        } else if wanted, status != .requiresApproval, !settings.launchAtLoginChecked,
+                  !launchAtLogin.originalIsInstalled {
             setLaunchAtLogin(true)
         } else {
             settings.appSettings.launchAtLogin = false

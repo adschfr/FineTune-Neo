@@ -95,6 +95,16 @@ struct SettingsManagerAppSettingsBindingTests {
         #expect(on.appSettings.launchAtLogin == true)
     }
 
+    @Test("Launch: a stored on does not register while the original FineTune is installed")
+    func launchLeavesLoginItemToInstalledOriginal() async {
+        let directory = Self.makeTempDirectory()
+        Self.storeLaunchAtLogin(true, checked: false, in: directory)
+        let loginItem = RecordingLaunchAtLogin(status: .notRegistered, originalIsInstalled: true)
+        let manager = SettingsManager(directory: directory, launchAtLogin: loginItem)
+        #expect(loginItem.calls.isEmpty)
+        #expect(manager.appSettings.launchAtLogin == false)
+    }
+
     private static func storeLaunchAtLogin(_ value: Bool, checked: Bool, in directory: URL) {
         let json = #"{"appSettings":{"launchAtLogin":\#(value)},"launchAtLoginChecked":\#(checked)}"#
         try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
@@ -111,8 +121,12 @@ final class RecordingLaunchAtLogin: LaunchAtLoginControlling {
     enum Call: Equatable { case register, unregister }
     private(set) var calls: [Call] = []
     let status: SMAppService.Status
+    let originalIsInstalled: Bool
 
-    init(status: SMAppService.Status = .notRegistered) { self.status = status }
+    init(status: SMAppService.Status = .notRegistered, originalIsInstalled: Bool = false) {
+        self.status = status
+        self.originalIsInstalled = originalIsInstalled
+    }
 
     func register() throws { calls.append(.register) }
     func unregister() throws { calls.append(.unregister) }
