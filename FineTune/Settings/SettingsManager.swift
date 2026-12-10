@@ -570,6 +570,12 @@ final class SettingsManager {
         scheduleSave()
     }
 
+    /// The name for a paired device that is not connected: the user's custom name for its
+    /// output, so a renamed device keeps its name under Paired, else the Bluetooth name.
+    func pairedDeviceDisplayName(for device: PairedBluetoothDevice) -> String {
+        settings.deviceCustomNames[device.outputUID] ?? device.name
+    }
+
     // MARK: - Device Priority
 
     var devicePriorityOrder: [String] {

@@ -535,8 +535,7 @@ struct MenuBarPopupView: View {
                     } else {
                         // Filter out any device already in the output list (handles
                         // IOBluetooth/CoreAudio timing desync where both report the device).
-                        let connectedNames = Set(editableDeviceOrder.map(\.systemName))
-                        let filteredPaired = pairedDevices.filter { !connectedNames.contains($0.name) }
+                        let filteredPaired = unconnectedPairedDevices()
                         if !filteredPaired.isEmpty {
                             SectionHeader(title: "Paired")
                                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -544,7 +543,7 @@ struct MenuBarPopupView: View {
 
                             ForEach(filteredPaired) { device in
                                 PairedDeviceRow(
-                                    device: device,
+                                    device: device.renamed(audioEngine.settingsManager.pairedDeviceDisplayName(for: device)),
                                     isConnecting: audioEngine.bluetoothDeviceMonitor.connectingIDs.contains(device.id),
                                     errorMessage: audioEngine.bluetoothDeviceMonitor.connectionErrors[device.id],
                                     onConnect: { connectAndSelect(device) }
@@ -644,8 +643,7 @@ struct MenuBarPopupView: View {
                         .foregroundStyle(.secondary)
                         .padding(.top, DesignTokens.Spacing.xs)
                 } else {
-                    let connectedNames = Set(sortedDevices.map(\.systemName))
-                    let filteredPaired = pairedDevices.filter { !connectedNames.contains($0.name) }
+                    let filteredPaired = unconnectedPairedDevices()
                     if !filteredPaired.isEmpty {
                         SectionHeader(title: "Paired")
                             .frame(maxWidth: .infinity, alignment: .leading)
@@ -653,7 +651,7 @@ struct MenuBarPopupView: View {
 
                         ForEach(filteredPaired) { device in
                             PairedDeviceRow(
-                                device: device,
+                                device: device.renamed(audioEngine.settingsManager.pairedDeviceDisplayName(for: device)),
                                 isConnecting: audioEngine.bluetoothDeviceMonitor.connectingIDs.contains(device.id),
                                 errorMessage: audioEngine.bluetoothDeviceMonitor.connectionErrors[device.id],
                                 onConnect: { connectAndSelect(device) }
@@ -663,6 +661,18 @@ struct MenuBarPopupView: View {
                 }
 
             }
+        }
+    }
+
+    /// Paired devices that are not already in the output list. IOBluetooth and Core Audio
+    /// can briefly both report a device that is connecting, so match by address, with the
+    /// name as a fallback (the Bluetooth name can be out of date).
+    private func unconnectedPairedDevices() -> [PairedBluetoothDevice] {
+        let outputs = audioEngine.outputDevices
+        let connectedUIDs = Set(outputs.map(\.uid))
+        let connectedNames = Set(outputs.map(\.systemName))
+        return pairedDevices.filter {
+            !connectedUIDs.contains($0.outputUID) && !connectedNames.contains($0.name)
         }
     }
 
@@ -679,8 +689,13 @@ struct MenuBarPopupView: View {
     }
 
     private func selectPendingBluetoothOutput(from devices: [AudioDevice]) {
-        guard let match = devices.first(where: { pendingBluetoothOutputs.values.contains($0.systemName) }),
-              let pending = pendingBluetoothOutputs.first(where: { $0.value == match.systemName })
+        // Match by address: the Bluetooth name macOS keeps can be out of date and differ
+        // from the name Core Audio gives the output. The name stays as a fallback.
+        func isPending(_ device: AudioDevice, _ entry: (key: String, value: String)) -> Bool {
+            device.uid == PairedBluetoothDevice.outputUID(forAddress: entry.key) || device.systemName == entry.value
+        }
+        guard let match = devices.first(where: { device in pendingBluetoothOutputs.contains { isPending(device, $0) } }),
+              let pending = pendingBluetoothOutputs.first(where: { isPending(match, $0) })
         else { return }
 
         pendingBluetoothTimeouts[pending.key]?.cancel()
