@@ -172,16 +172,17 @@ struct DeviceRow: View {
                                 .font(.system(size: 9))
                                 .foregroundStyle(DesignTokens.Colors.textTertiary)
                                 .lineLimit(1)
+                            // Plain text: a click on it reaches the row, which takes the output back.
                             if isElsewhere, statusText != Self.movingBackStatus {
-                                Button(Self.moveBackLabel, action: onSetDefault)
-                                    .buttonStyle(.plain)
+                                Text(Self.moveBackLabel)
                                     .font(.system(size: 9, weight: .medium))
                                     .foregroundStyle(Color.accentColor)
                                     .lineLimit(1)
                                     .fixedSize()
-                                    .help("Take this output back from the other device")
                             }
                         }
+                        .accessibilityElement(children: .combine)
+                        .accessibilityHint(isElsewhere ? "Click the row to move it back to this Mac" : "")
                     }
                 }
 
