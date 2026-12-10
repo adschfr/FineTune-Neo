@@ -50,11 +50,13 @@ struct ProcessTapDescriptionTests {
         #expect(!source.contains("= .unmuted"))
     }
 
+    /// scripts/test.sh copies the sources outside ~/Documents and names the copy in
+    /// FINETUNE_SOURCE_ROOT: reading the checkout itself would make macOS ask the test app
+    /// for access to the Documents folder on every run.
     private static var controllerSourceURL: URL {
-        URL(fileURLWithPath: #filePath)
-            .deletingLastPathComponent()
-            .deletingLastPathComponent()
-            .appendingPathComponent("FineTune/Audio/Engine/ProcessTapController.swift")
+        let root = ProcessInfo.processInfo.environment["FINETUNE_SOURCE_ROOT"].map { URL(fileURLWithPath: $0) }
+            ?? URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        return root.appendingPathComponent("FineTune/Audio/Engine/ProcessTapController.swift")
     }
 
     @Test("Each description gets its own UUID")

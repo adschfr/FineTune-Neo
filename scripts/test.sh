@@ -3,7 +3,10 @@ set -uo pipefail
 
 # Runs the unit tests (FineTuneTests) the way the fork is built: ad-hoc signed,
 # hardened runtime off. Uses its own DerivedData so it never touches the Release
-# build of install-neo.sh. Bare names pick test classes in FineTuneTests, the fast way
+# build of install-neo.sh. That DerivedData is outside the checkout, in Xcode's usual
+# place: a test app started from inside ~/Documents makes macOS ask it for access to
+# the Documents folder, and an ad-hoc signature changes with every build, so the answer
+# never sticks. Bare names pick test classes in FineTuneTests, the fast way
 # to check a change while working on it (run the whole bundle once before committing):
 #   ./scripts/test.sh SettingsManagerTests DeviceRowSubtitleTests
 # Other arguments go to xcodebuild (put class names before them), e.g.
@@ -12,7 +15,7 @@ set -uo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_DIR="$(dirname "$SCRIPT_DIR")"
 BUILD_DIR="$PROJECT_DIR/build"
-TEST_DIR="$BUILD_DIR/test"
+TEST_DIR="$HOME/Library/Developer/Xcode/DerivedData/FineTuneNeo-tests"
 RESULT="$TEST_DIR/TestResults.xcresult"
 LOG="$TEST_DIR/test.log"
 
@@ -23,6 +26,13 @@ fi
 
 mkdir -p "$TEST_DIR"
 rm -rf "$RESULT"
+
+# Tests that read the app's sources read this copy, for the same reason. xcodebuild passes
+# TEST_RUNNER_ variables to the tests without the prefix.
+SOURCE_COPY="$TEST_DIR/Sources"
+mkdir -p "$SOURCE_COPY"
+rsync -a --delete "$PROJECT_DIR/FineTune/" "$SOURCE_COPY/FineTune/"
+export TEST_RUNNER_FINETUNE_SOURCE_ROOT="$SOURCE_COPY"
 
 # Default to the whole unit test bundle unless the caller picked tests.
 SELECTION=(-only-testing:FineTuneTests)

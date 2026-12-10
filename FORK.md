@@ -45,7 +45,9 @@ first launch.
 ./scripts/test.sh
 ```
 
-Runs the unit tests with their own DerivedData in `build/test`. Debug builds use the bundle ID
+Runs the unit tests with their own DerivedData in `~/Library/Developer/Xcode/DerivedData/FineTuneNeo-tests`,
+outside the checkout: a test app started from inside `~/Documents` makes macOS ask for access to the
+Documents folder on every run. `./scripts/test.sh <Class> …` runs only those classes. Debug builds use the bundle ID
 `com.adschfr.FineTuneNeo.dev`, and the test host starts a minimal app (`AppEntry.swift`) instead of
 FineTune, so a test run does not create taps, request permissions or touch the installed fork.
 
