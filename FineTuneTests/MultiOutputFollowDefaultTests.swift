@@ -1,8 +1,8 @@
 // FineTuneTests/MultiOutputFollowDefaultTests.swift
 //
 // An app set to several outputs keeps the "follows the default" mark it had before. A
-// change of the default output must not move a tap that plays on several outputs. A tap
-// on one output, such as a fallback with none of the chosen outputs connected, follows.
+// change of the default output must not move its tap. With no output ticked it follows.
+// MultiOutputHoldTests covers one ticked output, disconnects and reconnects.
 
 import Testing
 import Foundation
@@ -47,6 +47,7 @@ struct MultiOutputFollowDefaultTests {
             isAlive: { _ in true },
             // The app plays to the speakers, the default at the start.
             processOutputDeviceUIDs: { _ in ["uid-speakers"] },
+            isBluetoothOutput: { _ in false },
             startMonitorsAutomatically: false
         )
     }
@@ -94,8 +95,8 @@ struct MultiOutputFollowDefaultTests {
         #expect(tap.tapSourceDeviceUID == nil)
     }
 
-    @Test("An app in Multi that plays on one output follows the default")
-    func defaultChangeMovesAppOnOneOutput() async throws {
+    @Test("An app in Multi with no ticked output follows the default")
+    func defaultChangeMovesAppWithoutTickedOutput() async throws {
         let tap = try tapOnSpeakers()
         // No output is ticked, so the tap stays where it was.
         engine.setDeviceSelectionMode(for: app, to: .multi)

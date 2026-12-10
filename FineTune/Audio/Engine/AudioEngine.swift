@@ -1246,6 +1246,22 @@ final class AudioEngine {
 
         guard previousMode != mode else { return }
 
+        switch mode {
+        case .multi:
+            // Nothing ticked yet: the app stays where it is until an output is chosen.
+            if volumeState.getSelectedDeviceUIDs(for: app.id).isEmpty { return }
+        case .single:
+            // Multi may have left the app following the default. Single goes by the saved routing.
+            if let savedUID = settingsManager.getDeviceRouting(for: app.persistenceIdentifier),
+               deviceMonitor.device(for: savedUID) != nil {
+                followsDefault.remove(app.id)
+                appDeviceRouting[app.id] = savedUID
+            } else if let defaultUID = deviceVolumeMonitor.defaultDeviceUID {
+                followsDefault.insert(app.id)
+                appDeviceRouting[app.id] = defaultUID
+            }
+        }
+
         Task {
             await updateTapForCurrentMode(for: app)
         }
@@ -1270,9 +1286,12 @@ final class AudioEngine {
         }
     }
 
-    /// Updates tap configuration based on current mode and selected devices
-    private func updateTapForCurrentMode(for app: AudioApp) async {
+    /// Updates tap configuration based on current mode and selected devices.
+    /// `vanishedUID` is an output that just disconnected. A tap still on it was built on the
+    /// instance that is gone, even when the output is back by now.
+    private func updateTapForCurrentMode(for app: AudioApp, vanishedUID: String? = nil) async {
         let mode = getDeviceSelectionMode(for: app)
+        let held = mode == .multi ? heldMultiOutputs(for: app.id) : nil
 
         let deviceUIDs: [String]
         switch mode {
@@ -1289,25 +1308,43 @@ final class AudioEngine {
             }
 
         case .multi:
-            let selectedUIDs = getSelectedDeviceUIDs(for: app).sorted()
-            if selectedUIDs.isEmpty {
+            // With none of its ticked outputs connected the app follows the default.
+            if let held {
+                deviceUIDs = held
+            } else if followsDefault.contains(app.id), let routedUID = appDeviceRouting[app.id] {
+                deviceUIDs = [routedUID]
+            } else if let defaultUID = deviceVolumeMonitor.defaultDeviceUID {
+                followsDefault.insert(app.id)
+                appDeviceRouting[app.id] = defaultUID
+                deviceUIDs = [defaultUID]
+            } else {
                 return
             }
-            deviceUIDs = selectedUIDs
         }
 
         // Update or create tap with the device set
         if let tap = taps[app.id] {
             // Tap exists - update devices
+            let isOnVanished = vanishedUID.map(tap.currentDeviceUIDs.contains) ?? false
             if tap.currentDeviceUIDs != deviceUIDs {
                 do {
                     let preferredTapSourceUID = preferredTapSourceDeviceUID(for: app, outputUIDs: deviceUIDs, isFollowsDefault: followsDefault.contains(app.id))
                     let profile = autoEQProfileForActivation(deviceUID: deviceUIDs.first ?? "")
-                    try await tap.updateDevices(to: deviceUIDs, preferredTapSourceDeviceUID: preferredTapSourceUID, destinationVolume: self.effectiveVolume(for: app.id, deviceUIDs: deviceUIDs), autoEQProfile: profile)
+                    try await tap.updateDevices(to: deviceUIDs, preferredTapSourceDeviceUID: preferredTapSourceUID, sourceDeviceDead: isOnVanished, destinationVolume: self.effectiveVolume(for: app.id, deviceUIDs: deviceUIDs), autoEQProfile: profile)
                     applyOutputStateAfterSwitch(to: tap, for: app.id, deviceUIDs: deviceUIDs, profile: profile)
                     logger.debug("Updated \(app.name) to \(deviceUIDs.count) device(s)")
                 } catch {
                     logger.error("Failed to update devices for \(app.name): \(error.localizedDescription)")
+                }
+            } else if isOnVanished {
+                await rebuildOnReturnedOutput(tap)
+            } else if held != nil, tap.tapSourceDeviceUID != nil {
+                // A held tap captures the app on any device.
+                do {
+                    try await tap.refreshTapSource(nil)
+                    applyTapOutputState(to: tap, for: app.id)
+                } catch {
+                    logger.error("Failed to refresh tap source for \(app.name): \(error.localizedDescription)")
                 }
             }
         } else {
@@ -1420,8 +1457,9 @@ final class AudioEngine {
 
             // Single-device mode (or multi-mode fallback)
             let deviceUID: String
-            if settingsManager.isFollowingDefault(for: app.persistenceIdentifier) {
-                // App follows system default (new app or explicitly set to follow)
+            if settingsManager.isFollowingDefault(for: app.persistenceIdentifier) || mode == .multi {
+                // App follows system default (new app, explicitly set to follow, or in
+                // Multi with none of its ticked outputs connected)
                 followsDefault.insert(app.id)
                 guard let defaultUID = deviceVolumeMonitor.defaultDeviceUID else {
                     logger.warning("No default device available for \(app.name), deferring setup")
@@ -1597,6 +1635,22 @@ final class AudioEngine {
         }
     }
 
+    /// Rebuilds a tap in place whose output disconnected and is back before the tap left it.
+    /// The tap was built on the instance that vanished. The app may be missing from the
+    /// process list right now, and a tap recreated from that list would be dropped and let
+    /// its first sound through unprocessed.
+    private func rebuildOnReturnedOutput(_ tap: any ProcessTapControlling) async {
+        let pid = tap.app.id
+        guard tapsBeingRecreated.insert(pid).inserted else { return }
+        do {
+            try await tap.recreateForOutputRateChange()
+        } catch {
+            logger.warning("Rebuild of \(tap.app.name) on the reconnected device failed: \(error.localizedDescription), recreating")
+            await recreateTap(for: pid)
+        }
+        tapsBeingRecreated.remove(pid)
+    }
+
     /// Routes all followsDefault apps to the given device UID and switches their taps.
     private func routeFollowsDefaultApps(to targetUID: String) {
         for pid in followsDefault {
@@ -1618,10 +1672,10 @@ final class AudioEngine {
         let pids = playingFirst(Array(taps.keys), tap: { self.taps[$0] })
         let waiting = pids.filter(tapsToResumeAfterRoute.contains)
         for pid in waiting + pids.filter({ !waiting.contains($0) }) {
-            // An app on several outputs keeps its follows-default mark and stays where it is.
-            // On one output, such as a fallback with none of its own connected, it follows.
+            // An app in Multi keeps its follows-default mark and stays on its ticked
+            // outputs. With none of them connected it follows.
             guard followsDefault.contains(pid), let tap = taps[pid],
-                  !(volumeState.getDeviceSelectionMode(for: pid) == .multi && tap.currentDeviceUIDs.count > 1),
+                  heldMultiOutputs(for: pid) == nil,
                   let targetUID = appDeviceRouting[pid],
                   tap.currentDeviceUIDs != [targetUID] else { continue }
             let app = tap.app
@@ -1652,7 +1706,9 @@ final class AudioEngine {
     /// log evidence for it: oenderg in adschfr/FineTune-Neo#1.
     private func releaseBluetoothOutputs(leavingFor targetUID: String) {
         for pid in followsDefault {
+            // A tap on the ticked output of its app in Multi does not leave it.
             guard let tap = taps[pid], !tap.isSuspended, tap.currentDeviceUIDs.count == 1,
+                  heldMultiOutputs(for: pid) != tap.currentDeviceUIDs,
                   let uid = tap.currentDeviceUID, uid != targetUID,
                   let device = deviceMonitor.device(for: uid), isBluetoothOutput(device.id) else { continue }
             tap.suspend()
@@ -1694,6 +1750,7 @@ final class AudioEngine {
     /// needed to tell this state from a settled one.
     private func sitsOnBluetoothOutputItsAppLeft(_ tap: any ProcessTapControlling, pid: pid_t) -> Bool {
         guard followsDefault.contains(pid), tap.currentDeviceUIDs.count == 1,
+              heldMultiOutputs(for: pid) != tap.currentDeviceUIDs,
               let uid = tap.currentDeviceUID, let routedUID = appDeviceRouting[pid], routedUID != uid,
               let device = deviceMonitor.device(for: uid) else { return false }
         return isBluetoothOutput(device.id)
@@ -1740,7 +1797,7 @@ final class AudioEngine {
 
         var affectedApps: [AudioApp] = []
         var singleModeTapsToSwitch: [(tap: any ProcessTapControlling, fallbackUID: String)] = []
-        var multiModeTapsToUpdate: [(tap: any ProcessTapControlling, remainingUIDs: [String])] = []
+        var multiModeTapsToSettle: [any ProcessTapControlling] = []
 
         // Iterate over taps instead of apps - apps list may be empty if disconnected device
         // was the system default (CoreAudio removes app from process list when output disappears)
@@ -1753,21 +1810,20 @@ final class AudioEngine {
 
             affectedApps.append(app)
 
-            if mode == .multi && tap.currentDeviceUIDs.count > 1 {
-                // Multi-device mode: remove disconnected device, keep others
-                let remainingUIDs = tap.currentDeviceUIDs.filter { $0 != deviceUID }.sorted()
-                if !remainingUIDs.isEmpty {
-                    multiModeTapsToUpdate.append((tap: tap, remainingUIDs: remainingUIDs))
-                    // Update in-memory selection to remove disconnected device (don't persist)
-                    var currentSelection = volumeState.getSelectedDeviceUIDs(for: app.id)
-                    currentSelection.remove(deviceUID)
-                    volumeState.setSelectedDeviceUIDs(for: app.id, to: currentSelection, identifier: nil)
-                    continue
+            if mode == .multi {
+                // Where the tap goes is decided when the pass reaches it: more of its ticked
+                // outputs may be gone by then, or this one may be back.
+                if heldMultiOutputs(for: app.id) == nil,
+                   let followUID = (wasDefaultOutput ? nil : deviceVolumeMonitor.defaultDeviceUID) ?? fallbackDevice?.uid {
+                    // None of its ticked outputs is left: it follows the default
+                    appDeviceRouting[app.id] = followUID
+                    followsDefault.insert(app.id)
                 }
-                // All devices gone in multi-mode, fall through to single-device fallback
+                multiModeTapsToSettle.append(tap)
+                continue
             }
 
-            // Single-device mode (or multi-mode with no remaining devices): switch to fallback
+            // Single-device mode: switch to fallback
             if let fallback = fallbackDevice {
                 appDeviceRouting[app.id] = fallback.uid
                 // Set to follow default in-memory (UI shows "System Audio")
@@ -1780,7 +1836,7 @@ final class AudioEngine {
         }
 
         // Execute device switches
-        if !singleModeTapsToSwitch.isEmpty || !multiModeTapsToUpdate.isEmpty {
+        if !singleModeTapsToSwitch.isEmpty || !multiModeTapsToSettle.isEmpty {
             enqueueRoutingPass { [weak self] in
                 guard let self else { return }
                 // Handle single-mode switches — source device is dead, skip crossfade.
@@ -1789,20 +1845,8 @@ final class AudioEngine {
                     guard self.taps[tap.app.id] === tap else { continue }  // Replaced meanwhile
                     let targetUID = self.appDeviceRouting[tap.app.id] ?? fallbackUID
                     if tap.currentDeviceUIDs == [targetUID] {
-                        // Routed back to the device before this tap left it. The tap was built
-                        // on the instance that vanished, so rebuild it in place: the app may be
-                        // missing from the process list right now, and a tap recreated from
-                        // that list would be dropped and let its first sound through unprocessed.
-                        let pid = tap.app.id
-                        if targetUID == deviceUID, self.tapsBeingRecreated.insert(pid).inserted {
-                            do {
-                                try await tap.recreateForOutputRateChange()
-                            } catch {
-                                self.logger.warning("Rebuild of \(tap.app.name) on the reconnected device failed: \(error.localizedDescription), recreating")
-                                await self.recreateTap(for: pid)
-                            }
-                            self.tapsBeingRecreated.remove(pid)
-                        }
+                        // Routed back to the device before this tap left it
+                        if targetUID == deviceUID { await self.rebuildOnReturnedOutput(tap) }
                         continue
                     }
                     do {
@@ -1818,18 +1862,9 @@ final class AudioEngine {
                     }
                 }
 
-                // Handle multi-mode updates (remove disconnected device from aggregate)
-                // Source device is dead, skip crossfade
-                for (tap, remainingUIDs) in multiModeTapsToUpdate {
+                for tap in multiModeTapsToSettle {
                     guard self.taps[tap.app.id] === tap else { continue }
-                    do {
-                        let preferredTapSourceUID = self.preferredTapSourceDeviceUID(for: tap.app, outputUIDs: remainingUIDs, isFollowsDefault: self.followsDefault.contains(tap.app.id))
-                        let profile = self.autoEQProfileForActivation(deviceUID: remainingUIDs.first ?? "")
-                        try await tap.updateDevices(to: remainingUIDs, preferredTapSourceDeviceUID: preferredTapSourceUID, sourceDeviceDead: true, destinationVolume: self.effectiveVolume(for: tap.app.id, deviceUIDs: remainingUIDs), autoEQProfile: profile)
-                        self.applyOutputStateAfterSwitch(to: tap, for: tap.app.id, deviceUIDs: remainingUIDs, profile: profile)
-                        self.logger.debug("Removed \(deviceName) from \(tap.app.name) multi-device output")
-                    } catch {
-                    }
+                    await self.updateTapForCurrentMode(for: tap.app, vanishedUID: deviceUID)
                 }
             }
         }
@@ -1874,10 +1909,12 @@ final class AudioEngine {
             // Check if this app was pinned to the reconnected device (from persisted settings)
             let persistedUID = settingsManager.getDeviceRouting(for: app.persistenceIdentifier)
             guard persistedUID == deviceUID else { continue }
+            // An app in Multi plays on its ticked outputs; the second pass handles those.
+            guard getDeviceSelectionMode(for: app) != .multi else { continue }
 
             // App was pinned to this device - switch it back. The routing alone does not
             // tell: it is written before the move, and an earlier move back may have failed.
-            let isThere = tap.currentDeviceUIDs == [deviceUID] || getDeviceSelectionMode(for: app) == .multi
+            let isThere = tap.currentDeviceUIDs == [deviceUID]
             guard appDeviceRouting[app.id] != deviceUID || !isThere else { continue }
 
             // Counted once: a re-entry while the move back is still running, or a second
@@ -1908,28 +1945,17 @@ final class AudioEngine {
             }
         }
 
-        // Second pass: restore multi-device apps that had this device in their selection
-        var multiModeTapsToUpdate: [any ProcessTapControlling] = []
-        for tap in taps.values {
-            let app = tap.app
-            guard settingsManager.getDeviceSelectionMode(for: app.persistenceIdentifier) == .multi else { continue }
-            guard let persistedUIDs = settingsManager.getSelectedDeviceUIDs(for: app.persistenceIdentifier),
-                  persistedUIDs.contains(deviceUID) else { continue }
-            let currentUIDs = volumeState.getSelectedDeviceUIDs(for: app.id)
-            guard !currentUIDs.contains(deviceUID) else { continue }
-
-            // Add the reconnected device back to in-memory selection
-            var updatedUIDs = currentUIDs
-            updatedUIDs.insert(deviceUID)
-            volumeState.setSelectedDeviceUIDs(for: app.id, to: updatedUIDs, identifier: app.persistenceIdentifier)
-            multiModeTapsToUpdate.append(tap)
+        // Second pass: apps in Multi that have this output ticked get it back
+        let multiModeTapsToUpdate = taps.values.filter { tap in
+            !tap.currentDeviceUIDs.contains(deviceUID)
+                && heldMultiOutputs(for: tap.app.id)?.contains(deviceUID) == true
         }
 
         if !multiModeTapsToUpdate.isEmpty {
             enqueueRoutingPass { [weak self] in
                 for tap in multiModeTapsToUpdate {
                     // Skip apps whose tap was removed meanwhile (e.g. ignored); a replacement
-                    // tap still gets the restored selection
+                    // tap is built on the ticked outputs anyway
                     guard self?.taps[tap.app.id] != nil else { continue }
                     await self?.updateTapForCurrentMode(for: tap.app)
                 }
@@ -2231,7 +2257,7 @@ final class AudioEngine {
             lastConfirmedDefaultUID = newDefaultUID
             routeFollowsDefaultApps(to: newDefaultUID)
 
-            let affectedApps = apps.filter { followsDefault.contains($0.id) }
+            let affectedApps = apps.filter { followsDefault.contains($0.id) && heldMultiOutputs(for: $0.id) == nil }
             if !affectedApps.isEmpty {
                 let deviceName = deviceMonitor.device(for: newDefaultUID)?.name ?? "Default Output"
                 logger.notice("Default changed to \(deviceName), \(affectedApps.count) app(s) following")
@@ -2283,10 +2309,11 @@ final class AudioEngine {
     /// gets the process-wide tap, which mutes it on all devices; that costs multichannel
     /// capture and nothing else.
     ///
-    /// A tap on several outputs stays where it is when the default changes, while the app
+    /// A tap in Multi stays on its ticked outputs when the default changes, while the app
     /// moves on. It gets the process-wide tap as well.
     private func preferredTapSourceDeviceUID(for app: AudioApp, outputUIDs: [String], isFollowsDefault: Bool) -> String? {
-        guard isFollowsDefault, outputUIDs.count == 1, !mayPlayToSoftwareVolumeOutput else { return nil }
+        guard isFollowsDefault, outputUIDs.count == 1, heldMultiOutputs(for: app.id) == nil,
+              !mayPlayToSoftwareVolumeOutput else { return nil }
         guard let defaultUID = deviceVolumeMonitor.defaultDeviceUID, outputUIDs.contains(defaultUID) else { return nil }
         return processOutputDeviceUIDs(app).contains(defaultUID) ? defaultUID : nil
     }
@@ -2693,14 +2720,12 @@ final class AudioEngine {
         await oldTap.invalidateAsync()
     }
 
-    /// Devices a recreated tap plays to: the app's current routing rather than the old
-    /// tap's devices, which may be gone (possibly why the tap stopped working).
+    /// Devices a recreated tap plays to: the ticked outputs of an app in Multi, else the
+    /// app's current routing rather than the old tap's devices, which may be gone
+    /// (possibly why the tap stopped working).
     private func recreateTargetUIDs(for app: AudioApp, oldTap: any ProcessTapControlling) -> [String] {
+        if let held = heldMultiOutputs(for: app.id) { return held }
         let isAvailable: (String) -> Bool = { self.deviceMonitor.device(for: $0) != nil }
-        if oldTap.currentDeviceUIDs.count > 1 {
-            let available = oldTap.currentDeviceUIDs.filter(isAvailable)
-            if !available.isEmpty { return available }
-        }
         if let routed = appDeviceRouting[app.id], isAvailable(routed) { return [routed] }
         if let defaultUID = deviceVolumeMonitor.defaultDeviceUID, isAvailable(defaultUID) { return [defaultUID] }
         return oldTap.currentDeviceUIDs

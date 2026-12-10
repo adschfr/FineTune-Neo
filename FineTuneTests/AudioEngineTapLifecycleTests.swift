@@ -706,6 +706,23 @@ struct AudioEngineTapLifecycleTests {
         #expect(tap.switchTargets.isEmpty)
     }
 
+    @Test("An app in Multi with the Bluetooth output ticked resumes there whatever the default does")
+    func multiAppResumesOnItsTickedBluetoothOutput() async throws {
+        let fix = makeFixture()
+        let (app, tap) = try suspendedOnBluetooth(fix)
+        fix.engine.setSelectedDeviceUIDs(for: app, to: [fix.tvUID])
+        fix.engine.setDeviceSelectionMode(for: app, to: .multi)
+        await settle()
+
+        moveDefaultToSpeakers(fix)
+        playAgain(fix, app)
+
+        #expect(tap.resumedOn == [[fix.tvUID]])
+        await settle()
+        #expect(tap.switchTargets.isEmpty)
+        #expect(fix.taps.created.count == 1)
+    }
+
     @Test("Taps stopped on the Bluetooth output move before idle ones")
     func stoppedTapsMoveBeforeIdleOnes() async throws {
         let fix = makeFixture()

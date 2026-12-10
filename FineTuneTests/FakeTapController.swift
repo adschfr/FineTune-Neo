@@ -133,6 +133,11 @@ final class FakeTapController: ProcessTapControlling {
     var healthCheckEligible = false
 
     func hasRecentAudioCallback(within seconds: Double) -> Bool { hasRecentCallback }
+
+    func refreshTapSource(_ preferredDeviceUID: String?) async throws {
+        tapSourceDeviceUID = preferredDeviceUID
+    }
+
     func isHealthCheckEligible(minActiveSeconds: Double) -> Bool { healthCheckEligible }
 }
 
