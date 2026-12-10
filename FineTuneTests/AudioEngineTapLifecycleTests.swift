@@ -390,6 +390,98 @@ struct AudioEngineTapLifecycleTests {
         #expect(!tap.passesSoundWhileSuspended)
     }
 
+    /// Another device takes the default output; macOS keeps it listed and the default.
+    private func ownershipLost(_ fix: Fixture, uid: String) {
+        fix.deviceMonitor.outputsOwnedElsewhere = [uid]
+        fix.deviceMonitor.onOutputOwnershipChanged?(uid, false)
+    }
+
+    @Test("When another device takes the listed output, its taps stop at once, whatever their level")
+    func ownershipLossReleasesTapsAtOnce() throws {
+        let fix = makeFixture()
+        let app = makePlayer()
+        let tap = try startPlaying(fix, app)
+        let uid = try #require(tap.currentDeviceUID)
+        tap.audioLevel = 0.5  // macOS paused the IO: the meter holds its last value
+        ownershipLost(fix, uid: uid)
+        #expect(tap.isSuspended)
+        #expect(tap.passesSoundWhileSuspended)
+    }
+
+    @Test("While another device has the output, a tap on it does not start, even after a restart")
+    func tapWaitsWhileOutputOwnedElsewhere() throws {
+        let fix = makeFixture()
+        let app = makePlayer()
+        let tap = try startPlaying(fix, app)
+        let uid = try #require(tap.currentDeviceUID)
+        tap.audioLevel = 0
+        ownershipLost(fix, uid: uid)
+        fix.clock.advance(AudioEngine.handOffReleaseAfter)
+        fix.publish([app])
+        #expect(tap.isSuspended)
+
+        // The app reopens its output on the placeholder, then plays again later.
+        fix.running.ids = []
+        fix.publish([app])
+        fix.running.ids.insert(mainProcess)
+        fix.publish([app])
+        fix.clock.advance(AudioEngine.handBackHold * 5)
+        fix.publish([app])
+        #expect(tap.isSuspended)
+    }
+
+    @Test("When the output comes back to this Mac, the waiting tap starts")
+    func ownershipReturnStartsTap() throws {
+        let fix = makeFixture()
+        let app = makePlayer()
+        let tap = try startPlaying(fix, app)
+        let uid = try #require(tap.currentDeviceUID)
+        tap.audioLevel = 0
+        ownershipLost(fix, uid: uid)
+        fix.clock.advance(AudioEngine.handOffReleaseAfter)
+        fix.publish([app])
+        #expect(tap.isSuspended)
+
+        fix.deviceMonitor.outputsOwnedElsewhere = []
+        fix.deviceMonitor.onOutputOwnershipChanged?(uid, true)
+        #expect(!tap.isSuspended)
+        #expect(!tap.passesSoundWhileSuspended)
+    }
+
+    @Test("A taken output that returns while the default is still the speakers starts its tap only after the move back")
+    func returnedOutputStartsTapAfterMoveBack() async throws {
+        let fix = makeFixture()
+        let app = makePlayer()
+        let tap = try startPlaying(fix, app)
+        let uid = try #require(tap.currentDeviceUID)
+        ownershipLost(fix, uid: uid)
+        #expect(tap.isSuspended)
+
+        // macOS gives up waiting and moves the default to the speakers; the stopped tap follows.
+        fix.deviceVolume.defaultDeviceID = AudioDeviceID(43)
+        fix.deviceVolume.defaultDeviceUID = fix.speakersUID
+        fix.deviceVolume.onDefaultDeviceChanged?(fix.speakersUID)
+        #expect(await waitUntil { tap.currentDeviceUIDs == [fix.speakersUID] })
+        #expect(tap.isSuspended)
+
+        // The output comes back while the default is still the speakers: no start there.
+        fix.deviceMonitor.outputsOwnedElsewhere = []
+        fix.deviceMonitor.onOutputOwnershipChanged?(uid, true)
+        fix.publish([app])
+        await settle()
+        #expect(tap.isSuspended)
+        #expect(tap.passesSoundWhileSuspended)
+
+        // The default moves back: the tap moves and starts there.
+        fix.deviceVolume.defaultDeviceID = AudioDeviceID(42)
+        fix.deviceVolume.defaultDeviceUID = uid
+        fix.deviceVolume.onDefaultDeviceChanged?(uid)
+        #expect(await waitUntil { !tap.isSuspended })
+        #expect(tap.currentDeviceUIDs == [uid])
+        #expect(tap.resumedOn.last == [uid])
+        #expect(!tap.passesSoundWhileSuspended)
+    }
+
     @Test("A released tap whose app is missing when the output returns starts after the move")
     func releasedTapStartsAfterReturnEvenIfAppMissing() async throws {
         let fix = makeFixture()

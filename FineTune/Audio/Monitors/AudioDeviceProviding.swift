@@ -31,6 +31,12 @@ protocol AudioDeviceProviding: AnyObject {
     func customNamesChanged()
     /// Bluetooth outputs that are connected but hidden because another device owns them.
     var outputsInUseElsewhere: [AudioDevice] { get }
+    /// UIDs of listed Bluetooth outputs another device has just taken. macOS keeps them
+    /// listed, and the default, while it waits to see whether the Mac wants them back.
+    var outputsOwnedElsewhere: Set<String> { get }
+    /// Called when a listed Bluetooth output is taken by another device (`false`) or comes
+    /// back to this Mac (`true`).
+    var onOutputOwnershipChanged: ((_ uid: String, _ ownedHere: Bool) -> Void)? { get set }
     /// Re-reads the device list after a Bluetooth audio device connected or disconnected.
     func bluetoothConnectionsChanged()
 
@@ -48,5 +54,10 @@ extension AudioDeviceProviding {
     // Default for providers that do not apply custom names
     func customNamesChanged() {}
     var outputsInUseElsewhere: [AudioDevice] { [] }
+    var outputsOwnedElsewhere: Set<String> { [] }
+    var onOutputOwnershipChanged: ((_ uid: String, _ ownedHere: Bool) -> Void)? {
+        get { nil }
+        set {}
+    }
     func bluetoothConnectionsChanged() {}
 }

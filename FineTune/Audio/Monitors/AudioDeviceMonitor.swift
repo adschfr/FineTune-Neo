@@ -27,6 +27,22 @@ final class AudioDeviceMonitor: AudioDeviceProviding {
     /// are not in `outputDevices`, so nothing routes to them; the popup lists them apart.
     private(set) var outputsInUseElsewhere: [AudioDevice] = []
 
+    /// Listed Bluetooth outputs another device has just taken (see `ownershipSelector`).
+    private(set) var outputsOwnedElsewhere: Set<String> = []
+
+    /// Called when a listed Bluetooth output is taken by another device or comes back.
+    var onOutputOwnershipChanged: ((_ uid: String, _ ownedHere: Bool) -> Void)?
+
+    /// Smart Routing's ownership flag on Bluetooth audio devices ('boac', private): 1 while
+    /// this Mac owns the headphones, 0 about 0.2 s after another device (the phone) takes
+    /// them, 1 again when they come back. Meanwhile macOS keeps them listed and the default
+    /// on a placeholder route, and nothing public changes. Measured on AirPods Pro,
+    /// macOS 27.2; it tracks the AirPods' own "owns connection" message (AACP), which Smart
+    /// Routing logs as "OwnershipChanged: Received AACP message". See
+    /// notes/research/airpods-hidden-and-call-hijack-2026-12-10-claim.md.
+    nonisolated static let ownershipSelector: AudioObjectPropertySelector = 0x626F_6163
+    @ObservationIgnored private var ownershipListeners: [AudioDeviceID: (uid: String, block: AudioObjectPropertyListenerBlock)] = [:]
+
     // MARK: - Input Devices
 
     private(set) var inputDevices: [AudioDevice] = []
@@ -188,6 +204,7 @@ final class AudioDeviceMonitor: AudioDeviceProviding {
             deviceListListenerBlock = nil
         }
         removeAllDataSourceListeners()
+        removeAllOwnershipListeners()
         removeAllSampleRateListeners()
         removeAllPhysicalFormatListeners()
     }
@@ -332,6 +349,7 @@ final class AudioDeviceMonitor: AudioDeviceProviding {
             inputDevicesByID = Dictionary(uniqueKeysWithValues: inputDevices.map { ($0.id, $0) })
 
             syncDataSourceListeners(outputDeviceIDs: outputDeviceList.map(\.id))
+            syncOwnershipListeners(outputs: outputDeviceList)
             let outputIDs = Set(outputDeviceList.map(\.id))
             syncSampleRateListeners(outputDeviceIDs: outputIDs)
             syncPhysicalFormatListeners(outputDeviceIDs: outputIDs)
@@ -339,6 +357,71 @@ final class AudioDeviceMonitor: AudioDeviceProviding {
         } catch {
             logger.error("Failed to refresh device list: \(error.localizedDescription)")
         }
+    }
+
+    // MARK: - Bluetooth ownership
+
+    private static var ownershipAddress: AudioObjectPropertyAddress {
+        AudioObjectPropertyAddress(mSelector: ownershipSelector, mScope: kAudioObjectPropertyScopeGlobal, mElement: kAudioObjectPropertyElementMain)
+    }
+
+    /// Whether this Mac owns the Bluetooth device, or nil where the flag does not exist.
+    private static func readOwnedHere(_ deviceID: AudioDeviceID) -> Bool? {
+        var address = ownershipAddress
+        guard AudioObjectHasProperty(deviceID, &address) else { return nil }
+        var value: UInt32 = 0
+        var size = UInt32(MemoryLayout<UInt32>.size)
+        guard AudioObjectGetPropertyData(deviceID, &address, 0, nil, &size, &value) == noErr else { return nil }
+        return value != 0
+    }
+
+    private func syncOwnershipListeners(outputs: [AudioDevice]) {
+        let bluetooth = Dictionary(
+            outputs.filter { $0.id.isBluetoothDevice() }.map { ($0.id, $0.uid) },
+            uniquingKeysWith: { first, _ in first }
+        )
+        for deviceID in Set(ownershipListeners.keys).subtracting(bluetooth.keys) {
+            removeOwnershipListener(for: deviceID)
+        }
+        for (deviceID, uid) in bluetooth where ownershipListeners[deviceID] == nil {
+            guard let owned = Self.readOwnedHere(deviceID) else { continue }
+            var address = Self.ownershipAddress
+            let block: AudioObjectPropertyListenerBlock = { [weak self] _, _ in
+                Task { @MainActor [weak self] in self?.ownershipChanged(deviceID) }
+            }
+            guard AudioObjectAddPropertyListenerBlock(deviceID, &address, .main, block) == noErr else { continue }
+            ownershipListeners[deviceID] = (uid, block)
+            if owned { outputsOwnedElsewhere.remove(uid) } else { outputsOwnedElsewhere.insert(uid) }
+        }
+        let listened = Set(ownershipListeners.values.map(\.uid))
+        if !outputsOwnedElsewhere.isSubset(of: listened) {
+            outputsOwnedElsewhere.formIntersection(listened)
+        }
+    }
+
+    private func ownershipChanged(_ deviceID: AudioDeviceID) {
+        guard let uid = ownershipListeners[deviceID]?.uid,
+              let owned = Self.readOwnedHere(deviceID),
+              owned == outputsOwnedElsewhere.contains(uid) else { return }
+        if owned {
+            outputsOwnedElsewhere.remove(uid)
+        } else {
+            outputsOwnedElsewhere.insert(uid)
+        }
+        let name = devicesByUID[uid]?.name ?? uid
+        logger.notice("\(name, privacy: .public) \(owned ? "is back on this Mac" : "was taken by another device")")
+        onOutputOwnershipChanged?(uid, owned)
+    }
+
+    private func removeOwnershipListener(for deviceID: AudioDeviceID) {
+        guard let entry = ownershipListeners.removeValue(forKey: deviceID) else { return }
+        var address = Self.ownershipAddress
+        AudioObjectRemovePropertyListenerBlock(deviceID, &address, .main, entry.block)
+        outputsOwnedElsewhere.remove(entry.uid)
+    }
+
+    private func removeAllOwnershipListeners() {
+        for deviceID in Array(ownershipListeners.keys) { removeOwnershipListener(for: deviceID) }
     }
 
     // MARK: - Outputs that do not run

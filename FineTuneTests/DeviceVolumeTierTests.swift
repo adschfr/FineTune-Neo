@@ -113,6 +113,8 @@ struct DeviceVolumeOverrideTests {
 final class MockAudioDeviceMonitor: AudioDeviceProviding {
     var outputDevices: [AudioDevice] = []
     var outputsInUseElsewhere: [AudioDevice] = []
+    var outputsOwnedElsewhere: Set<String> = []
+    var onOutputOwnershipChanged: ((_ uid: String, _ ownedHere: Bool) -> Void)?
     var inputDevices: [AudioDevice] = []
     var onDeviceDisconnected: ((_ uid: String, _ name: String) -> Void)?
     var onDeviceConnected: ((_ uid: String, _ name: String) -> Void)?
