@@ -143,7 +143,7 @@ Good to know:
 
 Until 2026.11.1 the app was called FineTune Fork. Install Neo and open it. It takes over your settings, asks to quit FineTune Fork if it's still open, and offers to move it to the Trash.
 
-To macOS, Neo is a new app. So it asks for the audio permission once more, and for Accessibility unless you switched the media keys off. **Launch at Login** needs to be switched on again too.
+To macOS, Neo is a new app. So it asks for the audio permission once more, and for Accessibility unless you switched the media keys off. **Launch at Login** carries over. If the original FineTune is installed as well, switch it on again in Neo.
 
 ### Build from source
 
