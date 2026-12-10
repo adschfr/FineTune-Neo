@@ -15,11 +15,31 @@ set -euo pipefail
 #
 # Hardened runtime stays off: an ad-hoc signature has no Team ID, so library
 # validation would reject the embedded Sparkle.framework at launch.
+#
+# --fast is for trying changes during development: still optimized and signed the same
+# way, but it recompiles only the files that changed instead of the whole module and
+# skips the dSYM, in its own DerivedData (build/fast). About 8 s after a one-file change
+# instead of about 45 s. Releases and anything handed to others use the default build.
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_DIR="$(dirname "$SCRIPT_DIR")"
 source "$SCRIPT_DIR/signing.sh"
 BUILD_DIR="$PROJECT_DIR/build"
+DERIVED_DIR="$BUILD_DIR"
+LOG="$BUILD_DIR/install-neo.log"
+FAST=()
+for arg in "$@"; do
+    case "$arg" in
+        --fast)
+            DERIVED_DIR="$BUILD_DIR/fast"
+            LOG="$BUILD_DIR/install-neo-fast.log"
+            # Packages are shared with the default build, so --fast never fetches them again
+            FAST=(-clonedSourcePackagesDirPath "$BUILD_DIR/SourcePackages"
+                SWIFT_COMPILATION_MODE=singlefile DEBUG_INFORMATION_FORMAT=dwarf)
+            ;;
+        *) echo "Unknown option: $arg (usage: install-neo.sh [--fast])"; exit 2 ;;
+    esac
+done
 APP_NAME="FineTune Neo"
 DEST="/Applications/$APP_NAME.app"
 VERSION="$(tr -d '[:space:]' < "$PROJECT_DIR/VERSION")"
@@ -52,23 +72,24 @@ if [ "$RESIGN" = no ] && [ "${SIGNING[0]}" = "CODE_SIGN_IDENTITY=-" ]; then
     echo "==> No valid Apple Development certificate, signing ad hoc (permissions must be granted again)"
 fi
 
-echo "==> Building $APP_NAME (build $BUILD_NUMBER, $COMMIT)..."
+echo "==> Building $APP_NAME (build $BUILD_NUMBER, $COMMIT${FAST[0]:+, fast})..."
 # The log is opened before xcodebuild creates the folder: a fresh clone has no build/ yet.
 mkdir -p "$BUILD_DIR"
 xcodebuild -project "$PROJECT_DIR/FineTune.xcodeproj" \
     -scheme FineTune \
     -configuration Release \
-    -derivedDataPath "$BUILD_DIR" \
+    -derivedDataPath "$DERIVED_DIR" \
     -destination 'platform=macOS' \
+    ${FAST[@]+"${FAST[@]}"} \
     "${SIGNING[@]}" \
     ENABLE_HARDENED_RUNTIME=NO \
     CLANG_COVERAGE_MAPPING=NO ENABLE_CODE_COVERAGE=NO \
     DEPLOYMENT_POSTPROCESSING=YES STRIP_INSTALLED_PRODUCT=YES \
     MARKETING_VERSION="$VERSION" \
     CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
-    build > "$BUILD_DIR/install-neo.log" 2>&1 || {
-        grep -E "error:" "$BUILD_DIR/install-neo.log" | head -20
-        echo "Build failed, full log: $BUILD_DIR/install-neo.log"
+    build > "$LOG" 2>&1 || {
+        grep -E "error:" "$LOG" | head -20
+        echo "Build failed, full log: $LOG"
         exit 1
     }
 
@@ -82,7 +103,7 @@ done
 
 echo "==> Installing to $DEST..."
 rm -rf "$DEST"
-ditto "$BUILD_DIR/Build/Products/Release/FineTune.app" "$DEST"
+ditto "$DERIVED_DIR/Build/Products/Release/FineTune.app" "$DEST"
 if [ "$RESIGN" = yes ]; then
     sign_with_release_identity "$DEST"
 fi

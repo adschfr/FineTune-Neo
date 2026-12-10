@@ -3,8 +3,11 @@ set -uo pipefail
 
 # Runs the unit tests (FineTuneTests) the way the fork is built: ad-hoc signed,
 # hardened runtime off. Uses its own DerivedData so it never touches the Release
-# build of install-neo.sh. Extra arguments go to xcodebuild, e.g.
-#   ./scripts/test.sh -only-testing:FineTuneTests/SettingsManagerTests
+# build of install-neo.sh. Bare names pick test classes in FineTuneTests, the fast way
+# to check a change while working on it (run the whole bundle once before committing):
+#   ./scripts/test.sh SettingsManagerTests DeviceRowSubtitleTests
+# Other arguments go to xcodebuild (put class names before them), e.g.
+#   ./scripts/test.sh -only-testing:FineTuneTests/SettingsManagerTests/testDefaults
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_DIR="$(dirname "$SCRIPT_DIR")"
@@ -23,8 +26,19 @@ rm -rf "$RESULT"
 
 # Default to the whole unit test bundle unless the caller picked tests.
 SELECTION=(-only-testing:FineTuneTests)
+# A word after an option such as -parallel-testing-enabled is that option's value.
+ARGS=()
+VALUE_NEXT=no
 for arg in "$@"; do
-    case "$arg" in -only-testing:*) SELECTION=() ;; esac
+    if [ "$VALUE_NEXT" = yes ]; then
+        ARGS+=("$arg"); VALUE_NEXT=no; continue
+    fi
+    case "$arg" in
+        -only-testing:*) SELECTION=(); ARGS+=("$arg") ;;
+        -*:*|*=*) ARGS+=("$arg") ;;
+        -*) ARGS+=("$arg"); VALUE_NEXT=yes ;;
+        *) SELECTION=(); ARGS+=("-only-testing:FineTuneTests/$arg") ;;
+    esac
 done
 
 START="$(date '+%Y-%m-%d %H:%M:%S')"
@@ -38,7 +52,7 @@ xcodebuild -project "$PROJECT_DIR/FineTune.xcodeproj" \
     ${SELECTION[@]+"${SELECTION[@]}"} \
     CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= \
     ENABLE_HARDENED_RUNTIME=NO \
-    "$@" \
+    ${ARGS[@]+"${ARGS[@]}"} \
     test > "$LOG" 2>&1
 STATUS=$?
 
