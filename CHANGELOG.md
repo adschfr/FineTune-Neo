@@ -16,6 +16,7 @@ FineTune Neo versions follow YEAR.MONTH.N: the year and month of the release, th
 - **Volume after two quick output changes.** When you chose a second output for an app while the switch to the first was still running, the app could briefly play with the volume of the first one. On an output without hardware volume, such as a TV on HDMI, that could be louder than set.
 - **App volume shown after scrolling.** After scrolling over an app's volume slider, a volume typed into the percentage field or set by a shortcut was applied but not shown. The slider and the percentage stayed at the scrolled value.
 - **App list in the open popup.** An app that started or stopped playing while the popup was open did not appear or disappear until the popup was opened again.
+- **Microphone prompt after an output change.** After a volume change with the feedback sound, macOS asked for microphone access for FineTune Neo when the default output changed to a device that also has inputs. FineTune Neo does not record from a microphone, and macOS now refuses that request without a prompt. If you allowed it before, you can switch it off under System Settings → Privacy & Security → Microphone.
 
 ## 2026.12.1 (2026-12-08)
 

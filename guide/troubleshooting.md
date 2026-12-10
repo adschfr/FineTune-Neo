@@ -63,14 +63,6 @@ Input and output devices have **separate priority lists** — switch between the
 
 > **Note:** For AirPods, taking them out of your ears and putting them back in (without the case) is handled by macOS Automatic Ear Detection. FineTune doesn't interfere with that.
 
-## Input devices not showing
-
-FineTune's input device monitoring requires separate microphone permission.
-
-1. Open **System Settings** → **Privacy & Security** → **Microphone**
-2. Find FineTune Neo and enable it
-3. Restart FineTune
-
 ## Media keys don't control FineTune
 
 Media keys (F10 / F11 / F12) are on by default and need the **Accessibility** permission so FineTune can observe the keystrokes. macOS asks for it once at launch. If you declined, or the keys still don't respond:
