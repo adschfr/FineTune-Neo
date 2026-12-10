@@ -482,6 +482,35 @@ struct AudioEngineTapLifecycleTests {
         #expect(!tap.passesSoundWhileSuspended)
     }
 
+    @Test("An output listed again while another device still owns it keeps the hand-off")
+    func relistedOwnedElsewhereKeepsHandOff() throws {
+        let fix = makeFixture()
+        let app = makePlayer()
+        let tap = try startPlaying(fix, app)
+        let uid = handOff(fix)
+        fix.clock.advance(AudioEngine.handOffReleaseAfter + 0.1)
+        fix.publish([app])
+        fix.clock.advance(AudioEngine.handOffReleaseAfter + 0.1)
+        fix.publish([app])
+        #expect(tap.isSuspended)
+
+        // Picked in the Sound menu: listed again, still owned by the phone.
+        fix.deviceMonitor.outputsInUseElsewhere = []
+        fix.deviceMonitor.outputsOwnedElsewhere = [uid]
+        fix.deviceMonitor.onDeviceConnected?(uid, "AirPods")
+        fix.publish([app])
+        #expect(tap.isSuspended)
+
+        fix.deviceMonitor.outputsOwnedElsewhere = []
+        fix.deviceMonitor.onOutputOwnershipChanged?(uid, true)
+        // Back, but the default has not moved to it: the tap waits for that, at most
+        // `returnMoveWait`, then starts where it is.
+        #expect(tap.isSuspended)
+        fix.clock.advance(AudioEngine.returnMoveWait)
+        fix.publish([app])
+        #expect(!tap.isSuspended)
+    }
+
     @Test("A released tap whose app is missing when the output returns starts after the move")
     func releasedTapStartsAfterReturnEvenIfAppMissing() async throws {
         let fix = makeFixture()

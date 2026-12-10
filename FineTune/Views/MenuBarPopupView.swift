@@ -584,8 +584,10 @@ struct MenuBarPopupView: View {
                 }
                 ForEach(sortedDevices) { device in
                     let selection = audioEngine.getAutoEQSelection(for: device.uid)
-                    let status: String? = audioEngine.isOutputOnAnotherDevice(device.uid)
-                        ? DeviceRow.onAnotherDeviceStatus : nil
+                    let onAnotherDevice = audioEngine.isOutputOnAnotherDevice(device.uid)
+                    let status: String? = audioEngine.claimingOutputUID == device.uid
+                        ? DeviceRow.movingBackStatus
+                        : (onAnotherDevice ? DeviceRow.onAnotherDeviceStatus : nil)
                     let profileName: String? = {
                         guard let sel = selection else { return nil }
                         return audioEngine.autoEQProfileManager.profile(for: sel.profileID)?.name
@@ -599,7 +601,13 @@ struct MenuBarPopupView: View {
                         isMuted: deviceVolumeMonitor.muteStates[device.id] ?? false,
                         volumeBackend: audioEngine.outputVolumeBackend(for: device.id),
                         onSetDefault: {
-                            audioEngine.setDefaultOutputDevice(device.id)
+                            // Another device has it: take it back, as macOS's "Moved to
+                            // iPhone" banner does. It is the default already.
+                            if onAnotherDevice {
+                                audioEngine.useOutputInUseElsewhere(device)
+                            } else {
+                                audioEngine.setDefaultOutputDevice(device.id)
+                            }
                         },
                         onVolumeChange: { volume in
                             deviceVolumeMonitor.setVolume(for: device.id, to: volume)
@@ -636,7 +644,8 @@ struct MenuBarPopupView: View {
                         },
                         isFocused: hasKeyboardEngaged && selectedRow == .device(uid: device.uid),
                         iconOverrideSymbol: audioEngine.settingsManager.getDeviceIconOverride(for: device.uid),
-                        statusText: status
+                        statusText: status,
+                        isElsewhere: onAnotherDevice
                     )
                     .id(PopupKeyboardNavModel.RowID.device(uid: device.uid))
                 }

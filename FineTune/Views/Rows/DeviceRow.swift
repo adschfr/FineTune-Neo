@@ -45,6 +45,9 @@ struct DeviceRow: View {
     let iconOverrideSymbol: String?
     /// A short state shown under the name, before the AutoEQ profile (e.g. "On another device").
     let statusText: String?
+    /// Another device has this output: a click calls `onSetDefault` even though it is the
+    /// default, so the caller can take it back.
+    let isElsewhere: Bool
 
     @State private var sliderValue: Double
     @State private var isEditing = false
@@ -97,7 +100,8 @@ struct DeviceRow: View {
         onAutoEQPreampToggle: (() -> Void)? = nil,
         isFocused: Bool = false,
         iconOverrideSymbol: String? = nil,
-        statusText: String? = nil
+        statusText: String? = nil,
+        isElsewhere: Bool = false
     ) {
         self.device = device
         self.isDefault = isDefault
@@ -122,6 +126,7 @@ struct DeviceRow: View {
         self.isFocused = isFocused
         self.iconOverrideSymbol = iconOverrideSymbol
         self.statusText = statusText
+        self.isElsewhere = isElsewhere
         self._sliderValue = State(initialValue: Self.volumeToSlider(volume, backend: volumeBackend))
     }
 
@@ -134,7 +139,7 @@ struct DeviceRow: View {
                 // are Button/Slider/TextField subviews that capture their
                 // own gestures, so they do not propagate to this handler.
                 // Mirrors the macOS Sound submenu pattern.
-                if !isDefault {
+                if !isDefault || isElsewhere {
                     onSetDefault()
                 }
             }
@@ -150,6 +155,8 @@ struct DeviceRow: View {
             // badge plus bold device name; the row-level gesture in `body`
             // handles tap-to-set-default.
             DeviceBadge(icon: displayIcon, isSelected: isDefault)
+                // Still the default, but another device plays on it: a faint badge.
+                .opacity(isElsewhere ? 0.45 : 1)
 
             // Device name + optional AutoEQ profile subtitle + AutoEQ picker
             HStack(spacing: DesignTokens.Spacing.xs) {
@@ -160,10 +167,21 @@ struct DeviceRow: View {
                         .help(device.name)
 
                     if let subtitle = Self.subtitle(status: statusText, profileName: autoEQProfileName, isEnabled: autoEQEnabled) {
-                        Text(subtitle)
-                            .font(.system(size: 9))
-                            .foregroundStyle(DesignTokens.Colors.textTertiary)
-                            .lineLimit(1)
+                        HStack(spacing: 4) {
+                            Text(subtitle)
+                                .font(.system(size: 9))
+                                .foregroundStyle(DesignTokens.Colors.textTertiary)
+                                .lineLimit(1)
+                            if isElsewhere, statusText != Self.movingBackStatus {
+                                Button(Self.moveBackLabel, action: onSetDefault)
+                                    .buttonStyle(.plain)
+                                    .font(.system(size: 9, weight: .medium))
+                                    .foregroundStyle(Color.accentColor)
+                                    .lineLimit(1)
+                                    .fixedSize()
+                                    .help("Take this output back from the other device")
+                            }
+                        }
                     }
                 }
 
@@ -284,6 +302,10 @@ extension DeviceRow {
     /// Status of a Bluetooth output that another device (a phone, a tablet) has taken while
     /// macOS keeps it listed. macOS does not tell apps what kind of device took it.
     static let onAnotherDeviceStatus = "On another device"
+    /// Status while FineTune takes such an output back after a click on its row.
+    static let movingBackStatus = "Moving to this Mac…"
+    /// The link next to `onAnotherDeviceStatus` that takes the output back.
+    static let moveBackLabel = "Move back"
 }
 
 // MARK: - Previews

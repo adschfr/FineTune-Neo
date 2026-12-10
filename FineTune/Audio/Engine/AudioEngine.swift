@@ -185,8 +185,9 @@ final class AudioEngine {
 
     /// Takes back a Bluetooth output another device owns (AirPods on the phone) and makes it
     /// the default output, as picking it in the Sound menu does. Core Audio hides such an
-    /// output, so it can't simply be made the default: FineTune plays silence on the current
-    /// output until macOS gives the output back (see `SilentOutputPulse`), then selects it.
+    /// output, or keeps it listed on a placeholder route right after the takeover, so it
+    /// can't simply be made the default: FineTune plays silence on the current output until
+    /// macOS gives the output back (see `SilentOutputPulse`), then selects it.
     func useOutputInUseElsewhere(_ device: AudioDevice) {
         guard claimingOutputUID == nil else { return }
         claimingOutputUID = device.uid
@@ -201,7 +202,9 @@ final class AudioEngine {
             let deadline = ContinuousClock.now + Self.outputClaimTimeout
             var claimed = false
             while ContinuousClock.now < deadline, !Task.isCancelled {
-                if let back = self?.deviceMonitor.device(for: device.uid) {
+                // A listed output is back once its ownership flag is (see `outputsOwnedElsewhere`).
+                if let back = self?.deviceMonitor.device(for: device.uid),
+                   self?.deviceMonitor.outputsOwnedElsewhere.contains(device.uid) == false {
                     claimed = self?.setDefaultOutputDevice(back.id) ?? false
                     break
                 }
@@ -615,7 +618,11 @@ final class AudioEngine {
 
         deviceMonitor.onDeviceConnected = { [weak self] deviceUID, deviceName in
             guard let self else { return }
-            if deviceUID == self.handOffOutputUID { self.endHandOff() }
+            // Listed again is not back: macOS lists the output as soon as it is picked, while
+            // another device still owns it (22:20:52). Its ownership flag ends the hand-off.
+            if deviceUID == self.handOffOutputUID, !self.deviceMonitor.outputsOwnedElsewhere.contains(deviceUID) {
+                self.endHandOff()
+            }
             self.handleDeviceConnected(deviceUID, name: deviceName)
             // A software-volume output may have arrived: a call in progress needs its tap back.
             self.reconcileCallPassthrough()

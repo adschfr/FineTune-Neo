@@ -361,18 +361,36 @@ final class AudioDeviceMonitor: AudioDeviceProviding {
 
     // MARK: - Bluetooth ownership
 
-    private static var ownershipAddress: AudioObjectPropertyAddress {
-        AudioObjectPropertyAddress(mSelector: ownershipSelector, mScope: kAudioObjectPropertyScopeGlobal, mElement: kAudioObjectPropertyElementMain)
+    /// The device's active audio route profile (private, 'avcp'): 'hnet' while macOS holds a
+    /// taken output on its placeholder route, 'tacl' while the output really plays from this
+    /// Mac. Ownership alone can lie: when the phone takes the AirPods back right after the
+    /// Mac did and then pauses, the flag stays 0 while macOS routes them to the Mac and
+    /// answers "Device already routed" (22:27:43).
+    nonisolated static let routeProfileSelector: AudioObjectPropertySelector = 0x6176_6370
+    nonisolated static let placeholderRouteProfile: UInt32 = 0x686E_6574 // 'hnet'
+
+    private static func address(_ selector: AudioObjectPropertySelector) -> AudioObjectPropertyAddress {
+        AudioObjectPropertyAddress(mSelector: selector, mScope: kAudioObjectPropertyScopeGlobal, mElement: kAudioObjectPropertyElementMain)
     }
 
-    /// Whether this Mac owns the Bluetooth device, or nil where the flag does not exist.
-    private static func readOwnedHere(_ deviceID: AudioDeviceID) -> Bool? {
-        var address = ownershipAddress
+    private static func readUInt32(_ deviceID: AudioDeviceID, _ selector: AudioObjectPropertySelector) -> UInt32? {
+        var address = address(selector)
         guard AudioObjectHasProperty(deviceID, &address) else { return nil }
         var value: UInt32 = 0
         var size = UInt32(MemoryLayout<UInt32>.size)
         guard AudioObjectGetPropertyData(deviceID, &address, 0, nil, &size, &value) == noErr else { return nil }
-        return value != 0
+        return value
+    }
+
+    /// Whether another device has the output while macOS keeps it listed on its placeholder
+    /// route, or nil where the ownership flag does not exist.
+    nonisolated static func isElsewhere(owned: Bool, routeProfile: UInt32?) -> Bool {
+        !owned && (routeProfile == nil || routeProfile == placeholderRouteProfile)
+    }
+
+    private static func readElsewhere(_ deviceID: AudioDeviceID) -> Bool? {
+        guard let owned = readUInt32(deviceID, ownershipSelector) else { return nil }
+        return isElsewhere(owned: owned != 0, routeProfile: readUInt32(deviceID, routeProfileSelector))
     }
 
     private func syncOwnershipListeners(outputs: [AudioDevice]) {
@@ -383,40 +401,61 @@ final class AudioDeviceMonitor: AudioDeviceProviding {
         for deviceID in Set(ownershipListeners.keys).subtracting(bluetooth.keys) {
             removeOwnershipListener(for: deviceID)
         }
+        var listedElsewhere: [String] = []
         for (deviceID, uid) in bluetooth where ownershipListeners[deviceID] == nil {
-            guard let owned = Self.readOwnedHere(deviceID) else { continue }
-            var address = Self.ownershipAddress
+            guard let elsewhere = Self.readElsewhere(deviceID) else { continue }
+            if elsewhere { listedElsewhere.append(uid) }
             let block: AudioObjectPropertyListenerBlock = { [weak self] _, _ in
                 Task { @MainActor [weak self] in self?.ownershipChanged(deviceID) }
             }
-            guard AudioObjectAddPropertyListenerBlock(deviceID, &address, .main, block) == noErr else { continue }
+            var ownership = Self.address(Self.ownershipSelector)
+            guard AudioObjectAddPropertyListenerBlock(deviceID, &ownership, .main, block) == noErr else { continue }
+            var profile = Self.address(Self.routeProfileSelector)
+            if AudioObjectHasProperty(deviceID, &profile) {
+                AudioObjectAddPropertyListenerBlock(deviceID, &profile, .main, block)
+            }
             ownershipListeners[deviceID] = (uid, block)
-            if owned { outputsOwnedElsewhere.remove(uid) } else { outputsOwnedElsewhere.insert(uid) }
+            if elsewhere { outputsOwnedElsewhere.insert(uid) } else { outputsOwnedElsewhere.remove(uid) }
         }
         let listened = Set(ownershipListeners.values.map(\.uid))
         if !outputsOwnedElsewhere.isSubset(of: listened) {
             outputsOwnedElsewhere.formIntersection(listened)
         }
+        // An output that joins the list while another device owns it (macOS lists hidden
+        // AirPods again when they are picked, before they come back): after this refresh's
+        // connect callbacks, so the hand-off sees it listed.
+        if !listedElsewhere.isEmpty {
+            Task { @MainActor [weak self] in
+                guard let self else { return }
+                for uid in listedElsewhere where self.outputsOwnedElsewhere.contains(uid) {
+                    self.onOutputOwnershipChanged?(uid, false)
+                }
+            }
+        }
     }
 
     private func ownershipChanged(_ deviceID: AudioDeviceID) {
         guard let uid = ownershipListeners[deviceID]?.uid,
-              let owned = Self.readOwnedHere(deviceID),
-              owned == outputsOwnedElsewhere.contains(uid) else { return }
-        if owned {
-            outputsOwnedElsewhere.remove(uid)
-        } else {
+              let elsewhere = Self.readElsewhere(deviceID),
+              elsewhere != outputsOwnedElsewhere.contains(uid) else { return }
+        if elsewhere {
             outputsOwnedElsewhere.insert(uid)
+        } else {
+            outputsOwnedElsewhere.remove(uid)
         }
         let name = devicesByUID[uid]?.name ?? uid
-        logger.notice("\(name, privacy: .public) \(owned ? "is back on this Mac" : "was taken by another device")")
-        onOutputOwnershipChanged?(uid, owned)
+        logger.notice("\(name, privacy: .public) \(elsewhere ? "was taken by another device" : "is back on this Mac")")
+        onOutputOwnershipChanged?(uid, !elsewhere)
     }
 
     private func removeOwnershipListener(for deviceID: AudioDeviceID) {
         guard let entry = ownershipListeners.removeValue(forKey: deviceID) else { return }
-        var address = Self.ownershipAddress
-        AudioObjectRemovePropertyListenerBlock(deviceID, &address, .main, entry.block)
+        var ownership = Self.address(Self.ownershipSelector)
+        AudioObjectRemovePropertyListenerBlock(deviceID, &ownership, .main, entry.block)
+        var profile = Self.address(Self.routeProfileSelector)
+        if AudioObjectHasProperty(deviceID, &profile) {
+            AudioObjectRemovePropertyListenerBlock(deviceID, &profile, .main, entry.block)
+        }
         outputsOwnedElsewhere.remove(entry.uid)
     }
 
