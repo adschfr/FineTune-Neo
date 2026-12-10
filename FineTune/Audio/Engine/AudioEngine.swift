@@ -50,6 +50,11 @@ final class AudioEngine {
     /// Taps whose IO was stopped because the default left their Bluetooth output while they
     /// ran. The routing pass restarts them on the new output.
     private var tapsToResumeAfterRoute: Set<pid_t> = []
+    /// Apps whose tap waits to restart while a Bluetooth output is in use elsewhere, and
+    /// since when (see `holdsResumeForHandBack`).
+    private var tapsHeldForHandBack: [pid_t: Date] = [:]
+    /// How long a tap waits before restarting while a Bluetooth output is in use elsewhere.
+    nonisolated static let handBackHold: TimeInterval = 1
 
     /// Runs a few IO cycles of silence on an output to see whether the device itself runs.
     private let probeOutputClock: (AudioDeviceID) async -> OutputClockResult
@@ -2498,6 +2503,7 @@ final class AudioEngine {
                     }
                     continue
                 }
+                if holdsResumeForHandBack(pid: pid, appName: current.name, now: now) { continue }
                 do {
                     try tap.resume()
                 } catch {
@@ -2505,16 +2511,46 @@ final class AudioEngine {
                     scheduleTapRecreation(for: pid)
                 }
             } else if let since = tapSilentSince[pid] {
+                tapsHeldForHandBack.removeValue(forKey: pid)
                 if !tap.isSuspended, now.timeIntervalSince(since) >= tapSuspendDelay { aSilentTapIsDue = true }
             } else {
+                tapsHeldForHandBack.removeValue(forKey: pid)
                 tapSilentSince[pid] = now
             }
         }
+        tapsHeldForHandBack = tapsHeldForHandBack.filter { taps[$0.key] != nil }
 
         if aTappedAppPlays || aSilentTapIsDue { suspendSilentTaps() }
 
         tapSilentSince = tapSilentSince.filter { taps[$0.key] != nil }
         ensureHealthMonitorRunning()
+    }
+
+    /// Whether a suspended tap whose app plays again waits a moment before it restarts.
+    ///
+    /// When the phone has taken the AirPods and you resume on the Mac, macOS asks for them
+    /// back only if a single session plays: the resumed app, as now-playing media. A tap
+    /// restarting at once adds FineTune's own session (75 ms later, live), macOS sees two and
+    /// asks for nothing, so the sound stays on the speakers. While an output is in use
+    /// elsewhere the tap therefore waits `handBackHold`, muted as it is while suspended; if
+    /// the AirPods come back, the routing pass starts it there.
+    private func holdsResumeForHandBack(pid: pid_t, appName: String, now: Date) -> Bool {
+        guard !deviceMonitor.outputsInUseElsewhere.isEmpty else {
+            tapsHeldForHandBack.removeValue(forKey: pid)
+            return false
+        }
+        if let since = tapsHeldForHandBack[pid] {
+            guard now.timeIntervalSince(since) >= Self.handBackHold else { return true }
+            tapsHeldForHandBack.removeValue(forKey: pid)
+            return false
+        }
+        tapsHeldForHandBack[pid] = now
+        logger.notice("\(appName) plays again while a Bluetooth output is in use elsewhere, starting its tap in \(Self.handBackHold) s so macOS can hand the output back")
+        Task { [weak self] in
+            try? await Task.sleep(for: .seconds(Self.handBackHold))
+            self?.syncTapsWithProcessState()
+        }
+        return true
     }
 
     private func scheduleTapRecreation(for pid: pid_t) {

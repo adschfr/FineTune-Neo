@@ -277,6 +277,46 @@ struct AudioEngineTapLifecycleTests {
         #expect(!tap.isInvalidated)
     }
 
+    @Test("While an output is in use elsewhere, a resumed app's tap waits before it restarts")
+    func resumeWaitsWhileOutputInUseElsewhere() async throws {
+        let fix = makeFixture()
+        let app = makePlayer()
+        let tap = try startPlaying(fix, app)
+        stayIdle(fix, app, for: 10)
+        #expect(tap.isSuspended)
+        fix.deviceMonitor.outputsInUseElsewhere = [
+            AudioDevice(id: 99, uid: "AA-BB-CC-DD-EE-FF:output", name: "AirPods", icon: nil, supportsAutoEQ: false)
+        ]
+
+        fix.running.ids.insert(mainProcess)
+        fix.publish([app])
+        await settle()
+        #expect(tap.isSuspended)
+
+        fix.clock.advance(0.5)
+        fix.publish([app])
+        await settle()
+        #expect(tap.isSuspended)
+
+        fix.clock.advance(AudioEngine.handBackHold)
+        fix.publish([app])
+        await settle()
+        #expect(!tap.isSuspended)
+        #expect(tap.resumeCount == 1)
+    }
+
+    @Test("Without an output in use elsewhere a resumed app's tap restarts at once")
+    func resumeIsImmediateWithoutOutputInUseElsewhere() async throws {
+        let fix = makeFixture()
+        let app = makePlayer()
+        let tap = try startPlaying(fix, app)
+        stayIdle(fix, app, for: 10)
+        fix.running.ids.insert(mainProcess)
+        fix.publish([app])
+        await settle()
+        #expect(!tap.isSuspended)
+    }
+
     @Test("After playback the silence timer starts over")
     func silenceTimerRestartsAfterPlayback() throws {
         let fix = makeFixture()
