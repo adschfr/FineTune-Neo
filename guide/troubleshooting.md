@@ -45,11 +45,11 @@ Auto-detection gets it right for most devices, but some USB DACs and HDMI/Displa
 
 ## Audio device not switching automatically
 
-FineTune uses a **device priority list** to decide which output device to use. When a device connects, FineTune only switches to it if it's ranked higher than the current device. When a device disconnects, FineTune falls back to the next highest-priority device that's still connected.
+FineTune uses a **device priority list** to decide which output device to use. When a device connects, FineTune switches to it only if no other connected output ranks above it. When a device disconnects, FineTune falls back to the next highest-priority device that's still connected.
 
-By default, devices are added to the bottom of the list in the order they're first seen. Since your Mac's built-in speakers are always connected, they end up at the top (highest priority), so FineTune won't auto-switch to headphones, external speakers, or other devices when they connect.
+An output that FineTune sees for the first time goes to the top of the list. If it connects while FineTune is running, FineTune switches to it. With **Switch to New Output Devices** turned off in Settings → Audio, it goes to the bottom and FineTune stays on the current output. A device that is already in the list keeps its position. New microphones go to the bottom of their list.
 
-**This is a one-time setup.** Once you set your preferred order, it's saved permanently and works across app restarts.
+The order you set is saved and kept across app restarts.
 
 **How to reorder:**
 
