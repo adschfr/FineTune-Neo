@@ -6,7 +6,16 @@ FineTune Neo versions follow YEAR.MONTH.N: the year and month of the release, th
 
 ### Fixed
 
-- **Launch at Login after the switch from FineTune Fork.** Neo took the setting over from FineTune Fork and showed **Launch at Login** as on, but macOS didn't know about it, so Neo didn't start after a restart unless you had switched it off and on. Neo now registers once at launch if the switch is on. After that the switch follows macOS: if you remove FineTune Neo under System Settings → General → Login Items & Extensions, it shows off.
+- **Launch at Login after the switch from FineTune Fork.** Neo took the setting over from FineTune Fork and showed **Launch at Login** as on, but macOS didn't know about it, so Neo didn't start after a restart unless you had switched it off and on. Neo now registers once at launch if the switch is on. After that the switch follows macOS: if you remove FineTune Neo under System Settings → General → Login Items & Extensions, it shows off. If the original FineTune is in an Applications folder, Neo does not register by itself and the switch shows off, because the stored setting may belong to the original and both apps would start at login.
+- **Multi-device output dropping to one output.** An app set to **Multi** was moved to the new default output alone when the default changed, for example when headphones connected. The picker still showed **Multi**. The app now stays on the outputs you chose.
+- **An app pinned to an output staying on the fallback.** When an output dropped out twice in a row, for example a display on HDMI, an app pinned to it could stay on the fallback output while the picker showed the pinned one. It now returns at the next reconnect.
+- **AutoEQ preamp coming back after an output switch.** With **Preamp** switched off, the preamp was applied again after an app moved to another output, until you toggled it.
+- **AutoEQ profiles with almost the same name.** Ten pairs of headphones, such as "CCA CRA" and "CCA CRA+", shared one profile, so choosing one could load the other's correction. If you use one of them, choose your profile again.
+- **Arrow keys on outputs without hardware volume.** In the popup, the arrow keys changed the volume of such an output, for example a TV on HDMI, in uneven steps, and a low volume could drop to zero with one press. They now move the slider by the same step everywhere.
+- **Retry on the "Media keys offline" card.** The button did nothing. It now switches the media keys back on.
+- **Volume after two quick output changes.** When you chose a second output for an app while the switch to the first was still running, the app could briefly play with the volume of the first one. On an output without hardware volume, such as a TV on HDMI, that could be louder than set.
+- **App volume shown after scrolling.** After scrolling over an app's volume slider, a volume typed into the percentage field or set by a shortcut was applied but not shown. The slider and the percentage stayed at the scrolled value.
+- **App list in the open popup.** An app that started or stopped playing while the popup was open did not appear or disappear until the popup was opened again.
 
 ## 2026.12.1 (2026-12-08)
 
