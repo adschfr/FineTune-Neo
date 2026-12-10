@@ -94,6 +94,24 @@ struct MediaKeyTapDisabledTests {
         #expect(monitor.watchdogOpen == false)
     }
 
+    @Test("Retry after a double disable brings the existing tap back")
+    func retryAfterDoubleDisableClearsOffline() async {
+        let (monitor, status, _) = makeMonitor()
+        // A plain Mach port stands in for the event tap: no HID tap, no permission check.
+        let port = CFMachPortCreate(nil, { _, _, _, _ in }, nil, nil)
+        monitor.makeEventTap = { _, _ in port }
+        monitor.start()
+        monitor.handleTapDisabled()
+        monitor.handleTapDisabled()
+        #expect(status.isOffline == true)
+
+        monitor.reconcile()  // the offline card's Retry button
+
+        #expect(status.isOffline == false)
+        monitor.stop()
+        CFMachPortInvalidate(port)
+    }
+
     @Test("tap-disabled while AX is no longer trusted takes the revocation branch")
     func revocationBranchWhenNotTrusted() async {
         let (monitor, status, accessibility) = makeMonitor(isTrusted: false)

@@ -108,7 +108,15 @@ final class MediaKeyMonitor {
 
     /// Idempotent. No-op unless media keys are enabled and Accessibility is trusted.
     func start() {
-        guard tap == nil else { return }
+        if let tap {
+            // After a double disable the tap is still installed, only switched off. This is
+            // the offline card's Retry.
+            guard mediaKeyStatus.isOffline else { return }
+            CGEvent.tapEnable(tap: tap, enable: true)
+            mediaKeyStatus.isOffline = false
+            armGhostTapProbe()
+            return
+        }
         guard settingsManager.appSettings.mediaKeyControlEnabled else {
             logger.debug("Media key control disabled in settings; tap not installed")
             return
