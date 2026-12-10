@@ -83,7 +83,7 @@ final class AutoEQFetcher {
                 return
             }
 
-            let entries = Self.parseIndexMarkdown(text)
+            let entries = Self.parseIndexMarkdown(text, keeping: catalog)
 
             catalog = entries
             catalogState = .loaded
@@ -167,7 +167,7 @@ final class AutoEQFetcher {
 
     /// Parse INDEX.md markdown into catalog entries with deduplication.
     /// Keeps the highest-priority source for each headphone name.
-    static func parseIndexMarkdown(_ text: String) -> [AutoEQCatalogEntry] {
+    static func parseIndexMarkdown(_ text: String, keeping known: [AutoEQCatalogEntry] = []) -> [AutoEQCatalogEntry] {
         // Pattern: - [Name](./relative/path) by Source
         // or:      - [Name](./relative/path) by Source on Rig
         let lines = text.components(separatedBy: .newlines)
@@ -191,19 +191,27 @@ final class AutoEQFetcher {
             }
         }
 
-        return withUniqueIDs(bestByName.values.map(\.entry))
+        return withUniqueIDs(bestByName.values.map(\.entry), keeping: known)
             .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
     }
 
     /// Different names can share a slug ("CCA CRA", "CCA CRA+"). The id names the cached
     /// profile file and the stored selection, so each of those entries gets an id with a
     /// hash of its name. The shared id and its cached file are then no longer used.
-    static func withUniqueIDs(_ entries: [AutoEQCatalogEntry]) -> [AutoEQCatalogEntry] {
-        let shared = Dictionary(grouping: entries, by: \.id).filter { $0.value.count > 1 }
+    /// An entry keeps the id it has to itself in `known`, the catalog before a refresh:
+    /// a name with the same slug that is added or removed later must not change it.
+    static func withUniqueIDs(_ entries: [AutoEQCatalogEntry], keeping known: [AutoEQCatalogEntry] = []) -> [AutoEQCatalogEntry] {
+        let own = Dictionary(grouping: known, by: \.id).values.filter { $0.count == 1 }.map { ($0[0].name, $0[0].id) }
+        let kept = Dictionary(own, uniquingKeysWith: { first, _ in first })
+        let slugUsers = Dictionary(grouping: entries, by: \.id)
+        let keptIDs = Set(entries.compactMap { kept[$0.name] })
         return entries.map { entry in
-            guard shared[entry.id] != nil else { return entry }
-            let hash = entry.name.utf8.reduce(UInt32(2_166_136_261)) { ($0 ^ UInt32($1)) &* 16_777_619 }
-            return AutoEQCatalogEntry(id: "\(entry.id)-\(String(hash, radix: 16))", name: entry.name, measuredBy: entry.measuredBy, relativePath: entry.relativePath)
+            var id = kept[entry.name] ?? entry.id
+            if kept[entry.name] == nil, slugUsers[id, default: []].count > 1 || keptIDs.contains(id) {
+                let hash = entry.name.utf8.reduce(UInt32(2_166_136_261)) { ($0 ^ UInt32($1)) &* 16_777_619 }
+                id += "-\(String(hash, radix: 16))"
+            }
+            return AutoEQCatalogEntry(id: id, name: entry.name, measuredBy: entry.measuredBy, relativePath: entry.relativePath)
         }
     }
 
