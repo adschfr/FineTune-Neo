@@ -94,18 +94,8 @@ mkdir -p "$OUT_DIR"
 hdiutil create -volname "$APP_NAME" -srcfolder "$STAGE" -format UDZO -ov "$DMG" >/dev/null
 
 echo "==> Writing the appcast..."
-# The release notes are this version's section of the changelog, without its pictures:
-# they sit on lines of their own, and the update window is for reading, not for loading
-# images from the network.
-awk -v version="$VERSION" '
-    /^## / { printing = (index($0, "## " version) == 1); next }
-    /<picture>|<img / { next }
-    printing { print }
-' "$PROJECT_DIR/CHANGELOG.md" > "$OUT_DIR/FineTune-Neo.md"
-if [ ! -s "$OUT_DIR/FineTune-Neo.md" ]; then
-    echo "CHANGELOG.md has no section for $VERSION." >&2
-    exit 1
-fi
+# The update window shows the release notes as a page of its own, embedded in the appcast.
+"$SCRIPT_DIR/release-notes.sh" "$VERSION" > "$OUT_DIR/FineTune-Neo.html"
 "$SPARKLE_BIN/generate_appcast" \
     --account "$SPARKLE_ACCOUNT" \
     --download-url-prefix "$REPO_URL/releases/download/v$VERSION/" \
@@ -117,7 +107,7 @@ grep -q 'sparkle:edSignature=' "$OUT_DIR/appcast.xml" || {
     echo "The appcast carries no signature; is the Sparkle key in the keychain?" >&2
     exit 1
 }
-rm -f "$OUT_DIR/FineTune-Neo.md"
+rm -f "$OUT_DIR/FineTune-Neo.html"
 
 echo "Done: $DMG and $OUT_DIR/appcast.xml"
 echo "Architectures: $(lipo -archs "$STAGE/$APP_NAME.app/Contents/MacOS/FineTune")"
