@@ -243,6 +243,12 @@ final class ShortcutsRegistry {
         Self.logger.debug("ShortcutsRegistry started; \(ShortcutAction.allCases.count) action(s) registered")
     }
 
+    /// Clears the chords the library keeps after the settings were reset. Without this
+    /// they stay active while `customShortcuts` is empty, and `validation` misses them.
+    func resetShortcuts() {
+        KeyboardShortcuts.reset(ShortcutAction.allCases.map(name(for:)))
+    }
+
     /// Returns a closure suitable for `KeyboardShortcuts.Recorder(for:onChange:)`.
     /// When the user records or clears a chord, the closure mirrors the change
     /// into `SettingsManager.appSettings.customShortcuts`.

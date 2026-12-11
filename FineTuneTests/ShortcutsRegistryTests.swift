@@ -261,6 +261,20 @@ struct ShortcutsRegistryTests {
         KeyboardShortcuts.setShortcut(nil, for: registry.name(for: .togglePopup))
     }
 
+    @Test("Resetting the shortcuts clears every chord the library holds")
+    func resetShortcutsClearsChords() {
+        let registry = makeRegistry(settings: makeIsolatedSettings())
+        for action in ShortcutAction.allCases {
+            KeyboardShortcuts.setShortcut(.init(carbonKeyCode: 9, carbonModifiers: 0x12_0000), for: registry.name(for: action))
+        }
+
+        registry.resetShortcuts()
+
+        for action in ShortcutAction.allCases {
+            #expect(KeyboardShortcuts.getShortcut(for: registry.name(for: action)) == nil)
+        }
+    }
+
     // MARK: - recordCallback: write-back path
 
     @Test("recordCallback writes the new shortcut into AppSettings")
