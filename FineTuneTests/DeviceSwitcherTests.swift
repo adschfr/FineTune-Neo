@@ -152,13 +152,17 @@ struct DeviceSwitcherControllerTests {
         var guardedInputs: Set<String> = []
         var setOutputs: [String] = []
         var setInputs: [String] = []
+        var takenBack: [String] = []
     }
 
     private func device(_ uid: String, id: AudioDeviceID) -> AudioDevice {
         AudioDevice(id: id, uid: uid, name: uid.uppercased(), icon: nil, supportsAutoEQ: false)
     }
 
-    private func makeController(shortcut: NSEvent.ModifierFlags = [.option]) -> (DeviceSwitcherController, World) {
+    private func makeController(
+        shortcut: NSEvent.ModifierFlags = [.option],
+        inUseElsewhere: [AudioDevice] = []
+    ) -> (DeviceSwitcherController, World) {
         let world = World()
         let outputs = [device("tv", id: 1), device("speakers", id: 2), device("airpods", id: 3)]
         let inputs = [device("mic", id: 4), device("airpods-mic", id: 5)]
@@ -170,13 +174,49 @@ struct DeviceSwitcherControllerTests {
             isInputEnabled: { !world.guardedInputs.contains($0.uid) },
             icon: { _ in nil },
             setOutput: { world.setOutputs.append($0.uid); world.output = $0.uid },
-            setInput: { world.setInputs.append($0.uid); world.input = $0.uid }
+            setInput: { world.setInputs.append($0.uid); world.input = $0.uid },
+            outputsInUseElsewhere: { inUseElsewhere },
+            useOutputInUseElsewhere: { world.takenBack.append($0.uid) }
         ))
         controller.showsPanel = false
         controller.shortcutModifiers = { shortcut }
         controller.currentModifiers = { world.modifiers }
         controller.pointerLocation = { world.pointer }
         return (controller, world)
+    }
+
+    @Test("An output another device is using is listed after the others and taken back when picked")
+    func outputInUseElsewhereIsTakenBack() {
+        let phonePods = device("phone-pods", id: 0)
+        let (controller, world) = makeController(inUseElsewhere: [phonePods, device("speakers", id: 2)])
+        controller.shortcutPressed()
+        let outputs = controller.state.model.outputs
+        // A device that is also connected is listed once, as connected.
+        #expect(outputs.map(\.uid) == ["tv", "speakers", "airpods", "phone-pods"])
+        #expect(outputs.last?.detail == DeviceSwitcherController.inUseElsewhereDetail)
+        #expect(outputs.dropLast().allSatisfy { $0.detail == nil })
+
+        controller.clicked("phone-pods", row: .output)
+        #expect(world.takenBack == ["phone-pods"])
+        #expect(world.setOutputs.isEmpty)
+    }
+
+    @Test("The switcher opens with only an output another device is using")
+    func opensWithOnlyInUseElsewhere() {
+        let world = World()
+        let controller = DeviceSwitcherController(source: .init(
+            outputs: { [] }, inputs: { [] },
+            currentOutputUID: { nil }, currentInputUID: { nil },
+            isInputEnabled: { _ in true }, icon: { _ in nil },
+            setOutput: { world.setOutputs.append($0.uid) }, setInput: { _ in },
+            outputsInUseElsewhere: { [self.device("phone-pods", id: 0)] },
+            useOutputInUseElsewhere: { world.takenBack.append($0.uid) }
+        ))
+        controller.showsPanel = false
+        controller.shortcutPressed()
+        #expect(controller.isOpen)
+        controller.handle(.confirm)
+        #expect(world.takenBack == ["phone-pods"])
     }
 
     @Test("Press and release switches to the next output; the same again switches back")

@@ -278,7 +278,15 @@ struct FineTuneApp: App {
                 )
             },
             setOutput: { [weak engine] in _ = engine?.setDefaultOutputDevice($0.id) },
-            setInput: { [weak engine] in engine?.setLockedInputDevice($0) }
+            setInput: { [weak engine] in engine?.setLockedInputDevice($0) },
+            outputsInUseElsewhere: { [weak engine] in
+                guard let engine else { return [] }
+                let excluded = settings.appSettings.deviceSwitcherExcludedOutputs
+                return engine.outputsInUseElsewhere.filter {
+                    !settings.isOutputDeviceHidden($0.uid) && excluded[$0.uid] == nil
+                }
+            },
+            useOutputInUseElsewhere: { [weak engine] in engine?.useOutputInUseElsewhere($0) }
         ))
         let registry = ShortcutsRegistry(
             settings: settings,

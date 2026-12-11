@@ -133,6 +133,54 @@ final class AudioEngine {
         deviceMonitor.outputDevices
     }
 
+    /// Bluetooth outputs another device owns right now (see `AudioDeviceMonitor.outputsInUseElsewhere`).
+    var outputsInUseElsewhere: [AudioDevice] {
+        deviceMonitor.outputsInUseElsewhere
+    }
+
+    /// UID of the output in use elsewhere that `useOutputInUseElsewhere` is taking back.
+    private(set) var claimingOutputUID: String?
+    @ObservationIgnored private var claimTask: Task<Void, Never>?
+
+    /// How long to wait for a taken-back output to show up before giving up.
+    nonisolated static let outputClaimTimeout: Duration = .seconds(6)
+
+    /// Takes back a Bluetooth output another device owns (AirPods on the phone) and makes it
+    /// the default output, as picking it in the Sound menu does. Core Audio hides such an
+    /// output, so it can't simply be made the default: FineTune plays silence on the current
+    /// output until macOS gives the output back (see `SilentOutputPulse`), then selects it.
+    func useOutputInUseElsewhere(_ device: AudioDevice) {
+        guard claimingOutputUID == nil else { return }
+        claimingOutputUID = device.uid
+        let pulse = SilentOutputPulse()
+        let currentUID = deviceVolumeMonitor.defaultDeviceUID
+            ?? (try? AudioDeviceID.readDefaultOutputDevice().readDeviceUID())
+
+        claimTask = Task { [weak self] in
+            // Creating the tap and aggregate can take a moment; keep it off the main thread.
+            let started = await Task.detached { currentUID.map { pulse.start(onOutputUID: $0) } ?? false }.value
+            self?.logger.info("Taking back \(device.name, privacy: .public) from another device (silence started: \(started))")
+            let deadline = ContinuousClock.now + Self.outputClaimTimeout
+            var claimed = false
+            while ContinuousClock.now < deadline, !Task.isCancelled {
+                if let back = self?.deviceMonitor.device(for: device.uid) {
+                    claimed = self?.setDefaultOutputDevice(back.id) ?? false
+                    break
+                }
+                try? await Task.sleep(for: .milliseconds(100))
+            }
+            pulse.stop()
+            guard let self else { return }
+            if claimed {
+                self.logger.info("\(device.name, privacy: .public) is back and is the default output")
+            } else {
+                self.logger.warning("\(device.name, privacy: .public) did not come back within \(Self.outputClaimTimeout)")
+            }
+            self.claimingOutputUID = nil
+            self.claimTask = nil
+        }
+    }
+
     func outputVolumeBackend(for deviceID: AudioDeviceID) -> VolumeControlTier {
         deviceVolumeMonitor.outputVolumeBackend(for: deviceID)
     }
@@ -379,6 +427,9 @@ final class AudioEngine {
                     self.startHealthMonitoring()
                 }
                 self.deviceMonitor.start()
+                self.bluetoothDeviceMonitor.onConnectedAudioAddressesChanged = { [weak self] in
+                    self?.deviceMonitor.bluetoothConnectionsChanged()
+                }
                 self.bluetoothDeviceMonitor.start()
 
                 #if !APP_STORE
@@ -485,6 +536,9 @@ final class AudioEngine {
             }
             realMonitor.customName = { [weak self] uid in
                 self?.settingsManager.getDeviceCustomName(for: uid)
+            }
+            realMonitor.connectedBluetoothAudioAddresses = { [weak self] in
+                self?.bluetoothDeviceMonitor.connectedAudioAddresses ?? []
             }
             realMonitor.onOutputDeviceFormatChanging = { [weak self] uid in
                 self?.prepareTapsForOutputFormatChange(uid: uid)

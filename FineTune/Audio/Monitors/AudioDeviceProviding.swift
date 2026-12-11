@@ -29,6 +29,10 @@ protocol AudioDeviceProviding: AnyObject {
 
     /// Rebuilds the device lists after a custom device name was set or cleared.
     func customNamesChanged()
+    /// Bluetooth outputs that are connected but hidden because another device owns them.
+    var outputsInUseElsewhere: [AudioDevice] { get }
+    /// Re-reads the device list after a Bluetooth audio device connected or disconnected.
+    func bluetoothConnectionsChanged()
 
     func start()
     func stop()
@@ -43,4 +47,6 @@ extension AudioDeviceProviding {
     func stalledOutput(for uid: String) -> AudioDevice? { nil }
     // Default for providers that do not apply custom names
     func customNamesChanged() {}
+    var outputsInUseElsewhere: [AudioDevice] { [] }
+    func bluetoothConnectionsChanged() {}
 }

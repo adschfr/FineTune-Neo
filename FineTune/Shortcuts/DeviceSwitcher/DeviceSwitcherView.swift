@@ -84,6 +84,8 @@ struct DeviceSwitcherView: View {
         return VStack(spacing: 6) {
             icon(for: item, fallbackSymbol: fallbackSymbol)
                 .frame(width: Self.iconSize, height: Self.iconSize)
+                // Greyed like the menu's row for an output another device is using.
+                .opacity(item.detail == nil ? 1 : 0.55)
                 .overlay(alignment: .bottomTrailing) {
                     if isCurrent {
                         Image(systemName: "checkmark.circle.fill")
@@ -98,9 +100,17 @@ struct DeviceSwitcherView: View {
                 .font(.system(size: 11, weight: isSelected ? .semibold : .regular))
                 .foregroundStyle(isSelected ? .primary : .secondary)
                 .multilineTextAlignment(.center)
-                .lineLimit(2)
+                .lineLimit(item.detail == nil ? 2 : 1)
                 .truncationMode(.middle)
                 .frame(maxWidth: .infinity)
+            if let detail = item.detail {
+                Text(detail)
+                    .font(.system(size: 10))
+                    .foregroundStyle(.tertiary)
+                    .lineLimit(1)
+                    .frame(maxWidth: .infinity)
+                    .padding(.top, -4)
+            }
         }
         .padding(.horizontal, 6)
         .padding(.top, 12)
@@ -125,7 +135,7 @@ struct DeviceSwitcherView: View {
             if item.isEnabled { onClick(item.uid, row) }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(item.name)
+        .accessibilityLabel(item.detail.map { "\(item.name), \($0)" } ?? item.name)
         .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
     }
 
