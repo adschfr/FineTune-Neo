@@ -228,6 +228,18 @@ struct AudioEngineTapInitialStateTests {
         #expect(snap.eqSettings == custom)
     }
 
+    @Test("EQ settings changed while the app has no tap are kept for its tap")
+    func eqSettingsWithoutTapAreKept() throws {
+        let fix = makeFixture()
+        let custom = EQSettings(bandGains: [3, 0, -2, 0, 0, 0, 0, 0, 0, 4], isEnabled: true)
+        fix.engine.setEQSettings(custom, for: fix.app)
+
+        fix.engine.setDevice(for: fix.app, deviceUID: fix.device.uid)
+
+        let snap = try #require(capturedInitial(fix))
+        #expect(snap.eqSettings == custom)
+    }
+
     @Test("autoEQPreampEnabled mirrors settingsManager.autoEQPreampEnabled",
           arguments: [true, false])
     func autoEQPreampEnabledMirrored(value: Bool) throws {
