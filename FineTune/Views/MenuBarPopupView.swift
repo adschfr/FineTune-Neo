@@ -584,6 +584,10 @@ struct MenuBarPopupView: View {
                 }
                 ForEach(sortedDevices) { device in
                     let selection = audioEngine.getAutoEQSelection(for: device.uid)
+                    let onAnotherDevice = audioEngine.isOutputOnAnotherDevice(device.uid)
+                    let status: String? = audioEngine.claimingOutputUID == device.uid
+                        ? DeviceRow.movingBackStatus
+                        : (onAnotherDevice ? DeviceRow.onAnotherDeviceStatus : nil)
                     let profileName: String? = {
                         guard let sel = selection else { return nil }
                         return audioEngine.autoEQProfileManager.profile(for: sel.profileID)?.name
@@ -597,7 +601,13 @@ struct MenuBarPopupView: View {
                         isMuted: deviceVolumeMonitor.muteStates[device.id] ?? false,
                         volumeBackend: audioEngine.outputVolumeBackend(for: device.id),
                         onSetDefault: {
-                            audioEngine.setDefaultOutputDevice(device.id)
+                            // Another device has it: take it back, as macOS's "Moved to
+                            // iPhone" banner does. It is the default already.
+                            if onAnotherDevice {
+                                audioEngine.useOutputInUseElsewhere(device)
+                            } else {
+                                audioEngine.setDefaultOutputDevice(device.id)
+                            }
                         },
                         onVolumeChange: { volume in
                             deviceVolumeMonitor.setVolume(for: device.id, to: volume)
@@ -633,9 +643,22 @@ struct MenuBarPopupView: View {
                             audioEngine.setAutoEQPreampEnabled(!audioEngine.autoEQPreampEnabled)
                         },
                         isFocused: hasKeyboardEngaged && selectedRow == .device(uid: device.uid),
-                        iconOverrideSymbol: audioEngine.settingsManager.getDeviceIconOverride(for: device.uid)
+                        iconOverrideSymbol: audioEngine.settingsManager.getDeviceIconOverride(for: device.uid),
+                        statusText: status,
+                        isElsewhere: onAnotherDevice
                     )
                     .id(PopupKeyboardNavModel.RowID.device(uid: device.uid))
+                }
+
+                // Bluetooth outputs another device owns (AirPods on the phone): macOS hides
+                // them from Core Audio's list, so show them here instead of dropping them.
+                ForEach(audioEngine.outputsInUseElsewhere) { device in
+                    InUseElsewhereRow(
+                        device: device,
+                        isClaiming: audioEngine.claimingOutputUID == device.uid
+                    ) {
+                        audioEngine.useOutputInUseElsewhere(device)
+                    }
                 }
 
                 if !isBluetoothOn {

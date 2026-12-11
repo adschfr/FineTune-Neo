@@ -43,6 +43,11 @@ struct DeviceRow: View {
     let onAutoEQPreampToggle: (() -> Void)?
     let isFocused: Bool
     let iconOverrideSymbol: String?
+    /// A short state shown under the name, before the AutoEQ profile (e.g. "On another device").
+    let statusText: String?
+    /// Another device has this output: a click calls `onSetDefault` even though it is the
+    /// default, so the caller can take it back.
+    let isElsewhere: Bool
 
     @State private var sliderValue: Double
     @State private var isEditing = false
@@ -94,7 +99,9 @@ struct DeviceRow: View {
         autoEQPreampEnabled: Bool = true,
         onAutoEQPreampToggle: (() -> Void)? = nil,
         isFocused: Bool = false,
-        iconOverrideSymbol: String? = nil
+        iconOverrideSymbol: String? = nil,
+        statusText: String? = nil,
+        isElsewhere: Bool = false
     ) {
         self.device = device
         self.isDefault = isDefault
@@ -118,6 +125,8 @@ struct DeviceRow: View {
         self.onAutoEQPreampToggle = onAutoEQPreampToggle
         self.isFocused = isFocused
         self.iconOverrideSymbol = iconOverrideSymbol
+        self.statusText = statusText
+        self.isElsewhere = isElsewhere
         self._sliderValue = State(initialValue: Self.volumeToSlider(volume, backend: volumeBackend))
     }
 
@@ -130,7 +139,7 @@ struct DeviceRow: View {
                 // are Button/Slider/TextField subviews that capture their
                 // own gestures, so they do not propagate to this handler.
                 // Mirrors the macOS Sound submenu pattern.
-                if !isDefault {
+                if !isDefault || isElsewhere {
                     onSetDefault()
                 }
             }
@@ -146,6 +155,8 @@ struct DeviceRow: View {
             // badge plus bold device name; the row-level gesture in `body`
             // handles tap-to-set-default.
             DeviceBadge(icon: displayIcon, isSelected: isDefault)
+                // Still the default, but another device plays on it: a faint badge.
+                .opacity(isElsewhere ? 0.45 : 1)
 
             // Device name + optional AutoEQ profile subtitle + AutoEQ picker
             HStack(spacing: DesignTokens.Spacing.xs) {
@@ -155,11 +166,23 @@ struct DeviceRow: View {
                         .lineLimit(1)
                         .help(device.name)
 
-                    if let subtitle = Self.autoEQSubtitle(profileName: autoEQProfileName, isEnabled: autoEQEnabled) {
-                        Text(subtitle)
-                            .font(.system(size: 9))
-                            .foregroundStyle(DesignTokens.Colors.textTertiary)
-                            .lineLimit(1)
+                    if let subtitle = Self.subtitle(status: statusText, profileName: autoEQProfileName, isEnabled: autoEQEnabled) {
+                        HStack(spacing: 4) {
+                            Text(subtitle)
+                                .font(.system(size: 9))
+                                .foregroundStyle(DesignTokens.Colors.textTertiary)
+                                .lineLimit(1)
+                            // Plain text: a click on it reaches the row, which takes the output back.
+                            if isElsewhere, statusText != Self.movingBackStatus {
+                                Text(Self.moveBackLabel)
+                                    .font(.system(size: 9, weight: .medium))
+                                    .foregroundStyle(Color.accentColor)
+                                    .lineLimit(1)
+                                    .fixedSize()
+                            }
+                        }
+                        .accessibilityElement(children: .combine)
+                        .accessibilityHint(isElsewhere ? "Click the row to move it back to this Mac" : "")
                     }
                 }
 
@@ -270,6 +293,20 @@ extension DeviceRow {
         guard let profileName else { return nil }
         return isEnabled ? profileName : "\(profileName) (off)"
     }
+
+    /// The line under the name: the status first, then the AutoEQ profile.
+    static func subtitle(status: String?, profileName: String?, isEnabled: Bool) -> String? {
+        let parts = [status, autoEQSubtitle(profileName: profileName, isEnabled: isEnabled)].compactMap { $0 }
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
+    }
+
+    /// Status of a Bluetooth output that another device (a phone, a tablet) has taken while
+    /// macOS keeps it listed. macOS does not tell apps what kind of device took it.
+    static let onAnotherDeviceStatus = "On another device"
+    /// Status while FineTune takes such an output back after a click on its row.
+    static let movingBackStatus = "Moving to this Mac…"
+    /// The link next to `onAnotherDeviceStatus` that takes the output back.
+    static let moveBackLabel = "Move back"
 }
 
 // MARK: - Previews
