@@ -43,6 +43,7 @@ final class LocalEventMonitor: EventMonitor {
     }
 
     override func start() {
+        stop()
         monitor = NSEvent.addLocalMonitorForEvents(matching: mask) { [handler] event in
             // AppKit calls event monitors on the main thread.
             nonisolated(unsafe) let event = event
@@ -64,6 +65,7 @@ final class GlobalEventMonitor: EventMonitor {
     }
 
     override func start() {
+        stop()
         monitor = NSEvent.addGlobalMonitorForEvents(matching: mask) { [handler] event in
             // AppKit calls event monitors on the main thread.
             nonisolated(unsafe) let event = event
