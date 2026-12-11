@@ -23,6 +23,10 @@ permission has to be granted again after every build. With an Apple Development 
 Personal Team in Xcode is enough) it is signed with that, so macOS keeps the permission across builds.
 Hardened runtime stays off, so the embedded Sparkle framework loads.
 
+`./scripts/install-neo.sh --fast` is for trying changes: still optimized and signed the same way, but it
+recompiles only the changed files and skips the dSYM, in its own DerivedData (`build/fast`). Releases use the
+default build.
+
 ## Releases and updates
 
 ```bash
@@ -45,7 +49,9 @@ first launch.
 ./scripts/test.sh
 ```
 
-Runs the unit tests with their own DerivedData in `build/test`. Debug builds use the bundle ID
+Runs the unit tests with their own DerivedData in `~/Library/Developer/Xcode/DerivedData/FineTuneNeo-tests`,
+outside the checkout: a test app started from inside `~/Documents` makes macOS ask for access to the
+Documents folder on every run. `./scripts/test.sh <Class> …` runs only those classes. Debug builds use the bundle ID
 `com.adschfr.FineTuneNeo.dev`, and the test host starts a minimal app (`AppEntry.swift`) instead of
 FineTune, so a test run does not create taps, request permissions or touch the installed fork.
 
