@@ -47,7 +47,7 @@ first launch.
 
 Runs the unit tests with their own DerivedData in `build/test`. Debug builds use the bundle ID
 `com.adschfr.FineTuneNeo.dev`, and the test host starts a minimal app (`AppEntry.swift`) instead of
-FineTune, so a test run does not create taps, request permissions or touch the installed fork.
+Neo, so a test run does not create taps, request permissions or touch the installed fork.
 
 ```bash
 ./scripts/save-audio-logs.sh
@@ -100,7 +100,7 @@ about half a day. The files hold app and device names, so remove those before sh
 - **Apps return from the fallback after a short output dropout.** Device-switch passes run one at a
   time and read the routing per tap when they reach it.
 - **An output whose display is switched off counts as disconnected.** A display disabled in macOS keeps
-  its audio device in Core Audio and stays the default output. FineTune matches the audio device to the
+  its audio device in Core Audio and stays the default output. Neo matches the audio device to the
   online screens and falls back along the priority list until the screen returns. Fails open: unknown UID
   formats, screens never seen online, sleeping screens and short gaps change nothing.
 - **Paired Bluetooth outputs stay listed when their cached service records are missing**, as after a
@@ -108,16 +108,16 @@ about half a day. The files hold app and device names, so remove those before sh
   whose class does not say audio output. See the follow-up to #438.
 - **System sounds keep following the default across a dropout.**
 - **A software-volume display keeps its volume after it powers back on** (#375).
-- **Other macOS users keep their sound** while FineTune runs in one session (#418).
+- **Other macOS users keep their sound** while Neo runs in one session (#418).
 - **System Settings panes are not listed as apps** (#427).
 - Call passthrough (#413) is not applied while an output without hardware volume is connected. An
   untapped app plays to the system default or to the device picked in its own speaker menu, not to
-  where FineTune would route it, so the routing says nothing about where a call ends up. Before, a
+  where Neo would route it, so the routing says nothing about where a call ends up. Before, a
   call could play on such an output at full scale.
 
 ## Parked: catch-all tap
 
-FineTune taps each app on its own. Sound from anything without a tap (the first moment of a new app,
+Neo taps each app on its own. Sound from anything without a tap (the first moment of a new app,
 ignored apps, a tap that failed) reaches an output without a volume control at full level. The catch-all
 was meant to close that gap with one extra tap per such output that holds back everything else.
 

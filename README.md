@@ -59,9 +59,9 @@ Neo is a fork of [FineTune](https://github.com/ronitsingh10/FineTune) by Ronit S
 - **Per-app volume and mute.** Every app that plays sound gets a slider and a mute button in the pop-up.
 - **Boost.** 2x, 3x or 4x for apps that stay too quiet at full volume.
 - **Pinned apps.** A pinned app stays in the list while it's silent, so its volume, output and EQ are set before it plays.
-- **Ignored apps.** FineTune leaves an ignored app alone, and it plays as if FineTune weren't running. On a TV or monitor without its own volume control, that means full volume.
+- **Ignored apps.** Neo leaves an ignored app alone, and it plays as if Neo weren't running. On a TV or monitor without its own volume control, that means full volume.
 - **Default volume.** The volume an app gets the first time it plays.
-- **Skip apps on calls.** While an app uses the microphone, FineTune leaves it untouched, which avoids quiet call audio and echo. On outputs without their own volume control the call app is still adjusted.
+- **Skip apps on calls.** While an app uses the microphone, Neo leaves it untouched, which avoids quiet call audio and echo. On outputs without their own volume control the call app is still adjusted.
 - **Scrolling.** Scroll over any slider to change it. With **Scroll to Change Volume** on, scrolling over the menu bar icon changes the volume of the current output.
 
 **Keyboard**
@@ -77,12 +77,12 @@ Neo is a fork of [FineTune](https://github.com/ronitsingh10/FineTune) by Ronit S
 **Outputs and devices**
 
 - **Where an app plays.** On one output of your choice, on several at once, such as the speakers and the headphones together, or on the output macOS uses.
-- **Device order.** In edit mode, drag outputs into the order you want. When a device connects, FineTune switches to it if it ranks higher than the current one. When it disconnects, the next one in the list takes over.
+- **Device order.** In edit mode, drag outputs into the order you want. When a device connects, Neo switches to it if it ranks higher than the current one. When it disconnects, the next one in the list takes over.
 - **Apps come back.** When a device reconnects, apps return to it with their volume, output and EQ.
 - **Switched-off displays.** A TV or monitor whose screen is disabled in macOS counts as disconnected while the cable stays plugged in, so the sound moves to the next output.
-- **Names of your own.** Give an output a name in the device inspector, for example an HDMI display that macOS does not let you rename. The name applies inside FineTune only.
-- **Volume control per output.** FineTune uses the output's own volume control, the monitor's control over DDC, or its own software volume. If an output's slider moves but the sound stays the same, switch that output to software volume in the device inspector. FineTune remembers it.
-- **Monitor speakers over DDC.** Changes the volume in the monitor itself, if the monitor supports it. If a display goes dark when FineTune starts, turn this off in Settings.
+- **Names of your own.** Give an output a name in the device inspector, for example an HDMI display that macOS does not let you rename. The name applies inside Neo only.
+- **Volume control per output.** Neo uses the output's own volume control, the monitor's control over DDC, or its own software volume. If an output's slider moves but the sound stays the same, switch that output to software volume in the device inspector. Neo remembers it.
+- **Monitor speakers over DDC.** Changes the volume in the monitor itself, if the monitor supports it. If a display goes dark when Neo starts, turn this off in Settings.
 - **Device inspector.** The info button on an output shows its connection, sample rate and ID, and lets you change the sample rate.
 - **Hidden devices.** Hide outputs and microphones you never use, in edit mode with the eye icon.
 - **Bluetooth.** Connect paired Bluetooth devices from the pop-up. **Headphones as output only** keeps the built-in microphone as input, so Bluetooth headphones keep their better playback quality.
@@ -98,7 +98,7 @@ Neo is a fork of [FineTune](https://github.com/ronitsingh10/FineTune) by Ronit S
 **Menu bar and appearance**
 
 - **Menu bar icon.** Pick a style. The **Speaker** style shows the level of the output, the microphone or both, and a crossed-out speaker when muted. Every style briefly shows the new output's symbol when the output changes.
-- **Theme.** Follow macOS, or keep FineTune light or dark.
+- **Theme.** Follow macOS, or keep Neo light or dark.
 - **Pop-up size.** Compact fits more apps on a small screen, Spacious gives larger targets on a trackpad.
 - **Automation.** URL schemes change volume, mute and outputs from Terminal, Shortcuts, Raycast or scripts. See [URL Schemes](guide/url-schemes.md).
 
@@ -108,7 +108,7 @@ Neo is a fork of [FineTune](https://github.com/ronitsingh10/FineTune) by Ronit S
 
 Neo is based on FineTune 1.9.0 and keeps its features. Most differences are fixes:
 
-- **The start of playback.** Audio that starts before FineTune processes it is held back instead of playing unprocessed.
+- **The start of playback.** Audio that starts before Neo processes it is held back instead of playing unprocessed.
 - **Sleep while nothing plays.** The Mac can go to sleep. Silent apps keep their tap, but it stops running after 10 seconds and starts again within milliseconds when the app plays.
 - **Short output dropouts.** When a TV drops off HDMI for a moment, apps and system sounds go back to it afterwards instead of staying on the MacBook speakers.
 - **Displays that are switched off.** A TV or monitor that is disabled in macOS while its cable stays plugged in counts as disconnected. Apps move to the next output and return when the screen is back.
@@ -122,12 +122,12 @@ The full list with issue numbers is in [FORK.md](FORK.md), the changes per relea
 
 ## Install
 
-Requires macOS 15.4 (Sequoia) or later, Apple silicon or Intel.
+Requires macOS 15.4 (Sequoia) or later, Apple silicon or Intel. Developed and tested on macOS 27.2.
 
 1. Download [FineTune-Neo.dmg](https://github.com/adschfr/FineTune-Neo/releases/latest/download/FineTune-Neo.dmg), open it and drag **FineTune Neo** to Applications.
 2. macOS blocks the first launch because the app is not notarized by Apple (see below). Open it once and click **Done**. Then open **System Settings → Privacy & Security**, scroll down and click **Open Anyway**. In Terminal, this does the same: `xattr -dr com.apple.quarantine "/Applications/FineTune Neo.app"`
 3. Grant **Screen & System Audio Recording** when asked. You do this once, updates keep the permission.
-4. Click the FineTune icon in your menu bar. Apps playing audio appear automatically.
+4. Click the FineTune Neo icon in your menu bar. Apps playing audio appear automatically.
 
 ### Why Neo isn't notarized
 
@@ -158,18 +158,13 @@ This needs Xcode. It builds a Release, installs it as `/Applications/FineTune Ne
 ## Documentation
 
 - **[AutoEQ & Headphone Correction](guide/autoeq.md)**: Apply frequency correction from the [AutoEQ](https://github.com/jaakkopasanen/AutoEq) project, import [EqualizerAPO](https://sourceforge.net/projects/equalizerapo/) profiles, or browse [autoeq.app](https://www.autoeq.app/)
-- **[URL Schemes](guide/url-schemes.md)**: Automate FineTune from Terminal, [Shortcuts](https://support.apple.com/guide/shortcuts-mac), [Raycast](https://raycast.com), or scripts
+- **[URL Schemes](guide/url-schemes.md)**: Automate Neo from Terminal, [Shortcuts](https://support.apple.com/guide/shortcuts-mac), [Raycast](https://raycast.com), or scripts
 - **[Troubleshooting](guide/troubleshooting.md)**: Permission issues, missing apps, audio problems
 
 ## Known issues
 
-- **Screen recordings with system audio contain the sound twice**, which makes it sound tinny or hollow. Recorders capture each app's audio before FineTune mutes it at the output, plus FineTune's processed copy. While recording, quit FineTune Neo or ignore the app you record (edit mode, eye icon). On a TV or monitor without its own volume control, an ignored app plays at full volume. Details in [CHANGELOG.md](CHANGELOG.md).
-- **AirPods can take the sound back.** With AirPods in your ears, macOS sometimes moves the sound back to them right after you pick another output in FineTune, or when playback starts again after a pause. That's the system's automatic switching, which doesn't count a choice made in FineTune as yours. I'm looking into it.
-
-## What's next
-
-- **Keeping up with macOS.** Neo is developed and tested on macOS 27.2.
-- **Ideas:** mute FineTune's outputs while you dictate, for example with MacWhisper.
+- **Screen recordings with system audio contain the sound twice**, which makes it sound tinny or hollow. Recorders capture each app's audio before Neo mutes it at the output, plus Neo's processed copy. While recording, quit FineTune Neo or ignore the app you record (edit mode, eye icon). On a TV or monitor without its own volume control, an ignored app plays at full volume. Details in [CHANGELOG.md](CHANGELOG.md).
+- **AirPods can take the sound back.** With AirPods in your ears, macOS sometimes moves the sound back to them right after you pick another output in Neo, or when playback starts again after a pause. That's the system's automatic switching, which doesn't count a choice made in Neo as yours. I'm looking into it.
 
 ## Contributing
 
@@ -178,7 +173,7 @@ This needs Xcode. It builds a Release, installs it as `/Applications/FineTune Ne
 
 ## Support
 
-FineTune was created by [Ronit Singh](https://github.com/ronitsingh10/FineTune). Neo builds on his work and is maintained by [adschfr](https://github.com/adschfr). It stays free and open source. If Neo made your day a little easier, you can support its maintenance on Ko-fi. Not expected, but appreciated.
+FineTune was created by [Ronit Singh](https://github.com/ronitsingh10/FineTune). Neo builds on his work and is maintained by [adschfr](https://github.com/adschfr). It stays free and open source. If you want to support its maintenance, you can do that on Ko-fi.
 
 [![Support on Ko-fi](https://img.shields.io/badge/Support_on_Ko--fi-FF5E5B?style=for-the-badge&logo=ko-fi&logoColor=white)](https://ko-fi.com/adschfr)
 

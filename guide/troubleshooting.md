@@ -2,17 +2,17 @@
 
 ## No sound / audio stops working
 
-FineTune requires the **Screen & System Audio Recording** permission to capture and route app audio.
+FineTune Neo requires the **Screen & System Audio Recording** permission to capture and route app audio.
 
 1. Open **System Settings** → **Privacy & Security** → **Screen & System Audio Recording**
 2. Find FineTune Neo in the list and enable it
-3. **Restart FineTune** — the permission doesn't take effect until relaunch
+3. **Restart FineTune Neo.** The permission doesn't take effect until relaunch
 
 If you previously denied the permission prompt, you'll need to enable it manually from System Settings.
 
 ## App not appearing
 
-FineTune only shows apps that are **actively playing audio**. If an app isn't visible:
+Neo only shows apps that are **actively playing audio**. If an app isn't visible:
 
 - Make sure the app is actually producing sound (start playback)
 - Check if the app is hidden. Open **edit mode** (pencil icon) and look for the eye icon next to the app name. A crossed-out eye means the app is being ignored.
@@ -35,19 +35,19 @@ There are two cases.
 
 **Per-app slider.** Some apps use helper processes to play audio rather than the main app process, so the slider you see might be controlling the wrong process. Try restarting the app. If the issue persists, check edit mode to see if the app appears as a different process name.
 
-**Per-device slider.** When you open a device, FineTune picks a volume backend automatically:
+**Per-device slider.** When you open a device, Neo picks a volume backend automatically:
 
 - **Hardware**: the device reports a native volume control (most USB DACs, AirPods, built-in speakers).
 - **DDC**: an external display that responds to the monitor-control protocol.
-- **Software**: FineTune attenuates inside its own audio graph.
+- **Software**: Neo attenuates inside its own audio graph.
 
-Auto-detection gets it right for most devices, but some USB DACs and HDMI/DisplayPort outputs advertise a hardware slider that doesn't actually move the output level. If the device slider doesn't change the volume, open the device inspector (the info button on the device row) and turn on **Software volume**. FineTune remembers the choice per device. The toggle is hidden when auto-detect already picked Software, because there's no alternative backend to switch to.
+Auto-detection gets it right for most devices, but some USB DACs and HDMI/DisplayPort outputs advertise a hardware slider that doesn't actually move the output level. If the device slider doesn't change the volume, open the device inspector (the info button on the device row) and turn on **Software volume**. Neo remembers the choice per device. The toggle is hidden when auto-detect already picked Software, because there's no alternative backend to switch to.
 
 ## Audio device not switching automatically
 
-FineTune uses a **device priority list** to decide which output device to use. When a device connects, FineTune switches to it only if no other connected output ranks above it. When a device disconnects, FineTune falls back to the next highest-priority device that's still connected.
+Neo uses a **device priority list** to decide which output device to use. When a device connects, Neo switches to it only if no other connected output ranks above it. When a device disconnects, Neo falls back to the next highest-priority device that's still connected.
 
-An output that FineTune sees for the first time goes to the top of the list. If it connects while FineTune is running, FineTune switches to it. With **Switch to New Output Devices** turned off in Settings → Audio, it goes to the bottom and FineTune stays on the current output. A device that is already in the list keeps its position. New microphones go to the bottom of their list.
+An output that Neo sees for the first time goes to the top of the list. If it connects while Neo is running, Neo switches to it. With **Switch to New Output Devices** turned off in Settings → Audio, it goes to the bottom and Neo stays on the current output. A device that is already in the list keeps its position. New microphones go to the bottom of their list.
 
 The order you set is saved and kept across app restarts.
 
@@ -57,25 +57,25 @@ The order you set is saved and kept across app restarts.
 2. **Drag** devices to reorder, or **click the priority number** and type a new position
 3. Click the **checkmark** to exit edit mode — your order is saved
 
-The device at position 1 has the highest priority. FineTune will always prefer the highest-priority device that's currently connected.
+The device at position 1 has the highest priority. Neo will always prefer the highest-priority device that's currently connected.
 
 Input and output devices have **separate priority lists** — switch between them using the tabs in edit mode.
 
-> **Note:** For AirPods, taking them out of your ears and putting them back in (without the case) is handled by macOS Automatic Ear Detection. FineTune doesn't interfere with that.
+> **Note:** For AirPods, taking them out of your ears and putting them back in (without the case) is handled by macOS Automatic Ear Detection. Neo doesn't interfere with that.
 
-## Media keys don't control FineTune
+## Media keys don't control FineTune Neo
 
-Media keys (F10 / F11 / F12) are on by default and need the **Accessibility** permission so FineTune can observe the keystrokes. macOS asks for it once at launch. If you declined, or the keys still don't respond:
+Media keys (F10 / F11 / F12) are on by default and need the **Accessibility** permission so Neo can observe the keystrokes. macOS asks for it once at launch. If you declined, or the keys still don't respond:
 
 1. Open **System Settings** → **Privacy & Security** → **Accessibility**
 2. Enable FineTune Neo in the list. If it's already on, toggle it off and back on to clear a rare permission-bootstrap race.
-3. Open FineTune Settings → **Shortcuts**, check that **Media Keys Control** is on, and turn **Volume HUD** off if another app already displays volume changes
+3. Open FineTune Neo Settings → **Shortcuts**, check that **Media Keys Control** is on, and turn **Volume HUD** off if another app already displays volume changes
 
 If the keys still don't work right after launch, a WindowServer handoff can briefly swallow the first keypress. Try once more; subsequent presses are reliable.
 
 ## Volume HUD not appearing
 
-* Open FineTune Settings → **Shortcuts** and check that **Media Keys Control** is on. The **Volume HUD** control appears below it even before Accessibility permission is granted.
+* Open FineTune Neo Settings → **Shortcuts** and check that **Media Keys Control** is on. The **Volume HUD** control appears below it even before Accessibility permission is granted.
 * Turn on **Volume HUD**.
 * Switch HUD styles if one is not rendering. Tahoe uses the macOS 26 system HUD look. Classic matches the older translucent rounded rectangle style.
 

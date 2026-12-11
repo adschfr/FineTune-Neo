@@ -1,6 +1,6 @@
 # URL Schemes
 
-Control FineTune from Terminal, shell scripts, [Shortcuts](https://support.apple.com/guide/shortcuts-mac), [Raycast](https://raycast.com), or any app that can open URLs. This makes it easy to automate volume changes, build keyboard shortcuts, or integrate FineTune into your workflow.
+Control FineTune Neo from Terminal, shell scripts, [Shortcuts](https://support.apple.com/guide/shortcuts-mac), [Raycast](https://raycast.com), or any app that can open URLs. This makes it easy to automate volume changes, build keyboard shortcuts, or integrate Neo into your workflow.
 
 ## Actions
 
@@ -49,7 +49,7 @@ open "finetune://set-mute?app=com.spotify.client&muted=true&app=com.apple.Music&
 open "finetune://set-volumes?app=com.spotify.client&volume=30&app=com.apple.systemuiserver&volume=0"
 ```
 
-**Gaming setup** — Set a game to full volume and lower Discord. Configure the game's boost separately in FineTune:
+**Gaming setup** — Set a game to full volume and lower Discord. Configure the game's boost separately in Neo:
 
 ```bash
 open "finetune://set-volumes?app=com.game.example&volume=100&app=com.hnc.Discord&volume=40"
@@ -59,7 +59,7 @@ These commands work in Terminal, shell scripts, Automator, Raycast script comman
 
 ## Finding Bundle IDs
 
-App names shown in FineTune map to bundle IDs. Common ones:
+App names shown in Neo map to bundle IDs. Common ones:
 
 | App | Bundle ID |
 |-----|-----------|
@@ -81,4 +81,4 @@ osascript -e 'id of app "App Name"'
 
 ## Finding Device UIDs
 
-In FineTune, click the pencil icon to enter edit mode, tap the **info button** on a device row to open the device inspector, then click the copy button next to the UID to put it on the clipboard.
+In Neo, click the pencil icon to enter edit mode, tap the **info button** on a device row to open the device inspector, then click the copy button next to the UID to put it on the clipboard.
