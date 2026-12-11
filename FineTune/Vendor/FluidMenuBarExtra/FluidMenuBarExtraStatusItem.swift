@@ -197,6 +197,7 @@ final class FluidMenuBarExtraStatusItem: NSObject, NSWindowDelegate {
                 self?.window.orderOut(nil)
                 self?.window.alphaValue = 1
                 self?.setButtonHighlighted(to: false)
+                NotificationCenter.default.post(name: .fluidMenuBarExtraDidClose, object: self?.window)
             }
         }
     }
@@ -276,6 +277,11 @@ final class FluidMenuBarExtraStatusItem: NSObject, NSWindowDelegate {
         anchorRetryPending = false
         setWindowFrame()
     }
+}
+
+extension Notification.Name {
+    /// Posted when the popup window is gone, after it faded out.
+    static let fluidMenuBarExtraDidClose = Notification.Name("FluidMenuBarExtraDidClose")
 }
 
 private extension Notification.Name {

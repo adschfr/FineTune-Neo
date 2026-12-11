@@ -231,8 +231,9 @@ struct MenuBarPopupView: View {
             popupVisibility.isVisible = false
             hasKeyboardEngaged = false
             selectedRow = nil
-            // Closed with a click on the menu bar icon; pickers inside keep the window visible.
-            if !window.isVisible { exitEditModeSaving() }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .fluidMenuBarExtraDidClose)) { _ in
+            exitEditModeSaving()
         }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didResignActiveNotification)) { _ in
             // SwiftUI Menu tracking (e.g. sample-rate picker in the device
