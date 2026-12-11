@@ -210,6 +210,56 @@ struct AudioEngineTapLifecycleTests {
         #expect(fix.taps.created.count == 1)
     }
 
+    @Test("A silent tap stops at once while another tapped app plays")
+    func silentTapStopsWhileAnotherPlays() throws {
+        let fix = makeFixture()
+        let (player, playerTap, other, otherTap) = try startTwoApps(fix)
+
+        fix.running.ids = [701]
+        fix.publish([player, other])
+
+        #expect(playerTap.isSuspended)
+        #expect(!otherTap.isSuspended)
+    }
+
+    @Test("The last playing app's tap keeps the full delay")
+    func lastTapKeepsDelay() throws {
+        let fix = makeFixture()
+        let (player, playerTap, other, otherTap) = try startTwoApps(fix)
+
+        fix.running.ids = [701]
+        fix.publish([player, other])
+        fix.running.ids = []
+        fix.publish([player, other])
+        fix.clock.advance(9)
+        fix.publish([player, other])
+        #expect(!otherTap.isSuspended)
+
+        fix.clock.advance(1)
+        fix.publish([player, other])
+        #expect(otherTap.isSuspended)
+        #expect(playerTap.suspendCount == 1)
+        #expect(otherTap.suspendCount == 1)
+    }
+
+    @Test("Taps that go silent together stop together after the delay")
+    func silentTapsStopTogether() throws {
+        let fix = makeFixture()
+        let (player, playerTap, other, otherTap) = try startTwoApps(fix)
+
+        fix.running.ids = []
+        fix.publish([player, other])
+        fix.clock.advance(9)
+        fix.publish([player, other])
+        #expect(!playerTap.isSuspended)
+        #expect(!otherTap.isSuspended)
+
+        fix.clock.advance(1)
+        fix.publish([player, other])
+        #expect(playerTap.isSuspended)
+        #expect(otherTap.isSuspended)
+    }
+
     @Test("Playback resumes the suspended tap instead of creating a new one")
     func playbackResumesSuspendedTap() async throws {
         let fix = makeFixture()
@@ -785,6 +835,33 @@ struct AudioEngineTapLifecycleTests {
         fix.publish([])
 
         #expect(await waitUntil { tap.isInvalidated })
+    }
+
+    @Test("A quit app's tap stops after 10 s, like a silent app's")
+    func quitAppTapStopsAfterDelay() throws {
+        let fix = makeFixture()
+        let tap = try startPlaying(fix)
+
+        fix.running.ids = []
+        fix.publish([])
+        fix.clock.advance(10)
+        fix.publish([])
+
+        #expect(tap.isSuspended)
+        #expect(!tap.isInvalidated)
+    }
+
+    @Test("A tap removed while it runs first stops the other silent taps with it")
+    func removedTapStopsSilentTapsWithIt() async throws {
+        let fix = makeFixture(staleCleanupDebounce: .milliseconds(5), staleTapGracePeriod: .milliseconds(20))
+        let (silent, silentTap, _, quitTap) = try startTwoApps(fix)
+
+        fix.running.ids = []
+        fix.publish([silent])
+
+        #expect(await waitUntil { quitTap.isInvalidated })
+        #expect(quitTap.suspendCount == 1)
+        #expect(silentTap.isSuspended)
     }
 
     @Test("An app that comes back within the grace period keeps its tap")

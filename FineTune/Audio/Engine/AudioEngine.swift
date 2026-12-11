@@ -2348,7 +2348,12 @@ final class AudioEngine {
                     return
                 }
 
-                // Now safe to cleanup
+                // Now safe to cleanup. A tap that still runs stops together with the other
+                // silent ones first (see suspendSilentTaps).
+                if let tap = self.taps[pid], !tap.isSuspended {
+                    self.tapSilentSince[pid] = self.tapSilentSince[pid] ?? self.currentDate()
+                    self.suspendSilentTaps()
+                }
                 if let tap = self.taps.removeValue(forKey: pid) {
                     tap.invalidate()
                     self.logger.debug("Cleaned up stale tap for PID \(pid)")
@@ -2368,18 +2373,48 @@ final class AudioEngine {
         volumeState.cleanup(keeping: pidsToKeep)
     }
 
+    /// Suspends every running tap whose app is silent or gone, all in one pass.
+    ///
+    /// Each IO start or stop of FineTune updates its audio session, which macOS classes as a
+    /// call (play and record, score 501). When such an update says FineTune's output still
+    /// runs and no other session plays, audiomxd asks Smart Routing for the AirPods "for a
+    /// call", even while FineTune plays on the speakers and the phone owns them. Stopping one
+    /// of several running taps sends exactly that update (the others still run), even when
+    /// they all stop at the same moment. Only the last running tap may stop while no app
+    /// plays: its update says FineTune's output stopped. So `syncTapsWithProcessState` stops
+    /// silent taps right away while another tapped app still plays, and this stops the
+    /// silent ones together when none does.
+    private func suspendSilentTaps() {
+        for (pid, tap) in taps where !tap.isSuspended && tapSilentSince[pid] != nil {
+            tap.suspend()
+        }
+    }
+
     /// Keeps live taps in step with their app's Core Audio processes:
     /// - a changed set of process objects (e.g. a browser started a new audio helper) is
     ///   pushed into the tap, falling back to a full recreate;
     /// - a streaming app's suspended tap is resumed;
-    /// - a tap whose app has been silent for `tapSuspendDelay` is suspended.
+    /// - a silent tap (its app is quiet or gone) is suspended at once while another tapped app
+    ///   plays, otherwise once it has been silent for `tapSuspendDelay`, together with every
+    ///   other silent tap (see `suspendSilentTaps`).
     /// Called on every app-list change and from the health monitor loop.
     private func syncTapsWithProcessState() {
         let now = currentDate()
         let presentApps = Dictionary(processMonitor.activeApps.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        var aSilentTapIsDue = false
+        var aTappedAppPlays = false
 
         for (pid, tap) in taps {
-            guard let current = presentApps[pid] else { continue }  // Stale — cleanupStaleTaps handles it
+            guard let current = presentApps[pid] else {
+                // Stale: cleanupStaleTaps removes it after a grace period. Until then its app
+                // plays nothing, so it counts as silent like any other.
+                if !tap.isSuspended {
+                    let since = tapSilentSince[pid] ?? now
+                    tapSilentSince[pid] = since
+                    if now.timeIntervalSince(since) >= tapSuspendDelay { aSilentTapIsDue = true }
+                }
+                continue
+            }
             guard !tapsBeingRecreated.contains(pid) else { continue }
 
             if current.processObjectIDs != tap.app.processObjectIDs, !tap.updateProcesses(for: current) {
@@ -2389,6 +2424,7 @@ final class AudioEngine {
 
             if current.processObjectIDs.contains(where: isProcessRunning) {
                 tapSilentSince.removeValue(forKey: pid)
+                aTappedAppPlays = true
                 guard tap.isSuspended else { continue }
                 // When the default leaves AirPods, apps that follow it reopen their own
                 // output on the new default, and that reads as playback here (Chrome with
@@ -2415,13 +2451,13 @@ final class AudioEngine {
                     scheduleTapRecreation(for: pid)
                 }
             } else if let since = tapSilentSince[pid] {
-                if !tap.isSuspended, now.timeIntervalSince(since) >= tapSuspendDelay {
-                    tap.suspend()
-                }
+                if !tap.isSuspended, now.timeIntervalSince(since) >= tapSuspendDelay { aSilentTapIsDue = true }
             } else {
                 tapSilentSince[pid] = now
             }
         }
+
+        if aTappedAppPlays || aSilentTapIsDue { suspendSilentTaps() }
 
         tapSilentSince = tapSilentSince.filter { taps[$0.key] != nil }
         ensureHealthMonitorRunning()
