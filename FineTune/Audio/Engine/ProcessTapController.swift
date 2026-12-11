@@ -922,6 +922,33 @@ final class ProcessTapController: ProcessTapControlling {
         logger.notice("Tap resumed for \(self.app.name), volume \(self._volume), muted \(self._isMuted)")
     }
 
+    /// See `ProcessTapControlling.setPassesSoundWhileSuspended`. Changes the live tap's mute
+    /// behaviour between `.muted` and `.mutedWhenTapped`.
+    func setPassesSoundWhileSuspended(_ passes: Bool) {
+        let behavior: CATapMuteBehavior = passes ? .mutedWhenTapped : Self.tapMuteBehavior
+        guard activated else { return }
+        for (tapID, description) in [(primaryResources.tapID, primaryResources.tapDescription),
+                                     (secondaryResources.tapID, secondaryResources.tapDescription)] {
+            guard tapID.isValid, let description, description.muteBehavior != behavior else { continue }
+            let previous = description.muteBehavior
+            description.muteBehavior = behavior
+            var address = AudioObjectPropertyAddress(
+                mSelector: kAudioTapPropertyDescription,
+                mScope: kAudioObjectPropertyScopeGlobal,
+                mElement: kAudioObjectPropertyElementMain
+            )
+            var descriptionRef = description
+            let err = withUnsafeMutablePointer(to: &descriptionRef) { ptr in
+                AudioObjectSetPropertyData(tapID, &address, 0, nil, UInt32(MemoryLayout<CATapDescription>.size), ptr)
+            }
+            if err != noErr {
+                logger.warning("Changing the mute behaviour failed for \(self.app.name): OSStatus \(err)")
+                description.muteBehavior = previous
+            }
+        }
+        logger.notice("Tap for \(self.app.name) \(passes ? "lets the app play on its own while stopped" : "mutes the app again")")
+    }
+
     // MARK: - Process Set Updates
 
     /// Points the live tap(s) at the app's current process objects, e.g. after a browser

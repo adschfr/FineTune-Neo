@@ -1,5 +1,6 @@
 // FineTune/Views/MenuBarPopupView.swift
 import AudioToolbox
+import Combine
 import SwiftUI
 import UniformTypeIdentifiers
 
@@ -172,6 +173,12 @@ struct MenuBarPopupView: View {
             updateSortedDevices()
             syncNavOrder()
             selectPendingBluetoothOutput(from: newDevices)
+            if isPopupVisible { audioEngine.headphoneControls.refresh(outputs: newDevices) }
+        }
+        // Battery levels change while the popup is open; macOS updates them every few minutes.
+        .onReceive(Timer.publish(every: 10, on: .main, in: .common).autoconnect()) { _ in
+            guard isPopupVisible else { return }
+            audioEngine.headphoneControls.refreshBatteries(outputs: audioEngine.outputDevices)
         }
         .onChange(of: audioEngine.inputDevices) { _, _ in
             if isEditingDevicePriority && wasEditingInputDevices {
@@ -217,6 +224,7 @@ struct MenuBarPopupView: View {
             isPopupVisible = true
             popupVisibility.isVisible = true
             audioEngine.bluetoothDeviceMonitor.refresh()
+            audioEngine.headphoneControls.refresh(outputs: audioEngine.outputDevices)
             syncNavOrder()
             hasKeyboardEngaged = false
             selectedRow = nil
@@ -584,6 +592,14 @@ struct MenuBarPopupView: View {
                 }
                 ForEach(sortedDevices) { device in
                     let selection = audioEngine.getAutoEQSelection(for: device.uid)
+                    let onAnotherDevice = audioEngine.isOutputOnAnotherDevice(device.uid)
+                    let controls = audioEngine.headphoneControls
+                    let battery: HeadphoneBattery? = controls.batteries[device.uid]
+                    let listeningMode: ListeningMode? = controls.listeningModes[device.uid]
+                    let listeningModes: [ListeningMode] = controls.availableModes[device.uid] ?? []
+                    let status: String? = audioEngine.claimingOutputUID == device.uid
+                        ? DeviceRow.movingBackStatus
+                        : (onAnotherDevice ? DeviceRow.onAnotherDeviceStatus : nil)
                     let profileName: String? = {
                         guard let sel = selection else { return nil }
                         return audioEngine.autoEQProfileManager.profile(for: sel.profileID)?.name
@@ -597,7 +613,13 @@ struct MenuBarPopupView: View {
                         isMuted: deviceVolumeMonitor.muteStates[device.id] ?? false,
                         volumeBackend: audioEngine.outputVolumeBackend(for: device.id),
                         onSetDefault: {
-                            audioEngine.setDefaultOutputDevice(device.id)
+                            // Another device has it: take it back, as macOS's "Moved to
+                            // iPhone" banner does. It is the default already.
+                            if onAnotherDevice {
+                                audioEngine.useOutputInUseElsewhere(device)
+                            } else {
+                                audioEngine.setDefaultOutputDevice(device.id)
+                            }
                         },
                         onVolumeChange: { volume in
                             deviceVolumeMonitor.setVolume(for: device.id, to: volume)
@@ -633,9 +655,28 @@ struct MenuBarPopupView: View {
                             audioEngine.setAutoEQPreampEnabled(!audioEngine.autoEQPreampEnabled)
                         },
                         isFocused: hasKeyboardEngaged && selectedRow == .device(uid: device.uid),
-                        iconOverrideSymbol: audioEngine.settingsManager.getDeviceIconOverride(for: device.uid)
+                        iconOverrideSymbol: audioEngine.settingsManager.getDeviceIconOverride(for: device.uid),
+                        statusText: status,
+                        isElsewhere: onAnotherDevice,
+                        battery: battery,
+                        listeningMode: listeningMode,
+                        listeningModes: listeningModes,
+                        onListeningModeSelect: { mode in
+                            controls.setListeningMode(mode, for: device)
+                        }
                     )
                     .id(PopupKeyboardNavModel.RowID.device(uid: device.uid))
+                }
+
+                // Bluetooth outputs another device owns (AirPods on the phone): macOS hides
+                // them from Core Audio's list, so show them here instead of dropping them.
+                ForEach(audioEngine.outputsInUseElsewhere) { device in
+                    InUseElsewhereRow(
+                        device: device,
+                        isClaiming: audioEngine.claimingOutputUID == device.uid
+                    ) {
+                        audioEngine.useOutputInUseElsewhere(device)
+                    }
                 }
 
                 if !isBluetoothOn {
