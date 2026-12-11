@@ -282,7 +282,7 @@ final class AudioEngine {
         self.autoEQProfileManager = autoEQProfileManager
         self.volumeState = VolumeState(settingsManager: manager)
         self.isAliveCheck = isAlive ?? { $0.isDeviceAlive() }
-        self.isProcessRunning = isProcessRunning ?? { $0.readProcessIsRunning() }
+        self.isProcessRunning = isProcessRunning ?? { $0.readProcessPlaysOutput() }
         self.currentDate = currentDate ?? { Date() }
         self.processOutputDeviceUIDs = processOutputDeviceUIDs ?? { app in
             Set(app.processObjectIDs
@@ -539,7 +539,7 @@ final class AudioEngine {
         }
     }
 
-    /// Active audio apps that are actively streaming (isRunning=true).
+    /// Active audio apps that are playing (a process runs output; see `processPlaysOutput`).
     /// Non-streaming apps are excluded to avoid creating unnecessary taps
     /// that waste CPU on silent identity-processed audio (#245).
     var apps: [AudioApp] {
