@@ -3,7 +3,6 @@ import AppKit
 import AudioToolbox
 import Foundation
 import os
-import UserNotifications
 
 @Observable
 @MainActor
@@ -106,6 +105,7 @@ final class AudioEngine {
     /// UIDs currently undergoing format-change recreation; suppresses false-alarm un-silence and health-monitor re-entry.
     private var outputFormatChangeInFlight: Set<String> = []
     private let logger = Logger(subsystem: Bundle.main.bundleIdentifier ?? "FineTune", category: "AudioEngine")
+    private let deviceNotifier = DeviceChangeNotifier()
 
     // MARK: - Priority State Machine
 
@@ -1876,7 +1876,7 @@ final class AudioEngine {
             let fallbackName = followUID.flatMap { uid in outputDevices.first { $0.uid == uid }?.name } ?? "none"
             logger.notice("\(deviceName) disconnected, \(affectedApps.count) app(s) affected")
             if settingsManager.appSettings.showDeviceDisconnectAlerts {
-                showDisconnectNotification(deviceName: deviceName, fallbackName: fallbackName, affectedApps: affectedApps)
+                deviceNotifier.disconnected(deviceName, fallbackName: fallbackName, appCount: affectedApps.count)
             }
         }
 
@@ -1969,7 +1969,7 @@ final class AudioEngine {
         if !affectedApps.isEmpty {
             logger.notice("\(deviceName) reconnected, switched \(affectedApps.count) app(s) back")
             if settingsManager.appSettings.showDeviceDisconnectAlerts {
-                showReconnectNotification(deviceName: deviceName, affectedApps: affectedApps)
+                deviceNotifier.reconnected(deviceName, appCount: affectedApps.count)
             }
         }
 
@@ -2121,44 +2121,6 @@ final class AudioEngine {
         removeAliveWatcher(deviceID)
     }
 
-    private func showReconnectNotification(deviceName: String, affectedApps: [AudioApp]) {
-        let content = UNMutableNotificationContent()
-        content.title = "Audio Device Reconnected"
-        content.body = "\"\(deviceName)\" is back. \(affectedApps.count) app(s) switched back."
-        content.sound = nil
-
-        let request = UNNotificationRequest(
-            identifier: "device-reconnect-\(deviceName)",
-            content: content,
-            trigger: nil
-        )
-
-        UNUserNotificationCenter.current().add(request) { [weak self] error in
-            if let error {
-                self?.logger.error("Failed to show notification: \(error.localizedDescription)")
-            }
-        }
-    }
-
-    private func showDisconnectNotification(deviceName: String, fallbackName: String, affectedApps: [AudioApp]) {
-        let content = UNMutableNotificationContent()
-        content.title = "Audio Device Disconnected"
-        content.body = "\"\(deviceName)\" disconnected. \(affectedApps.count) app(s) switched to \(fallbackName)"
-        content.sound = nil
-
-        let request = UNNotificationRequest(
-            identifier: "device-disconnect-\(deviceName)",
-            content: content,
-            trigger: nil
-        )
-
-        UNUserNotificationCenter.current().add(request) { [weak self] error in
-            if let error {
-                self?.logger.error("Failed to show notification: \(error.localizedDescription)")
-            }
-        }
-    }
-
     /// Called when system default output device changes - switches apps that follow default
     private func handleDefaultDeviceChanged(_ newDefaultUID: String) {
         // State machine: if we're waiting for macOS to auto-switch after a device connect,
@@ -2265,27 +2227,8 @@ final class AudioEngine {
                 let deviceName = deviceMonitor.device(for: newDefaultUID)?.name ?? "Default Output"
                 logger.notice("Default changed to \(deviceName), \(affectedApps.count) app(s) following")
                 if settingsManager.appSettings.showDeviceDisconnectAlerts {
-                    showDefaultChangedNotification(newDeviceName: deviceName, affectedApps: affectedApps)
+                    deviceNotifier.defaultChanged(to: deviceName, appCount: affectedApps.count)
                 }
-            }
-        }
-    }
-
-    private func showDefaultChangedNotification(newDeviceName: String, affectedApps: [AudioApp]) {
-        let content = UNMutableNotificationContent()
-        content.title = "Default Audio Device Changed"
-        content.body = "\(affectedApps.count) app(s) switched to \"\(newDeviceName)\""
-        content.sound = nil
-
-        let request = UNNotificationRequest(
-            identifier: "default-device-changed",
-            content: content,
-            trigger: nil
-        )
-
-        UNUserNotificationCenter.current().add(request) { [weak self] error in
-            if let error {
-                self?.logger.error("Failed to show notification: \(error.localizedDescription)")
             }
         }
     }
