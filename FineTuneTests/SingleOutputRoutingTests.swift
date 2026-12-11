@@ -1,6 +1,7 @@
 // FineTuneTests/SingleOutputRoutingTests.swift
 //
-// Routing of an app in single mode when its output disconnects.
+// Routing of an app in single mode when its output disconnects and when FineTune itself
+// sets the default output.
 
 import Testing
 import Foundation
@@ -79,5 +80,15 @@ struct SingleOutputRoutingTests {
 
         #expect(tap.currentDeviceUIDs == [tv.uid])
         #expect(engine.isFollowingDefault(for: app))
+    }
+
+    @Test("Choosing the output that already is the default does not hold back a later change")
+    func choosingCurrentDefaultKeepsRouting() async throws {
+        let tap = try play()
+        #expect(engine.setDefaultOutputDevice(speakers.id))
+
+        await makeDefault(tv)
+
+        #expect(tap.currentDeviceUIDs == [tv.uid])
     }
 }

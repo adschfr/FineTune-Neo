@@ -1150,9 +1150,11 @@ final class AudioEngine {
     /// UI code should call this instead of `deviceVolumeMonitor.setDefaultDevice` directly.
     @discardableResult
     func setDefaultOutputDevice(_ deviceID: AudioDeviceID) -> Bool {
+        // macOS sends no change for the output that already is the default, so no echo.
+        let isDefault = deviceID == deviceVolumeMonitor.defaultDeviceID
         guard deviceVolumeMonitor.setDefaultDevice(deviceID) else { return false }
         if let uid = deviceMonitor.outputDevices.first(where: { $0.id == deviceID })?.uid {
-            outputEchoTracker.increment(uid)
+            if !isDefault { outputEchoTracker.increment(uid) }
             lastConfirmedDefaultUID = uid
             routeFollowsDefaultApps(to: uid)
         }
