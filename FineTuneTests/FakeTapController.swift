@@ -35,6 +35,8 @@ final class FakeTapController: ProcessTapControlling {
     private(set) var isSuspended = false
     private(set) var suspendCount = 0
     private(set) var resumeCount = 0
+    private(set) var passesSoundWhileSuspended = false
+    func setPassesSoundWhileSuspended(_ passes: Bool) { passesSoundWhileSuspended = passes }
     /// The outputs the tap was on at each resume, i.e. where IO started.
     private(set) var resumedOn: [[String]] = []
     /// When set, `resume()` throws instead of restarting IO.

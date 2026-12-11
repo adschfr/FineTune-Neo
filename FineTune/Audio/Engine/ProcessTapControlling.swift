@@ -47,6 +47,9 @@ protocol ProcessTapControlling: AnyObject, Sendable {
     func suspend()
     func resume() throws
     func updateProcesses(for newApp: AudioApp) -> Bool
+    /// True lets the app play on its own while the tap's IO is stopped (the tap mutes it only
+    /// while it runs); false mutes it for the tap's whole lifetime again, the usual state.
+    func setPassesSoundWhileSuspended(_ passes: Bool)
 }
 
 extension ProcessTapControlling {
@@ -84,6 +87,7 @@ extension ProcessTapControlling {
     func suspend() {}
     func resume() throws {}
     func updateProcesses(for newApp: AudioApp) -> Bool { true }
+    func setPassesSoundWhileSuspended(_ passes: Bool) {}
 
     func hasOutputSampleRateMismatch() -> Bool { false }
 

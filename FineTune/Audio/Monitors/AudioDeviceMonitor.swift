@@ -22,6 +22,27 @@ final class AudioDeviceMonitor: AudioDeviceProviding {
     /// Called when an output device appears (passes UID and name)
     var onDeviceConnected: ((_ uid: String, _ name: String) -> Void)?
 
+    /// Bluetooth outputs that are connected but hidden, because another device (the phone)
+    /// owns them. Smart Routing hides AirPods while the Mac plays on another output. They
+    /// are not in `outputDevices`, so nothing routes to them; the popup lists them apart.
+    private(set) var outputsInUseElsewhere: [AudioDevice] = []
+
+    /// Listed Bluetooth outputs another device has just taken (see `ownershipSelector`).
+    private(set) var outputsOwnedElsewhere: Set<String> = []
+
+    /// Called when a listed Bluetooth output is taken by another device or comes back.
+    var onOutputOwnershipChanged: ((_ uid: String, _ ownedHere: Bool) -> Void)?
+
+    /// Smart Routing's ownership flag on Bluetooth audio devices ('boac', private): 1 while
+    /// this Mac owns the headphones, 0 about 0.2 s after another device (the phone) takes
+    /// them, 1 again when they come back. Meanwhile macOS keeps them listed and the default
+    /// on a placeholder route, and nothing public changes. Measured on AirPods Pro,
+    /// macOS 27.2; it tracks the AirPods' own "owns connection" message (AACP), which Smart
+    /// Routing logs as "OwnershipChanged: Received AACP message". See
+    /// notes/research/airpods-hidden-and-call-hijack-2026-12-10-claim.md.
+    nonisolated static let ownershipSelector: AudioObjectPropertySelector = 0x626F_6163
+    @ObservationIgnored private var ownershipListeners: [AudioDeviceID: (uid: String, block: AudioObjectPropertyListenerBlock)] = [:]
+
     // MARK: - Input Devices
 
     private(set) var inputDevices: [AudioDevice] = []
@@ -96,6 +117,11 @@ final class AudioDeviceMonitor: AudioDeviceProviding {
     /// The user's name for an output, by UID. Inputs keep the Core Audio name: a device
     /// with both directions shares one UID, and inputs have no inspector to reset it in.
     @ObservationIgnored var customName: (_ uid: String) -> String? = { _ in nil }
+
+    /// Addresses of connected Bluetooth audio outputs (IOBluetooth's spelling). AudioEngine
+    /// wires the Bluetooth monitor. Used to find outputs that Core Audio hides because another
+    /// device took them over: hidden devices are left out of the device list.
+    @ObservationIgnored var connectedBluetoothAudioAddresses: () -> Set<String> = { [] }
 
     /// Display outputs that are in Core Audio but left out of `outputDevices` right now.
     @ObservationIgnored private(set) var absentDisplayOutputUIDs: Set<String> = []
@@ -178,6 +204,7 @@ final class AudioDeviceMonitor: AudioDeviceProviding {
             deviceListListenerBlock = nil
         }
         removeAllDataSourceListeners()
+        removeAllOwnershipListeners()
         removeAllSampleRateListeners()
         removeAllPhysicalFormatListeners()
     }
@@ -207,6 +234,7 @@ final class AudioDeviceMonitor: AudioDeviceProviding {
             let deviceIDs = try AudioObjectID.readDeviceList()
             var outputDeviceList: [AudioDevice] = []
             var inputDeviceList: [AudioDevice] = []
+            var inUseElsewhereList: [AudioDevice] = []
 
             for deviceID in deviceIDs {
                 guard let uid = try? deviceID.readDeviceUID(),
@@ -284,11 +312,35 @@ final class AudioDeviceMonitor: AudioDeviceProviding {
                 stalledOutputsByUID = [:]
             }
 
+            // Connected Bluetooth outputs another device took over: Core Audio hides them and
+            // leaves them out of the list, but still finds them by UID.
+            let listedOutputUIDs = Set(outputDeviceList.map(\.uid))
+            for address in connectedBluetoothAudioAddresses() {
+                let uid = Self.bluetoothOutputUID(forAddress: address)
+                guard !listedOutputUIDs.contains(uid),
+                      let deviceID = AudioDeviceID.device(forUID: uid),
+                      Self.isOutputInUseElsewhere(
+                          isHidden: deviceID.isHidden(),
+                          isBluetooth: deviceID.isBluetoothDevice(),
+                          hasOutput: deviceID.hasOutputStreams()
+                      ) else { continue }
+                let name = (try? deviceID.readDeviceName()) ?? address
+                let icon = DeviceIconCache.shared.icon(for: uid) {
+                    deviceID.readDeviceIcon()
+                } ?? NSImage(systemSymbolName: deviceID.suggestedIconSymbol(), accessibilityDescription: name)
+                inUseElsewhereList.append(AudioDevice(id: deviceID, uid: uid, name: name, icon: icon, supportsAutoEQ: false, customName: customName(uid)))
+            }
+
             // Update output devices
             outputDevices = outputDeviceList.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
             knownDeviceUIDs = Set(outputDeviceList.map(\.uid))
             devicesByUID = Dictionary(uniqueKeysWithValues: outputDevices.map { ($0.uid, $0) })
             devicesByID = Dictionary(uniqueKeysWithValues: outputDevices.map { ($0.id, $0) })
+
+            let inUseElsewhere = inUseElsewhereList.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+            if inUseElsewhere.map({ "\($0.uid)/\($0.id)/\($0.name)" }) != outputsInUseElsewhere.map({ "\($0.uid)/\($0.id)/\($0.name)" }) {
+                outputsInUseElsewhere = inUseElsewhere
+            }
 
             // Update input devices
             inputDevices = inputDeviceList.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
@@ -297,6 +349,7 @@ final class AudioDeviceMonitor: AudioDeviceProviding {
             inputDevicesByID = Dictionary(uniqueKeysWithValues: inputDevices.map { ($0.id, $0) })
 
             syncDataSourceListeners(outputDeviceIDs: outputDeviceList.map(\.id))
+            syncOwnershipListeners(outputs: outputDeviceList)
             let outputIDs = Set(outputDeviceList.map(\.id))
             syncSampleRateListeners(outputDeviceIDs: outputIDs)
             syncPhysicalFormatListeners(outputDeviceIDs: outputIDs)
@@ -304,6 +357,71 @@ final class AudioDeviceMonitor: AudioDeviceProviding {
         } catch {
             logger.error("Failed to refresh device list: \(error.localizedDescription)")
         }
+    }
+
+    // MARK: - Bluetooth ownership
+
+    private static var ownershipAddress: AudioObjectPropertyAddress {
+        AudioObjectPropertyAddress(mSelector: ownershipSelector, mScope: kAudioObjectPropertyScopeGlobal, mElement: kAudioObjectPropertyElementMain)
+    }
+
+    /// Whether this Mac owns the Bluetooth device, or nil where the flag does not exist.
+    private static func readOwnedHere(_ deviceID: AudioDeviceID) -> Bool? {
+        var address = ownershipAddress
+        guard AudioObjectHasProperty(deviceID, &address) else { return nil }
+        var value: UInt32 = 0
+        var size = UInt32(MemoryLayout<UInt32>.size)
+        guard AudioObjectGetPropertyData(deviceID, &address, 0, nil, &size, &value) == noErr else { return nil }
+        return value != 0
+    }
+
+    private func syncOwnershipListeners(outputs: [AudioDevice]) {
+        let bluetooth = Dictionary(
+            outputs.filter { $0.id.isBluetoothDevice() }.map { ($0.id, $0.uid) },
+            uniquingKeysWith: { first, _ in first }
+        )
+        for deviceID in Set(ownershipListeners.keys).subtracting(bluetooth.keys) {
+            removeOwnershipListener(for: deviceID)
+        }
+        for (deviceID, uid) in bluetooth where ownershipListeners[deviceID] == nil {
+            guard let owned = Self.readOwnedHere(deviceID) else { continue }
+            var address = Self.ownershipAddress
+            let block: AudioObjectPropertyListenerBlock = { [weak self] _, _ in
+                Task { @MainActor [weak self] in self?.ownershipChanged(deviceID) }
+            }
+            guard AudioObjectAddPropertyListenerBlock(deviceID, &address, .main, block) == noErr else { continue }
+            ownershipListeners[deviceID] = (uid, block)
+            if owned { outputsOwnedElsewhere.remove(uid) } else { outputsOwnedElsewhere.insert(uid) }
+        }
+        let listened = Set(ownershipListeners.values.map(\.uid))
+        if !outputsOwnedElsewhere.isSubset(of: listened) {
+            outputsOwnedElsewhere.formIntersection(listened)
+        }
+    }
+
+    private func ownershipChanged(_ deviceID: AudioDeviceID) {
+        guard let uid = ownershipListeners[deviceID]?.uid,
+              let owned = Self.readOwnedHere(deviceID),
+              owned == outputsOwnedElsewhere.contains(uid) else { return }
+        if owned {
+            outputsOwnedElsewhere.remove(uid)
+        } else {
+            outputsOwnedElsewhere.insert(uid)
+        }
+        let name = devicesByUID[uid]?.name ?? uid
+        logger.notice("\(name, privacy: .public) \(owned ? "is back on this Mac" : "was taken by another device")")
+        onOutputOwnershipChanged?(uid, owned)
+    }
+
+    private func removeOwnershipListener(for deviceID: AudioDeviceID) {
+        guard let entry = ownershipListeners.removeValue(forKey: deviceID) else { return }
+        var address = Self.ownershipAddress
+        AudioObjectRemovePropertyListenerBlock(deviceID, &address, .main, entry.block)
+        outputsOwnedElsewhere.remove(entry.uid)
+    }
+
+    private func removeAllOwnershipListeners() {
+        for deviceID in Array(ownershipListeners.keys) { removeOwnershipListener(for: deviceID) }
     }
 
     // MARK: - Outputs that do not run
@@ -315,6 +433,23 @@ final class AudioDeviceMonitor: AudioDeviceProviding {
         } else {
             stalledOutputUIDs.remove(uid)
         }
+        handleDeviceListChanged()
+    }
+
+    /// A hidden Bluetooth output is one Smart Routing gave to another device. Other hidden
+    /// devices are the driver's own opt-out (utility devices) and stay out of every list.
+    nonisolated static func isOutputInUseElsewhere(isHidden: Bool, isBluetooth: Bool, hasOutput: Bool) -> Bool {
+        isHidden && isBluetooth && hasOutput
+    }
+
+    /// Core Audio's UID for the output of a Bluetooth device: its address in upper case with
+    /// dashes, then ":output" (IOBluetooth writes the address in lower case).
+    nonisolated static func bluetoothOutputUID(forAddress address: String) -> String {
+        address.uppercased().replacingOccurrences(of: ":", with: "-") + ":output"
+    }
+
+    /// Re-reads the device list after a Bluetooth audio device connected or disconnected.
+    func bluetoothConnectionsChanged() {
         handleDeviceListChanged()
     }
 

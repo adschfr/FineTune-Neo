@@ -50,6 +50,38 @@ final class AudioEngine {
     /// Taps whose IO was stopped because the default left their Bluetooth output while they
     /// ran. The routing pass restarts them on the new output.
     private var tapsToResumeAfterRoute: Set<pid_t> = []
+    // Hand-back after a hand-off (see `beginHandOff(of:)`).
+    /// The Bluetooth output another device took from this Mac, while it stays in use there.
+    private var handOffOutputUID: String?
+    /// Taps let go after the hand-off: stopped, the app playing on its own. The value is when
+    /// the app started playing again and the hold began, nil while the tap just waits.
+    private var tapsReleasedForHandBack: [pid_t: Date?] = [:]
+    /// Released taps whose app has stopped its output since it was let go.
+    private var releasedAppsStopped: Set<pid_t> = []
+    /// Since when a running tap has carried no sound during a hand-off.
+    private var tapQuietSince: [pid_t: Date] = [:]
+    /// Taps that let their app play on its own while stopped.
+    private var tapsPassingSound: Set<pid_t> = []
+    @ObservationIgnored private var handOffWatch: Task<Void, Never>?
+    /// Taps whose state during the hand-off has been logged once.
+    private var handOffLoggedTaps: Set<pid_t> = []
+    /// How long a tap may carry no sound after a hand-off before FineTune lets it go. Short:
+    /// macOS paused the app when the other device took the output, and FineTune only learns
+    /// of the hand-off when the output leaves Core Audio's list, about 3 s later.
+    nonisolated static let handOffReleaseAfter: TimeInterval = 0.5
+    /// How long after a hand-off a resume may take the output back. Later on, apps playing on
+    /// the Mac's own outputs keep FineTune's processing.
+    nonisolated static let handOffWindow: TimeInterval = 60
+    /// When the current hand-off began.
+    private var handOffStartedAt: Date?
+    /// How long an app that plays again during a hand-off plays on its own before its tap
+    /// restarts, so macOS can hand the output back.
+    nonisolated static let handBackHold: TimeInterval = 1
+    /// How long a released tap waits, after its output came back, for the default to move
+    /// to it before it starts wherever it is.
+    nonisolated static let returnMoveWait: TimeInterval = 1.4
+    private var tapsAwaitingReturnedOutput: [pid_t: Date] = [:]
+    private var returnedOutputUID: String?
 
     /// Runs a few IO cycles of silence on an output to see whether the device itself runs.
     private let probeOutputClock: (AudioDeviceID) async -> OutputClockResult
@@ -131,6 +163,54 @@ final class AudioEngine {
 
     var outputDevices: [AudioDevice] {
         deviceMonitor.outputDevices
+    }
+
+    /// Bluetooth outputs another device owns right now (see `AudioDeviceMonitor.outputsInUseElsewhere`).
+    var outputsInUseElsewhere: [AudioDevice] {
+        deviceMonitor.outputsInUseElsewhere
+    }
+
+    /// UID of the output in use elsewhere that `useOutputInUseElsewhere` is taking back.
+    private(set) var claimingOutputUID: String?
+    @ObservationIgnored private var claimTask: Task<Void, Never>?
+
+    /// How long to wait for a taken-back output to show up before giving up.
+    nonisolated static let outputClaimTimeout: Duration = .seconds(6)
+
+    /// Takes back a Bluetooth output another device owns (AirPods on the phone) and makes it
+    /// the default output, as picking it in the Sound menu does. Core Audio hides such an
+    /// output, so it can't simply be made the default: FineTune plays silence on the current
+    /// output until macOS gives the output back (see `SilentOutputPulse`), then selects it.
+    func useOutputInUseElsewhere(_ device: AudioDevice) {
+        guard claimingOutputUID == nil else { return }
+        claimingOutputUID = device.uid
+        let pulse = SilentOutputPulse()
+        let currentUID = deviceVolumeMonitor.defaultDeviceUID
+            ?? (try? AudioDeviceID.readDefaultOutputDevice().readDeviceUID())
+
+        claimTask = Task { [weak self] in
+            // Creating the tap and aggregate can take a moment; keep it off the main thread.
+            let started = await Task.detached { currentUID.map { pulse.start(onOutputUID: $0) } ?? false }.value
+            self?.logger.info("Taking back \(device.name, privacy: .public) from another device (silence started: \(started))")
+            let deadline = ContinuousClock.now + Self.outputClaimTimeout
+            var claimed = false
+            while ContinuousClock.now < deadline, !Task.isCancelled {
+                if let back = self?.deviceMonitor.device(for: device.uid) {
+                    claimed = self?.setDefaultOutputDevice(back.id) ?? false
+                    break
+                }
+                try? await Task.sleep(for: .milliseconds(100))
+            }
+            pulse.stop()
+            guard let self else { return }
+            if claimed {
+                self.logger.info("\(device.name, privacy: .public) is back and is the default output")
+            } else {
+                self.logger.warning("\(device.name, privacy: .public) did not come back within \(Self.outputClaimTimeout)")
+            }
+            self.claimingOutputUID = nil
+            self.claimTask = nil
+        }
     }
 
     func outputVolumeBackend(for deviceID: AudioDeviceID) -> VolumeControlTier {
@@ -379,6 +459,9 @@ final class AudioEngine {
                     self.startHealthMonitoring()
                 }
                 self.deviceMonitor.start()
+                self.bluetoothDeviceMonitor.onConnectedAudioAddressesChanged = { [weak self] in
+                    self?.deviceMonitor.bluetoothConnectionsChanged()
+                }
                 self.bluetoothDeviceMonitor.start()
 
                 #if !APP_STORE
@@ -486,6 +569,9 @@ final class AudioEngine {
             realMonitor.customName = { [weak self] uid in
                 self?.settingsManager.getDeviceCustomName(for: uid)
             }
+            realMonitor.connectedBluetoothAudioAddresses = { [weak self] in
+                self?.bluetoothDeviceMonitor.connectedAudioAddresses ?? []
+            }
             realMonitor.onOutputDeviceFormatChanging = { [weak self] uid in
                 self?.prepareTapsForOutputFormatChange(uid: uid)
             }
@@ -503,14 +589,27 @@ final class AudioEngine {
         // the system monitors (unit tests) never touch the Bluetooth monitor.
         deviceMonitor.onDeviceDisconnected = { [weak self] deviceUID, deviceName in
             guard let self else { return }
+            self.beginHandOff(of: deviceUID)
             self.handleDeviceDisconnected(deviceUID, name: deviceName)
             // The last software-volume output may have left: a call can go untapped again.
             self.reconcileCallPassthrough()
             if self.startsSystemMonitors { self.bluetoothDeviceMonitor.refresh() }
         }
 
+        // macOS keeps a taken Bluetooth output listed and the default for a while (see
+        // `AudioDeviceMonitor.ownershipSelector`): this is the hand-off's early signal.
+        deviceMonitor.onOutputOwnershipChanged = { [weak self] deviceUID, ownedHere in
+            guard let self else { return }
+            if ownedHere {
+                if deviceUID == self.handOffOutputUID { self.endHandOff(returnedUID: deviceUID) }
+            } else {
+                self.beginHandOff(of: deviceUID)
+            }
+        }
+
         deviceMonitor.onDeviceConnected = { [weak self] deviceUID, deviceName in
             guard let self else { return }
+            if deviceUID == self.handOffOutputUID { self.endHandOff() }
             self.handleDeviceConnected(deviceUID, name: deviceName)
             // A software-volume output may have arrived: a call in progress needs its tap back.
             self.reconcileCallPassthrough()
@@ -1658,7 +1757,17 @@ final class AudioEngine {
     /// playing before the move. An app that had already stopped playing keeps its tap
     /// suspended, like after the usual delay.
     private func resumeAfterRoute(_ pid: pid_t) {
-        guard tapsToResumeAfterRoute.remove(pid) != nil, let tap = taps[pid], tap.isSuspended else { return }
+        guard let tap = taps[pid], tap.isSuspended else {
+            tapsToResumeAfterRoute.remove(pid)
+            tapsAwaitingReturnedOutput.removeValue(forKey: pid)
+            return
+        }
+        // Waiting for the returned output: a pass that left it elsewhere does not start it.
+        if waitsForReturnedOutput(pid: pid, tap: tap, now: currentDate()) { return }
+        guard tapsToResumeAfterRoute.remove(pid) != nil else { return }
+        defer {
+            if !tap.isSuspended, tapsPassingSound.remove(pid) != nil { tap.setPassesSoundWhileSuspended(false) }
+        }
         let appIsIdle = tapSilentSince[pid] != nil && !tap.app.processObjectIDs.contains(where: isProcessRunning)
         guard !appIsIdle else { return }
         guard !sitsOnBluetoothOutputItsAppLeft(tap, pid: pid) else {
@@ -2348,7 +2457,12 @@ final class AudioEngine {
                     return
                 }
 
-                // Now safe to cleanup
+                // Now safe to cleanup. A tap that still runs stops together with the other
+                // silent ones first (see suspendSilentTaps).
+                if let tap = self.taps[pid], !tap.isSuspended {
+                    self.tapSilentSince[pid] = self.tapSilentSince[pid] ?? self.currentDate()
+                    self.suspendSilentTaps()
+                }
                 if let tap = self.taps.removeValue(forKey: pid) {
                     tap.invalidate()
                     self.logger.debug("Cleaned up stale tap for PID \(pid)")
@@ -2368,18 +2482,52 @@ final class AudioEngine {
         volumeState.cleanup(keeping: pidsToKeep)
     }
 
+    /// Suspends every running tap whose app is silent or gone, all in one pass.
+    ///
+    /// Each IO start or stop of FineTune updates its audio session, which macOS classes as a
+    /// call (play and record, score 501). When such an update says FineTune's output still
+    /// runs and no other session plays, audiomxd asks Smart Routing for the AirPods "for a
+    /// call", even while FineTune plays on the speakers and the phone owns them. Stopping one
+    /// of several running taps sends exactly that update (the others still run), even when
+    /// they all stop at the same moment. Only the last running tap may stop while no app
+    /// plays: its update says FineTune's output stopped. So `syncTapsWithProcessState` stops
+    /// silent taps right away while another tapped app still plays, and this stops the
+    /// silent ones together when none does.
+    private func suspendSilentTaps() {
+        for (pid, tap) in taps where !tap.isSuspended && tapSilentSince[pid] != nil {
+            tap.suspend()
+        }
+    }
+
     /// Keeps live taps in step with their app's Core Audio processes:
     /// - a changed set of process objects (e.g. a browser started a new audio helper) is
     ///   pushed into the tap, falling back to a full recreate;
     /// - a streaming app's suspended tap is resumed;
-    /// - a tap whose app has been silent for `tapSuspendDelay` is suspended.
+    /// - a silent tap (its app is quiet or gone) is suspended at once while another tapped app
+    ///   plays, otherwise once it has been silent for `tapSuspendDelay`, together with every
+    ///   other silent tap (see `suspendSilentTaps`).
     /// Called on every app-list change and from the health monitor loop.
     private func syncTapsWithProcessState() {
         let now = currentDate()
+        if let started = handOffStartedAt, now.timeIntervalSince(started) >= Self.handOffWindow {
+            endHandOff()
+            return
+        }
         let presentApps = Dictionary(processMonitor.activeApps.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        var aSilentTapIsDue = false
+        var aTappedAppPlays = false
 
         for (pid, tap) in taps {
-            guard let current = presentApps[pid] else { continue }  // Stale — cleanupStaleTaps handles it
+            guard let current = presentApps[pid] else {
+                // Stale: cleanupStaleTaps removes it after a grace period. Until then its app
+                // plays nothing, so it counts as silent like any other.
+                if !tap.isSuspended {
+                    let since = tapSilentSince[pid] ?? now
+                    tapSilentSince[pid] = since
+                    if now.timeIntervalSince(since) >= tapSuspendDelay { aSilentTapIsDue = true }
+                }
+                continue
+            }
             guard !tapsBeingRecreated.contains(pid) else { continue }
 
             if current.processObjectIDs != tap.app.processObjectIDs, !tap.updateProcesses(for: current) {
@@ -2389,7 +2537,11 @@ final class AudioEngine {
 
             if current.processObjectIDs.contains(where: isProcessRunning) {
                 tapSilentSince.removeValue(forKey: pid)
-                guard tap.isSuspended else { continue }
+                aTappedAppPlays = true
+                guard tap.isSuspended else {
+                    releaseIfQuietAfterHandOff(pid: pid, tap: tap, appName: current.name, now: now)
+                    continue
+                }
                 // When the default leaves AirPods, apps that follow it reopen their own
                 // output on the new default, and that reads as playback here (Chrome with
                 // a muted stream, half a second after the change). The app's tap may still
@@ -2408,23 +2560,216 @@ final class AudioEngine {
                     }
                     continue
                 }
+                if holdsResumeForHandBack(pid: pid, tap: tap, appName: current.name, now: now) { continue }
+                if waitsForReturnedOutput(pid: pid, tap: tap, now: now) { continue }
                 do {
                     try tap.resume()
+                    if tapsPassingSound.remove(pid) != nil { tap.setPassesSoundWhileSuspended(false) }
                 } catch {
                     logger.error("Failed to resume tap for \(current.name): \(error.localizedDescription), recreating")
                     scheduleTapRecreation(for: pid)
                 }
-            } else if let since = tapSilentSince[pid] {
-                if !tap.isSuspended, now.timeIntervalSince(since) >= tapSuspendDelay {
-                    tap.suspend()
-                }
             } else {
-                tapSilentSince[pid] = now
+                appStoppedDuringHandOff(pid)
+                if let since = tapSilentSince[pid] {
+                    if !tap.isSuspended, now.timeIntervalSince(since) >= tapSuspendDelay { aSilentTapIsDue = true }
+                } else {
+                    tapSilentSince[pid] = now
+                }
             }
         }
+        tapsReleasedForHandBack = tapsReleasedForHandBack.filter { taps[$0.key] != nil }
+        releasedAppsStopped.formIntersection(taps.keys)
+        tapQuietSince = tapQuietSince.filter { taps[$0.key] != nil }
+        tapsPassingSound.formIntersection(taps.keys)
+
+        if aTappedAppPlays || aSilentTapIsDue { suspendSilentTaps() }
 
         tapSilentSince = tapSilentSince.filter { taps[$0.key] != nil }
         ensureHealthMonitorRunning()
+    }
+
+    // MARK: - Hand-back after a hand-off
+
+    // When the phone takes the AirPods, macOS pauses the Mac's app, and resuming it takes
+    // them back, but only if a single session plays: macOS sends no request while it finds
+    // two, and FineTune's own session is a second one whenever a tap runs. A paused browser
+    // keeps its output open for up to ~35 s, so its tap keeps running and a resume in that
+    // time leaves the sound on the speakers. So while the output is in use elsewhere,
+    // FineTune lets go of a tap that has carried no sound for `handOffReleaseAfter`: it
+    // stops, and the app plays on its own (unprocessed) until the output comes back or the
+    // app restarts its output, then plays on its own for `handBackHold` before the tap starts.
+
+    /// Starts the hand-back watch when a Bluetooth output left because another device took it.
+    private func isElsewhere(_ uid: String) -> Bool {
+        deviceMonitor.outputsOwnedElsewhere.contains(uid)
+            || deviceMonitor.outputsInUseElsewhere.contains(where: { $0.uid == uid })
+    }
+
+    private func beginHandOff(of uid: String) {
+        guard handOffOutputUID != uid, isElsewhere(uid) else { return }
+        handOffOutputUID = uid
+        handOffStartedAt = currentDate()
+        handOffLoggedTaps.removeAll()
+        defer { syncTapsWithProcessState() }
+        // Taken but still listed: macOS paused the playing app and now waits about 1.5 s on
+        // a placeholder route. If FineTune still plays there it moves to the speakers
+        // ("Audio has been playing on virtual device for 1.5s", 21:37:46). The level meter
+        // cannot tell in time (macOS pauses the IO, so it holds its last value), so every
+        // tap on that output stops now.
+        if deviceMonitor.outputsOwnedElsewhere.contains(uid) {
+            for (pid, tap) in taps where !tap.isSuspended && tap.currentDeviceUIDs.contains(uid) {
+                releaseForHandBack(pid: pid, tap: tap, why: "\(tap.app.name) stops at once: another device took its output")
+            }
+        }
+        let states = taps.map { pid, tap in "\(tap.app.name): \(tap.isSuspended ? "stopped" : "running"), level \(tap.audioLevel), app \(tapSilentSince[pid] == nil ? "playing" : "silent")" }
+        logger.notice("Another device took a Bluetooth output; silent taps stop so a resume can take it back. Taps: \(states.joined(separator: "; "), privacy: .public)")
+        handOffWatch?.cancel()
+        handOffWatch = Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .milliseconds(250))
+                guard let self, !Task.isCancelled, let uid = self.handOffOutputUID else { return }
+                guard self.isElsewhere(uid) else {
+                    self.endHandOff()
+                    return
+                }
+                self.syncTapsWithProcessState()
+            }
+        }
+    }
+
+    /// The output came back or is gone: taps work as usual again.
+    private func endHandOff(returnedUID: String? = nil) {
+        guard handOffOutputUID != nil else { return }
+        handOffOutputUID = nil
+        handOffStartedAt = nil
+        handOffWatch?.cancel()
+        handOffWatch = nil
+        let released = Set(tapsReleasedForHandBack.keys)
+        tapsReleasedForHandBack.removeAll()
+        releasedAppsStopped.removeAll()
+        tapQuietSince.removeAll()
+        // The output is back, but the default may still be the speakers macOS moved to: a
+        // tap that starts there plays on the speakers until the move (21:41:12, 0.6 s). Such
+        // a tap waits for the move, which starts it, or for `returnMoveWait`.
+        if let returnedUID, deviceVolumeMonitor.defaultDeviceUID != returnedUID {
+            returnedOutputUID = returnedUID
+            let until = currentDate().addingTimeInterval(Self.returnMoveWait)
+            for pid in released {
+                guard let tap = taps[pid], tap.isSuspended, followsDefault.contains(pid),
+                      !tap.currentDeviceUIDs.contains(returnedUID) else { continue }
+                tapsAwaitingReturnedOutput[pid] = until
+                tapsToResumeAfterRoute.insert(pid)
+            }
+        }
+        // Restarts the taps of playing apps; they mute their app while they run.
+        syncTapsWithProcessState()
+        // A released tap is stopped while its app plays, which nothing else expects: the
+        // app list does not change, and a routing pass moves a stopped tap without starting
+        // it. When the output comes back the default moves to it, and during that change
+        // the app can be briefly missing from the process list, so the sync above may skip
+        // it (21:01:54: Chrome's tap moved to the AirPods stopped and stayed silent). So a
+        // pass of its own starts every released tap after any queued move, and a few later
+        // syncs catch an app that was missing.
+        for pid in released where taps[pid]?.isSuspended == true { tapsToResumeAfterRoute.insert(pid) }
+        // A pass now would find the speakers still current and start waiting taps there; the
+        // default change to the returned output runs the pass that moves and starts them.
+        if !tapsToResumeAfterRoute.subtracting(tapsAwaitingReturnedOutput.keys).isEmpty {
+            enqueueRoutingPass { [weak self] in
+                await self?.switchFollowsDefaultTapsToCurrentRoute()
+            }
+        }
+        Task { [weak self] in
+            for delay in [0.5, 1.5, 3.0] {
+                try? await Task.sleep(for: .seconds(delay))
+                self?.syncTapsWithProcessState()
+            }
+        }
+        // A waiting tap's app keeps playing on its own until the tap starts.
+        for pid in tapsPassingSound where tapsAwaitingReturnedOutput[pid] == nil {
+            taps[pid]?.setPassesSoundWhileSuspended(false)
+            tapsPassingSound.remove(pid)
+        }
+        logger.notice("Hand-off over, taps work as usual")
+    }
+
+    /// Whether a released tap still waits for the default to reach the output that came back.
+    private func waitsForReturnedOutput(pid: pid_t, tap: any ProcessTapControlling, now: Date) -> Bool {
+        guard let until = tapsAwaitingReturnedOutput[pid] else { return false }
+        if now < until, let uid = returnedOutputUID, !tap.currentDeviceUIDs.contains(uid) { return true }
+        tapsAwaitingReturnedOutput.removeValue(forKey: pid)
+        return false
+    }
+
+    /// Lets go of a running tap that has carried no sound for `handOffReleaseAfter` during a
+    /// hand-off.
+    private func releaseIfQuietAfterHandOff(pid: pid_t, tap: any ProcessTapControlling, appName: String, now: Date) {
+        guard handOffOutputUID != nil else { return }
+        guard tap.audioLevel <= Self.audibleLevel else {
+            if handOffLoggedTaps.insert(pid).inserted {
+                logger.notice("\(appName, privacy: .public) still carries sound after the hand-off (level \(tap.audioLevel)), its tap keeps running")
+            }
+            tapQuietSince.removeValue(forKey: pid)
+            return
+        }
+        let since = tapQuietSince[pid] ?? now
+        tapQuietSince[pid] = since
+        guard now.timeIntervalSince(since) >= Self.handOffReleaseAfter else { return }
+        releaseForHandBack(pid: pid, tap: tap, why: "\(appName) is quiet after the hand-off: its tap stops and the app plays on its own until the output is back")
+    }
+
+    private func releaseForHandBack(pid: pid_t, tap: any ProcessTapControlling, why: String) {
+        tap.suspend()
+        guard tap.isSuspended else { return }
+        tap.setPassesSoundWhileSuspended(true)
+        tapsPassingSound.insert(pid)
+        tapsReleasedForHandBack[pid] = .some(nil)
+        tapQuietSince.removeValue(forKey: pid)
+        logger.notice("\(why, privacy: .public)")
+    }
+
+    /// Whether a suspended tap whose app plays stays stopped during a hand-off. A released tap
+    /// waits until its app restarts its output; an app that starts playing then plays on its
+    /// own for `handBackHold` so macOS can hand the output back, and the tap starts after it.
+    private func holdsResumeForHandBack(pid: pid_t, tap: any ProcessTapControlling, appName: String, now: Date) -> Bool {
+        guard let handOffUID = handOffOutputUID else { return false }
+        // macOS still routes to the taken output, on a placeholder, until the Mac asks for it
+        // back. A tap that starts there makes FineTune a call on it: macOS would take the
+        // output back for that, and a resuming app would no longer be the only one playing,
+        // which macOS needs before it asks. So nothing starts there until it is back.
+        if deviceMonitor.outputsOwnedElsewhere.contains(handOffUID), tap.currentDeviceUIDs.contains(handOffUID) {
+            if handOffLoggedTaps.insert(pid).inserted {
+                logger.notice("\(appName, privacy: .public) plays while another device has its output: its tap waits until the output is back")
+            }
+            return true
+        }
+        if let entry = tapsReleasedForHandBack[pid] {
+            if let holdStart = entry {
+                guard now.timeIntervalSince(holdStart) >= Self.handBackHold else { return true }
+                tapsReleasedForHandBack.removeValue(forKey: pid)
+                return false
+            }
+            // Still the output it had when it was let go: it keeps playing on its own.
+            guard releasedAppsStopped.remove(pid) != nil else { return true }
+        } else {
+            tap.setPassesSoundWhileSuspended(true)
+            tapsPassingSound.insert(pid)
+        }
+        tapsReleasedForHandBack[pid] = .some(now)
+        logger.notice("\(appName, privacy: .public) plays again during the hand-off, starting its tap in \(Self.handBackHold) s so macOS can hand the output back")
+        Task { [weak self] in
+            try? await Task.sleep(for: .seconds(Self.handBackHold))
+            self?.syncTapsWithProcessState()
+        }
+        return true
+    }
+
+    /// A released or held tap's app stopped its output: its next start gets the hold.
+    private func appStoppedDuringHandOff(_ pid: pid_t) {
+        tapQuietSince.removeValue(forKey: pid)
+        guard handOffOutputUID != nil, tapsReleasedForHandBack[pid] != nil else { return }
+        tapsReleasedForHandBack[pid] = .some(nil)
+        releasedAppsStopped.insert(pid)
     }
 
     private func scheduleTapRecreation(for pid: pid_t) {
