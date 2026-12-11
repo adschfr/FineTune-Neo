@@ -1435,8 +1435,9 @@ final class AudioEngine {
 
                         // Mark as applied if tap created successfully
                         guard taps[app.id] != nil else { continue }
-                        // Set primary device routing so the UI row renders
-                        appDeviceRouting[app.id] = availableUIDs[0]
+                        // Set primary device routing so the UI row renders. An app that
+                        // follows the default keeps the default as its route.
+                        if !followsDefault.contains(app.id) { appDeviceRouting[app.id] = availableUIDs[0] }
                         appliedPIDs.insert(app.id)
 
                         // Apply volume (with boost) and mute
@@ -2697,7 +2698,7 @@ final class AudioEngine {
 
         if deviceUIDs.count > 1 {
             ensureTapWithDevices(for: app, deviceUIDs: deviceUIDs)
-            if taps[pid] != nil {
+            if taps[pid] != nil, !followsDefault.contains(pid) {
                 appDeviceRouting[pid] = deviceUIDs[0]
             }
         } else if let deviceUID = deviceUIDs.first {

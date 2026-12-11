@@ -310,6 +310,23 @@ struct MultiOutputHoldTests {
         #expect(tap.currentDeviceUIDs == [headphones.uid])
     }
 
+    @Test("Unticking every output of a rebuilt tap leaves the app on the default")
+    func untickAfterRebuildFollowsDefault() async throws {
+        let oldTap = try play()
+        await tick([tv, headphones])
+        oldTap.updateProcessesResult = false
+        let withHelper = AudioApp(id: app.id, processObjectIDs: [901, 902], name: app.name, icon: NSImage(), bundleID: app.bundleID)
+        processMonitor.activeApps = [withHelper]
+        processMonitor.onAppsChanged?([withHelper])
+        #expect(await waitUntil(timeout: .seconds(5)) { taps.created.count == 2 })
+        let tap = try #require(taps.last)
+
+        engine.setSelectedDeviceUIDs(for: app, to: [])
+        await settle()
+
+        #expect(tap.currentDeviceUIDs == [speakers.uid])
+    }
+
     @Test("At launch with no ticked output connected the app follows the default")
     func launchWithoutTickedOutputFollowsDefault() async throws {
         // An earlier pin to another output.
