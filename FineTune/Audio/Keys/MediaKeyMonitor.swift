@@ -292,12 +292,15 @@ final class MediaKeyMonitor {
                 logger.debug("DDC repeat coalesced")
                 return
             }
-            let nextSlider = min(1.0, currentSlider + sliderDelta)
-            let newVolume = VolumeMapping.systemGain(forSliderFraction: nextSlider, tier: tier)
-            // Volume-up from muted unmutes (system HUD parity).
+            // Volume-up from muted unmutes (system HUD parity). A software output gets its
+            // volume back on unmute, and the step starts from there.
+            var slider = currentSlider
             if currentMute {
                 setMute(deviceID, false)
+                if let getVolume { slider = VolumeMapping.sliderFraction(forSystemGain: getVolume(deviceID), tier: tier) }
             }
+            let nextSlider = min(1.0, slider + sliderDelta)
+            let newVolume = VolumeMapping.systemGain(forSliderFraction: nextSlider, tier: tier)
             setVolume(deviceID, newVolume)
             playFeedback(VolumeFeedback.gain(tier: tier, sliderFraction: nextSlider))
             if shouldShowHUD {

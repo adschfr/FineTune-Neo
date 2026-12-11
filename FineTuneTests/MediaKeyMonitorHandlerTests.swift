@@ -373,6 +373,26 @@ struct MediaKeyMonitorHandlerTests {
         #expect(writtenVolume == expected)
     }
 
+    @Test("volumeUp on a muted software output steps from the restored volume")
+    func volumeUpWhileMutedSoftwareStepsFromRestoredVolume() {
+        let (monitor, _, _, _) = makeMonitor()
+        var writtenVolume: Float?
+        monitor.handleCore(
+            event: .volumeUp(isRepeat: false),
+            deviceID: 1,
+            tier: .software,
+            deviceName: "TV",
+            currentVolume: 0,        // a muted software output reads 0
+            currentMute: true,
+            setVolume: { _, v in writtenVolume = v },
+            setMute: { _, _ in },
+            getVolume: { _ in 0.36 } // restored by the unmute
+        )
+        let slider = VolumeMapping.sliderFraction(forSystemGain: 0.36, tier: .software) + 1.0 / 16.0
+        let expected = VolumeMapping.systemGain(forSliderFraction: slider, tier: .software)
+        #expect(abs((writtenVolume ?? -1) - expected) < 1e-6)
+    }
+
     @Test("volumeUp while unmuted does not touch mute state")
     func volumeUpWhileUnmutedDoesNotCallSetMute() {
         let (monitor, _, _, _) = makeMonitor()
