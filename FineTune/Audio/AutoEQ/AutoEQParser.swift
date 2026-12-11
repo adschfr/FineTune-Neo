@@ -64,7 +64,7 @@ nonisolated enum AutoEQParser {
         let parts = line.components(separatedBy: ":").dropFirst()
         guard let valuePart = parts.first else { return 0 }
         let tokens = valuePart.split(whereSeparator: { $0.isWhitespace })
-        guard let first = tokens.first, let value = Float(first) else { return 0 }
+        guard let first = tokens.first, let value = Float(first), value.isFinite else { return 0 }
         return max(-30, min(30, value))
     }
 

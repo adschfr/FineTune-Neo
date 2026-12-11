@@ -62,7 +62,7 @@ extension AutoEQProfile {
         let validFilters = filters.filter { f in
             f.frequency > 0 && f.q > 0 && abs(f.gainDB) <= 30
         }
-        let clampedPreamp = max(-30, min(30, preampDB))
+        let clampedPreamp = preampDB.isFinite ? max(-30, min(30, preampDB)) : 0
         return AutoEQProfile(
             id: id, name: name, source: source,
             preampDB: clampedPreamp,
