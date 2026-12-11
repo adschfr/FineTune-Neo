@@ -15,6 +15,8 @@ final class AudioEngine {
     let volumeState: VolumeState
     let settingsManager: SettingsManager
     let autoEQProfileManager: AutoEQProfileManager
+    /// Noise control and battery of listed headphones, for the popup.
+    let headphoneControls = HeadphoneControlsMonitor()
     let permission: AudioRecordingPermission
     let appListCoordinator: AppListCoordinator
 

@@ -1,5 +1,6 @@
 // FineTune/Views/MenuBarPopupView.swift
 import AudioToolbox
+import Combine
 import SwiftUI
 import UniformTypeIdentifiers
 
@@ -172,6 +173,12 @@ struct MenuBarPopupView: View {
             updateSortedDevices()
             syncNavOrder()
             selectPendingBluetoothOutput(from: newDevices)
+            if isPopupVisible { audioEngine.headphoneControls.refresh(outputs: newDevices) }
+        }
+        // Battery levels change while the popup is open; macOS updates them every few minutes.
+        .onReceive(Timer.publish(every: 10, on: .main, in: .common).autoconnect()) { _ in
+            guard isPopupVisible else { return }
+            audioEngine.headphoneControls.refreshBatteries(outputs: audioEngine.outputDevices)
         }
         .onChange(of: audioEngine.inputDevices) { _, _ in
             if isEditingDevicePriority && wasEditingInputDevices {
@@ -217,6 +224,7 @@ struct MenuBarPopupView: View {
             isPopupVisible = true
             popupVisibility.isVisible = true
             audioEngine.bluetoothDeviceMonitor.refresh()
+            audioEngine.headphoneControls.refresh(outputs: audioEngine.outputDevices)
             syncNavOrder()
             hasKeyboardEngaged = false
             selectedRow = nil
@@ -585,6 +593,10 @@ struct MenuBarPopupView: View {
                 ForEach(sortedDevices) { device in
                     let selection = audioEngine.getAutoEQSelection(for: device.uid)
                     let onAnotherDevice = audioEngine.isOutputOnAnotherDevice(device.uid)
+                    let controls = audioEngine.headphoneControls
+                    let battery: HeadphoneBattery? = controls.batteries[device.uid]
+                    let listeningMode: ListeningMode? = controls.listeningModes[device.uid]
+                    let listeningModes: [ListeningMode] = controls.availableModes[device.uid] ?? []
                     let status: String? = audioEngine.claimingOutputUID == device.uid
                         ? DeviceRow.movingBackStatus
                         : (onAnotherDevice ? DeviceRow.onAnotherDeviceStatus : nil)
@@ -645,7 +657,13 @@ struct MenuBarPopupView: View {
                         isFocused: hasKeyboardEngaged && selectedRow == .device(uid: device.uid),
                         iconOverrideSymbol: audioEngine.settingsManager.getDeviceIconOverride(for: device.uid),
                         statusText: status,
-                        isElsewhere: onAnotherDevice
+                        isElsewhere: onAnotherDevice,
+                        battery: battery,
+                        listeningMode: listeningMode,
+                        listeningModes: listeningModes,
+                        onListeningModeSelect: { mode in
+                            controls.setListeningMode(mode, for: device)
+                        }
                     )
                     .id(PopupKeyboardNavModel.RowID.device(uid: device.uid))
                 }

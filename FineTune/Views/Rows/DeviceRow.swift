@@ -48,6 +48,12 @@ struct DeviceRow: View {
     /// Another device has this output: a click calls `onSetDefault` even though it is the
     /// default, so the caller can take it back.
     let isElsewhere: Bool
+    /// Headphone battery, shown under the name with the Sound menu's symbols.
+    let battery: HeadphoneBattery?
+    /// Headphone noise control, with the modes to offer (nil: no control).
+    let listeningMode: ListeningMode?
+    let listeningModes: [ListeningMode]
+    let onListeningModeSelect: ((ListeningMode) -> Void)?
 
     @State private var sliderValue: Double
     @State private var isEditing = false
@@ -101,7 +107,11 @@ struct DeviceRow: View {
         isFocused: Bool = false,
         iconOverrideSymbol: String? = nil,
         statusText: String? = nil,
-        isElsewhere: Bool = false
+        isElsewhere: Bool = false,
+        battery: HeadphoneBattery? = nil,
+        listeningMode: ListeningMode? = nil,
+        listeningModes: [ListeningMode] = [],
+        onListeningModeSelect: ((ListeningMode) -> Void)? = nil
     ) {
         self.device = device
         self.isDefault = isDefault
@@ -127,6 +137,10 @@ struct DeviceRow: View {
         self.iconOverrideSymbol = iconOverrideSymbol
         self.statusText = statusText
         self.isElsewhere = isElsewhere
+        self.battery = battery
+        self.listeningMode = listeningMode
+        self.listeningModes = listeningModes
+        self.onListeningModeSelect = onListeningModeSelect
         self._sliderValue = State(initialValue: Self.volumeToSlider(volume, backend: volumeBackend))
     }
 
@@ -166,9 +180,11 @@ struct DeviceRow: View {
                         .lineLimit(1)
                         .help(device.name)
 
-                    if let subtitle = Self.subtitle(status: statusText, profileName: autoEQProfileName, isEnabled: autoEQEnabled) {
+                    let subtitle = Self.subtitle(status: statusText, battery: isElsewhere ? nil : battery?.text, profileName: autoEQProfileName, isEnabled: autoEQEnabled)
+                    if let subtitle {
                         HStack(spacing: 4) {
-                            Text(subtitle)
+                            subtitleLine
+                                .accessibilityLabel(subtitle)
                                 .font(.system(size: 9))
                                 .foregroundStyle(DesignTokens.Colors.textTertiary)
                                 .lineLimit(1)
@@ -205,8 +221,11 @@ struct DeviceRow: View {
                         isCorrectionEnabled: autoEQEnabled,
                         onCorrectionToggle: onAutoEQToggle,
                         preampEnabled: autoEQPreampEnabled,
-                        onPreampToggle: onAutoEQPreampToggle
+                        onPreampToggle: onAutoEQPreampToggle,
+                        listeningMode: listeningModeControl
                     )
+                } else if let listeningModeControl {
+                    ListeningModeButton(control: listeningModeControl)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -294,9 +313,33 @@ extension DeviceRow {
         return isEnabled ? profileName : "\(profileName) (off)"
     }
 
-    /// The line under the name: the status first, then the AutoEQ profile.
-    static func subtitle(status: String?, profileName: String?, isEnabled: Bool) -> String? {
-        let parts = [status, autoEQSubtitle(profileName: profileName, isEnabled: isEnabled)].compactMap { $0 }
+    /// Not while another device has the headphones: the row is about moving them back then.
+    private var listeningModeControl: ListeningModeControl? {
+        guard !isElsewhere, let listeningMode, !listeningModes.isEmpty, let onListeningModeSelect else { return nil }
+        return ListeningModeControl(mode: listeningMode, modes: listeningModes, onSelect: onListeningModeSelect)
+    }
+
+    /// The line under the name as shown: the battery with symbols in place of "L 80%".
+    private var subtitleLine: Text {
+        var parts: [Text] = []
+        if let statusText { parts.append(Text(statusText)) }
+        if !isElsewhere, let battery {
+            let pro = device.name.localizedCaseInsensitiveContains("pro")
+            let items = battery.parts(pro: pro).map { Text(Image(systemName: $0.symbol)) + Text(" \($0.percent)%") }
+            if let first = items.first {
+                parts.append(items.dropFirst().reduce(first) { $0 + Text("   ") + $1 })
+            }
+        }
+        if let profile = Self.autoEQSubtitle(profileName: autoEQProfileName, isEnabled: autoEQEnabled) {
+            parts.append(Text(profile))
+        }
+        guard let first = parts.first else { return Text("") }
+        return parts.dropFirst().reduce(first) { $0 + Text(" · ") + $1 }
+    }
+
+    /// The line under the name: the status first, then the battery, then the AutoEQ profile.
+    static func subtitle(status: String?, battery: String? = nil, profileName: String?, isEnabled: Bool) -> String? {
+        let parts = [status, battery, autoEQSubtitle(profileName: profileName, isEnabled: isEnabled)].compactMap { $0 }
         return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
 
