@@ -22,8 +22,8 @@ struct InUseElsewhereRow: View {
                         .foregroundStyle(DesignTokens.Colors.textSecondary)
                         .lineLimit(1)
                     Text(isClaiming ? "Switching to this Mac…" : "In use by another device")
-                        .font(DesignTokens.Typography.caption)
-                        .foregroundStyle(DesignTokens.Colors.textTertiary)
+                        .font(DesignTokens.Typography.rowSubtitle)
+                        .foregroundStyle(DesignTokens.Colors.rowSubtitle)
                         .lineLimit(1)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)

@@ -157,8 +157,8 @@ struct DeviceRow: View {
 
                     if let subtitle = Self.autoEQSubtitle(profileName: autoEQProfileName, isEnabled: autoEQEnabled) {
                         Text(subtitle)
-                            .font(.system(size: 9))
-                            .foregroundStyle(DesignTokens.Colors.textTertiary)
+                            .font(DesignTokens.Typography.rowSubtitle)
+                            .foregroundStyle(DesignTokens.Colors.rowSubtitle)
                             .lineLimit(1)
                     }
                 }

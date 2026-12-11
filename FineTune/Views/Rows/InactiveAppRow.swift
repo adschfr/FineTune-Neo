@@ -133,8 +133,8 @@ struct InactiveAppRow: View {
                         mode: deviceSelectionMode
                     ) {
                         Text(subtitle)
-                            .font(.system(size: 9))
-                            .foregroundStyle(DesignTokens.Colors.textTertiary)
+                            .font(DesignTokens.Typography.rowSubtitle)
+                            .foregroundStyle(DesignTokens.Colors.rowSubtitle)
                             .lineLimit(1)
                     }
                 }
