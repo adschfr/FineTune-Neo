@@ -1794,6 +1794,9 @@ final class AudioEngine {
             excluding: deviceUID,
             isAlive: isAliveCheck
         )
+        // An app that loses its output follows the default. When the default itself is
+        // gone, it becomes the fallback (`reEvaluateOutputDefault` below).
+        let followUID = (wasDefaultOutput ? nil : deviceVolumeMonitor.defaultDeviceUID) ?? fallbackDevice?.uid
 
         var affectedApps: [AudioApp] = []
         var singleModeTapsToSwitch: [(tap: any ProcessTapControlling, fallbackUID: String)] = []
@@ -1813,8 +1816,7 @@ final class AudioEngine {
             if mode == .multi {
                 // Where the tap goes is decided when the pass reaches it: more of its ticked
                 // outputs may be gone by then, or this one may be back.
-                if heldMultiOutputs(for: app.id) == nil,
-                   let followUID = (wasDefaultOutput ? nil : deviceVolumeMonitor.defaultDeviceUID) ?? fallbackDevice?.uid {
+                if heldMultiOutputs(for: app.id) == nil, let followUID {
                     // None of its ticked outputs is left: it follows the default
                     appDeviceRouting[app.id] = followUID
                     followsDefault.insert(app.id)
@@ -1823,13 +1825,13 @@ final class AudioEngine {
                 continue
             }
 
-            // Single-device mode: switch to fallback
-            if let fallback = fallbackDevice {
-                appDeviceRouting[app.id] = fallback.uid
+            // Single-device mode: follow the default
+            if let followUID {
+                appDeviceRouting[app.id] = followUID
                 // Set to follow default in-memory (UI shows "System Audio")
                 // Don't persist - original device preference stays in settings for reconnection
                 followsDefault.insert(app.id)
-                singleModeTapsToSwitch.append((tap: tap, fallbackUID: fallback.uid))
+                singleModeTapsToSwitch.append((tap: tap, fallbackUID: followUID))
             } else {
                 logger.error("No fallback device available for \(app.name)")
             }
@@ -1870,7 +1872,7 @@ final class AudioEngine {
         }
 
         if !affectedApps.isEmpty {
-            let fallbackName = fallbackDevice?.name ?? "none"
+            let fallbackName = followUID.flatMap { uid in outputDevices.first { $0.uid == uid }?.name } ?? "none"
             logger.notice("\(deviceName) disconnected, \(affectedApps.count) app(s) affected")
             if settingsManager.appSettings.showDeviceDisconnectAlerts {
                 showDisconnectNotification(deviceName: deviceName, fallbackName: fallbackName, affectedApps: affectedApps)
