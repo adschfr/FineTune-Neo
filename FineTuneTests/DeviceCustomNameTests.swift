@@ -74,12 +74,12 @@ struct AudioDeviceCustomNameTests {
         #expect(renamed.systemName == "TV Audio")
     }
 
-    @Test("A rename makes the device unequal, so lists notice it; the hash stays the UID")
+    @Test("A rename or a new device ID makes the device unequal, so lists notice it; the hash stays the UID")
     func equality() {
         let renamed = device(customName: "Living Room TV")
         #expect(device() != renamed)
         #expect(device().hashValue == renamed.hashValue)
-        #expect(device(id: 1) == device(id: 2))
+        #expect(device(id: 1) != device(id: 2))
     }
 }
 

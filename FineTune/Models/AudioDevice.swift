@@ -32,8 +32,9 @@ struct AudioDevice: Identifiable, Hashable {
         hasher.combine(uid)
     }
 
-    // The name is part of equality so that views watching a device list see a rename.
+    // The name and the ID are part of equality so that views watching a device list see a
+    // rename and a new device ID for the same UID.
     static func == (lhs: AudioDevice, rhs: AudioDevice) -> Bool {
-        lhs.uid == rhs.uid && lhs.name == rhs.name
+        lhs.uid == rhs.uid && lhs.id == rhs.id && lhs.name == rhs.name
     }
 }
