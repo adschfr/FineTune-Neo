@@ -1,4 +1,5 @@
 import AppKit
+import AudioToolbox
 import Testing
 @testable import FineTune
 
@@ -30,6 +31,25 @@ struct URLHandlerTests {
         #expect(engine.volumes.count == 1)
         #expect(engine.volumes["com.test.active"] == 0.25)
     }
+
+    @Test("set-device routes to a connected output")
+    func setDeviceToConnectedOutput() throws {
+        let engine = RecordingURLEngine()
+        URLHandler(audioEngine: engine).handleURL(try #require(URL(string:
+            "finetune://set-device?app=com.test.active&device=uid-speakers"
+        )))
+        #expect(engine.routedUIDs == ["uid-speakers"])
+    }
+
+    @Test("set-device ignores an unknown output and an app in Multi")
+    func setDeviceRejected() throws {
+        let engine = RecordingURLEngine()
+        let handler = URLHandler(audioEngine: engine)
+        handler.handleURL(try #require(URL(string: "finetune://set-device?app=com.test.active&device=uid-missing")))
+        engine.mode = .multi
+        handler.handleURL(try #require(URL(string: "finetune://set-device?app=com.test.active&device=uid-speakers")))
+        #expect(engine.routedUIDs.isEmpty)
+    }
 }
 
 @MainActor
@@ -37,13 +57,18 @@ private final class RecordingURLEngine: URLHandlerEngine {
     let settingsManager = SettingsManager(directory: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString))
     let apps = [AudioApp(id: 42424, processObjectIDs: [], name: "Test App", icon: NSImage(), bundleID: "com.test.active")]
     var volumes: [String: Float] = [:]
+    let outputDevices = [AudioDevice(id: AudioDeviceID(43), uid: "uid-speakers", name: "Speakers", icon: nil, supportsAutoEQ: false)]
+    var mode = DeviceSelectionMode.single
+    var routedUIDs: [String?] = []
+
+    func getDeviceSelectionMode(for app: AudioApp) -> DeviceSelectionMode { mode }
 
     func setVolume(for app: AudioApp, to volume: Float) { volumes[app.persistenceIdentifier] = volume }
     func getVolume(for app: AudioApp) -> Float { volumes[app.persistenceIdentifier] ?? 1 }
     func setVolumeForInactive(identifier: String, to volume: Float) { volumes[identifier] = volume }
     func setMute(for app: AudioApp, to muted: Bool) { Issue.record("Unexpected mute write") }
     func getMute(for app: AudioApp) -> Bool { false }
-    func setDevice(for app: AudioApp, deviceUID: String?) { Issue.record("Unexpected routing write") }
+    func setDevice(for app: AudioApp, deviceUID: String?) { routedUIDs.append(deviceUID) }
     func setMuteForInactive(identifier: String, to muted: Bool) { Issue.record("Unexpected mute write") }
     func getMuteForInactive(identifier: String) -> Bool { false }
 }

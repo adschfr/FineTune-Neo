@@ -7,7 +7,9 @@ import os
 @MainActor
 protocol URLHandlerEngine {
     var apps: [AudioApp] { get }
+    var outputDevices: [AudioDevice] { get }
     var settingsManager: SettingsManager { get }
+    func getDeviceSelectionMode(for app: AudioApp) -> DeviceSelectionMode
     func setVolume(for app: AudioApp, to volume: Float)
     func getVolume(for app: AudioApp) -> Float
     func setMute(for app: AudioApp, to muted: Bool)
@@ -250,6 +252,16 @@ final class URLHandler {
 
         guard let app = findApp(by: appIdentifier) else {
             logger.warning("set-device: app not found '\(appIdentifier)'")
+            return
+        }
+
+        guard audioEngine.outputDevices.contains(where: { $0.uid == deviceUID }) else {
+            logger.warning("set-device: no connected output '\(deviceUID)'")
+            return
+        }
+
+        guard audioEngine.getDeviceSelectionMode(for: app) == .single else {
+            logger.warning("set-device: \(app.name) plays on several outputs")
             return
         }
 
