@@ -180,11 +180,12 @@ enum ListeningModeMenu {
     }
 
     /// macOS 27 hides menu item images unless an item asks for its own; the Sound menu
-    /// shows these, so this menu does too.
-    private static func showImage(of item: NSMenuItem) {
-        if #available(macOS 27.0, *) {
-            item.preferredImageVisibility = .visible
-        }
+    /// shows these, so this menu does too. `preferredImageVisibility` is set by name: it
+    /// came with the macOS 27 SDK, and builds with the macOS 26 SDK (CI's Xcode 26) do not
+    /// know it. 1 is `.visible`. Older macOS lacks the property and shows the images anyway.
+    static func showImage(of item: NSMenuItem) {
+        guard item.responds(to: NSSelectorFromString("setPreferredImageVisibility:")) else { return }
+        item.setValue(1, forKey: "preferredImageVisibility")
     }
 
     static func show(_ control: ListeningModeControl, autoEQ: AutoEQEntry? = nil) {

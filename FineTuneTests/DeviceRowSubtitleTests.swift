@@ -54,6 +54,17 @@ struct HeadphoneControlsTests {
         }
     }
 
+    @Test("Menu items ask macOS 27 to show their images")
+    @MainActor
+    func menuImageVisibility() {
+        let item = NSMenuItem(title: "Transparency", action: nil, keyEquivalent: "")
+        ListeningModeMenu.showImage(of: item)
+        // Read by name as well: CI builds with the macOS 26 SDK, which lacks the property.
+        if item.responds(to: NSSelectorFromString("preferredImageVisibility")) {
+            #expect(item.value(forKey: "preferredImageVisibility") as? Int == 1)
+        }
+    }
+
     @Test("Bluetooth address from an output UID")
     func address() {
         #expect(HeadphoneControlsMonitor.bluetoothAddress(fromOutputUID: "AA-BB-CC-DD-EE-FF:output") == "aa-bb-cc-dd-ee-ff")
