@@ -7,9 +7,9 @@
 	<key>LSUIElement</key>
 	<true/>
 	<key>NSAudioCaptureUsageDescription</key>
-	<string>FineTune needs access to control volume levels for individual applications.</string>
+	<string>FineTune Neo needs access to control volume levels for individual applications.</string>
 	<key>NSBluetoothAlwaysUsageDescription</key>
-	<string>FineTune uses Bluetooth to connect paired audio devices from the menu bar.</string>
+	<string>FineTune Neo uses Bluetooth to connect paired audio devices from the menu bar.</string>
 	<key>SUFeedURL</key>
 	<string>https://github.com/adschfr/FineTune-Neo/releases/latest/download/appcast.xml</string>
 	<key>SUPublicEDKey</key>

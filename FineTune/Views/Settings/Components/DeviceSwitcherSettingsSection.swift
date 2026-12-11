@@ -86,7 +86,7 @@ struct DeviceSwitcherSettingsSection<Recorder: View>: View {
                 Text("Devices in the Switcher")
                     .font(.system(size: 13, weight: .medium))
                     .foregroundStyle(DesignTokens.Colors.textPrimary)
-                Text("Untick what you never switch to. The device in use is always shown, and devices hidden in FineTune stay hidden here too.")
+                Text("Untick what you never switch to. The device in use is always shown, and devices hidden in FineTune Neo stay hidden here too.")
                     .font(.system(size: 11))
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)

@@ -16,12 +16,12 @@ enum ShortcutAction: String, CaseIterable, Codable, Sendable {
 
     var displayName: String {
         switch self {
-        case .togglePopup: "Toggle FineTune Popup"
+        case .togglePopup: "Toggle FineTune Neo Popup"
         case .targetAppVolumeUp: "App Volume Up"
         case .targetAppVolumeDown: "App Volume Down"
         case .targetAppMuteToggle: "App Mute"
         case .switchAudioDevice: "Switch Audio Device"
-        case .openSettings: "Open FineTune Settings"
+        case .openSettings: "Open FineTune Neo Settings"
         }
     }
 

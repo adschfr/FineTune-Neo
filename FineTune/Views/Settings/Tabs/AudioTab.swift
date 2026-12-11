@@ -136,7 +136,7 @@ struct AudioTab: View {
             SettingsRowDivider()
             SettingsRow(
                 "Monitor Volume Control (DDC)",
-                description: "Control monitor speaker volume over HDMI/DisplayPort. Disable if an external display goes dark when FineTune launches."
+                description: "Control monitor speaker volume over HDMI/DisplayPort. Disable if an external display goes dark when FineTune Neo launches."
             ) {
                 Toggle("", isOn: $settings.appSettings.ddcVolumeControlEnabled)
                     .toggleStyle(.switch)
@@ -231,7 +231,7 @@ struct BluetoothGuardNotes: View {
                 Label(warning, systemImage: "exclamationmark.triangle")
                     .foregroundStyle(.orange)
             }
-            Text("Call apps must also use the built-in mic. This guard never records audio and cannot stop an app from opening the Bluetooth mic, so it does not fully disable HFP/SCO. Turn it off to use FineTune's regular input-lock rules.")
+            Text("Call apps must also use the built-in mic. This guard never records audio and cannot stop an app from opening the Bluetooth mic, so it does not fully disable HFP/SCO. Turn it off to use FineTune Neo's regular input-lock rules.")
                 .foregroundStyle(.secondary)
         }
         .font(.system(size: 11))

@@ -72,7 +72,7 @@ struct ShortcutsTab: View {
         SettingsSection("Media Keys") {
             SettingsRow(
                 "Media Keys Control",
-                description: "Use F11/F12 (or volume keys) to control FineTune"
+                description: "Use F11/F12 (or volume keys) to control FineTune Neo"
             ) {
                 Toggle("", isOn: $settings.appSettings.mediaKeyControlEnabled)
                     .toggleStyle(.switch)
@@ -100,7 +100,7 @@ struct ShortcutsTab: View {
                 SettingsRowDivider()
                 SettingsRow(
                     "Volume HUD",
-                    description: "Show FineTune's volume indicator for media keys and volume hotkeys"
+                    description: "Show FineTune Neo's volume indicator for media keys and volume hotkeys"
                 ) {
                     Toggle("", isOn: $settings.appSettings.volumeHUDEnabled)
                         .toggleStyle(.switch)

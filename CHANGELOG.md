@@ -18,6 +18,10 @@ FineTune Neo versions follow YEAR.MONTH.N: the year and month of the release, th
 - **App list in the open popup.** An app that started or stopped playing while the popup was open did not appear or disappear until the popup was opened again.
 - **Microphone prompt after an output change.** After a volume change with the feedback sound, macOS asked for microphone access for FineTune Neo when the default output changed to a device that also has inputs. FineTune Neo does not record from a microphone, and macOS now refuses that request without a prompt. If you allowed it before, you can switch it off under System Settings → Privacy & Security → Microphone.
 
+### Changed
+
+- **Name in the app.** The app's texts, its permission dialogs and its menu bar item now say FineTune Neo.
+
 ## 2026.12.1 (2026-12-08)
 
 ### Fixed

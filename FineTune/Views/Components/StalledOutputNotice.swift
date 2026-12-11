@@ -23,7 +23,7 @@ struct StalledOutputNotice: View {
                 Text(Self.title(for: deviceNames))
                     .font(.callout)
                     .foregroundStyle(DesignTokens.Colors.textPrimary)
-                Text("macOS starts the output, but no sound arrives. FineTune uses the next output and returns as soon as it works. Reconnecting the display or restarting the Mac can help.")
+                Text("macOS starts the output, but no sound arrives. FineTune Neo uses the next output and returns as soon as it works. Reconnecting the display or restarting the Mac can help.")
                     .font(DesignTokens.Typography.caption)
                     .foregroundStyle(DesignTokens.Colors.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
