@@ -201,6 +201,8 @@ final class SettingsManager {
         // Hidden devices (UIDs of devices suppressed from the main view)
         var hiddenOutputDeviceUIDs: Set<String> = []
         var hiddenInputDeviceUIDs: Set<String> = []
+        // Paired Bluetooth devices (by address) left out of the main view's Paired list
+        var hiddenPairedDeviceIDs: Set<String> = []
 
         // Per-device AutoEQ headphone correction
         var deviceAutoEQ: [String: AutoEQSelection] = [:]  // deviceUID → selection
@@ -254,6 +256,7 @@ final class SettingsManager {
             inputDevicePriority = try c.decodeIfPresent([String].self, forKey: .inputDevicePriority) ?? []
             hiddenOutputDeviceUIDs = try c.decodeIfPresent(Set<String>.self, forKey: .hiddenOutputDeviceUIDs) ?? []
             hiddenInputDeviceUIDs = try c.decodeIfPresent(Set<String>.self, forKey: .hiddenInputDeviceUIDs) ?? []
+            hiddenPairedDeviceIDs = try c.decodeIfPresent(Set<String>.self, forKey: .hiddenPairedDeviceIDs) ?? []
             deviceAutoEQ = try c.decodeIfPresent([String: AutoEQSelection].self, forKey: .deviceAutoEQ) ?? [:]
             favoriteAutoEQProfiles = try c.decodeIfPresent(Set<String>.self, forKey: .favoriteAutoEQProfiles) ?? []
             autoEQPreampEnabled = try c.decodeIfPresent(Bool.self, forKey: .autoEQPreampEnabled) ?? true
@@ -646,6 +649,26 @@ final class SettingsManager {
         scheduleSave()
     }
 
+    /// Returns true if the paired Bluetooth device is left out of the main view's Paired list.
+    func isPairedDeviceHidden(_ id: String) -> Bool {
+        settings.hiddenPairedDeviceIDs.contains(id)
+    }
+
+    /// All addresses of paired Bluetooth devices hidden from the main view.
+    var hiddenPairedDeviceIDs: Set<String> {
+        settings.hiddenPairedDeviceIDs
+    }
+
+    /// Flips whether a paired Bluetooth device shows in the main view's Paired list.
+    func togglePairedDeviceHidden(id: String) {
+        if settings.hiddenPairedDeviceIDs.contains(id) {
+            settings.hiddenPairedDeviceIDs.remove(id)
+        } else {
+            settings.hiddenPairedDeviceIDs.insert(id)
+        }
+        scheduleSave()
+    }
+
     /// Hides an input device from the main view. Has no effect when the device is the current default.
     func hideInputDevice(uid: String) {
         settings.hiddenInputDeviceUIDs.insert(uid)
@@ -965,6 +988,7 @@ final class SettingsManager {
         settings.inputDevicePriority.removeAll()
         settings.hiddenOutputDeviceUIDs.removeAll()
         settings.hiddenInputDeviceUIDs.removeAll()
+        settings.hiddenPairedDeviceIDs.removeAll()
         settings.autoEQPreampEnabled = true
         settings.deviceAutoEQ.removeAll()
         settings.favoriteAutoEQProfiles.removeAll()

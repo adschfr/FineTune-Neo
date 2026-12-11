@@ -476,3 +476,48 @@ struct MenuBarIconStyleTests {
         }
     }
 }
+
+@MainActor
+@Suite("Hidden paired Bluetooth devices")
+struct SettingsManagerHiddenPairedDevicesTests {
+
+    private func makeManager() -> SettingsManager {
+        let tempDir = FileManager.default.temporaryDirectory
+            .appendingPathComponent(UUID().uuidString)
+        return SettingsManager(directory: tempDir)
+    }
+
+    @Test("togglePairedDeviceHidden flips the state")
+    func toggleFlips() {
+        let m = makeManager()
+        let id = "aa-bb-cc-dd-ee-ff"
+
+        #expect(m.isPairedDeviceHidden(id) == false)
+        m.togglePairedDeviceHidden(id: id)
+        #expect(m.isPairedDeviceHidden(id) == true)
+        #expect(m.hiddenPairedDeviceIDs == [id])
+        m.togglePairedDeviceHidden(id: id)
+        #expect(m.isPairedDeviceHidden(id) == false)
+        #expect(m.hiddenPairedDeviceIDs.isEmpty)
+    }
+
+    @Test("Hidden paired devices round-trip through encoding, and old settings decode empty")
+    func roundTrip() throws {
+        var original = SettingsManager.Settings()
+        original.hiddenPairedDeviceIDs = ["aa-bb-cc-dd-ee-ff", "11-22-33-44-55-66"]
+        let data = try JSONEncoder().encode(original)
+        let decoded = try JSONDecoder().decode(SettingsManager.Settings.self, from: data)
+        #expect(decoded.hiddenPairedDeviceIDs == original.hiddenPairedDeviceIDs)
+
+        let old = try JSONDecoder().decode(SettingsManager.Settings.self, from: Data("{}".utf8))
+        #expect(old.hiddenPairedDeviceIDs.isEmpty)
+    }
+
+    @Test("Reset clears hidden paired devices")
+    func resetClears() {
+        let m = makeManager()
+        m.togglePairedDeviceHidden(id: "aa-bb-cc-dd-ee-ff")
+        m.resetAllSettings()
+        #expect(m.hiddenPairedDeviceIDs.isEmpty)
+    }
+}

@@ -547,6 +547,9 @@ struct MenuBarPopupView: View {
                                     device: device,
                                     isConnecting: audioEngine.bluetoothDeviceMonitor.connectingIDs.contains(device.id),
                                     errorMessage: audioEngine.bluetoothDeviceMonitor.connectionErrors[device.id],
+                                    isEditing: true,
+                                    isHidden: audioEngine.settingsManager.isPairedDeviceHidden(device.id),
+                                    onToggleHidden: { audioEngine.settingsManager.togglePairedDeviceHidden(id: device.id) },
                                     onConnect: { connectAndSelect(device) }
                                 )
                             }
@@ -645,7 +648,10 @@ struct MenuBarPopupView: View {
                         .padding(.top, DesignTokens.Spacing.xs)
                 } else {
                     let connectedNames = Set(sortedDevices.map(\.systemName))
-                    let filteredPaired = pairedDevices.filter { !connectedNames.contains($0.name) }
+                    let filteredPaired = pairedDevices.filter {
+                        !connectedNames.contains($0.name)
+                            && !audioEngine.settingsManager.isPairedDeviceHidden($0.id)
+                    }
                     if !filteredPaired.isEmpty {
                         SectionHeader(title: "Paired")
                             .frame(maxWidth: .infinity, alignment: .leading)
