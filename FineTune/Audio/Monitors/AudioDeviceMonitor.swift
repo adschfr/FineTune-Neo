@@ -287,14 +287,14 @@ final class AudioDeviceMonitor: AudioDeviceProviding {
             // Update output devices
             outputDevices = outputDeviceList.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
             knownDeviceUIDs = Set(outputDeviceList.map(\.uid))
-            devicesByUID = Dictionary(uniqueKeysWithValues: outputDevices.map { ($0.uid, $0) })
-            devicesByID = Dictionary(uniqueKeysWithValues: outputDevices.map { ($0.id, $0) })
+            devicesByUID = Dictionary(outputDevices.map { ($0.uid, $0) }, uniquingKeysWith: { first, _ in first })
+            devicesByID = Dictionary(outputDevices.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
 
             // Update input devices
             inputDevices = inputDeviceList.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
             knownInputDeviceUIDs = Set(inputDeviceList.map(\.uid))
-            inputDevicesByUID = Dictionary(uniqueKeysWithValues: inputDevices.map { ($0.uid, $0) })
-            inputDevicesByID = Dictionary(uniqueKeysWithValues: inputDevices.map { ($0.id, $0) })
+            inputDevicesByUID = Dictionary(inputDevices.map { ($0.uid, $0) }, uniquingKeysWith: { first, _ in first })
+            inputDevicesByID = Dictionary(inputDevices.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
 
             syncDataSourceListeners(outputDeviceIDs: outputDeviceList.map(\.id))
             let outputIDs = Set(outputDeviceList.map(\.id))
