@@ -2751,6 +2751,9 @@ final class AudioEngine {
         // output back for that, and a resuming app would no longer be the only one playing,
         // which macOS needs before it asks. So nothing starts there until it is back.
         if deviceMonitor.outputsOwnedElsewhere.contains(handOffUID), tap.currentDeviceUIDs.contains(handOffUID) {
+            // The app plays on its own meanwhile: if the flag is ever wrong, the worst case
+            // is sound without FineTune's processing, never silence.
+            if tapsPassingSound.insert(pid).inserted { tap.setPassesSoundWhileSuspended(true) }
             if handOffLoggedTaps.insert(pid).inserted {
                 logger.notice("\(appName, privacy: .public) plays while another device has its output: its tap waits until the output is back")
             }

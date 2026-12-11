@@ -382,15 +382,28 @@ final class AudioDeviceMonitor: AudioDeviceProviding {
         return value
     }
 
-    /// Whether another device has the output while macOS keeps it listed on its placeholder
-    /// route, or nil where the ownership flag does not exist.
-    nonisolated static func isElsewhere(owned: Bool, routeProfile: UInt32?) -> Bool {
-        !owned && (routeProfile == nil || routeProfile == placeholderRouteProfile)
+    /// Outputs seen on another device (on the placeholder route or hidden) whose ownership
+    /// has not come back since. About 2 s after the Mac goes quiet, macOS routes it to the
+    /// AirPods again in advance ("predictive route") while the phone keeps
+    /// playing on them: the route profile then reads as routed, but they are still away.
+    @ObservationIgnored private var seenElsewhere: Set<String> = []
+
+    /// Whether another device has the output while macOS keeps it listed.
+    nonisolated static func isElsewhere(owned: Bool, routeProfile: UInt32?, seenElsewhere: Bool = false) -> Bool {
+        !owned && (routeProfile == nil || routeProfile == placeholderRouteProfile || seenElsewhere)
     }
 
-    private static func readElsewhere(_ deviceID: AudioDeviceID) -> Bool? {
-        guard let owned = readUInt32(deviceID, ownershipSelector) else { return nil }
-        return isElsewhere(owned: owned != 0, routeProfile: readUInt32(deviceID, routeProfileSelector))
+    /// Reads the device's state, or nil where the ownership flag does not exist.
+    private func readElsewhere(_ deviceID: AudioDeviceID, uid: String) -> Bool? {
+        guard let owned = Self.readUInt32(deviceID, Self.ownershipSelector) else { return nil }
+        if owned != 0 { seenElsewhere.remove(uid) }
+        let elsewhere = Self.isElsewhere(
+            owned: owned != 0,
+            routeProfile: Self.readUInt32(deviceID, Self.routeProfileSelector),
+            seenElsewhere: seenElsewhere.contains(uid)
+        )
+        if elsewhere { seenElsewhere.insert(uid) }
+        return elsewhere
     }
 
     private func syncOwnershipListeners(outputs: [AudioDevice]) {
@@ -401,9 +414,13 @@ final class AudioDeviceMonitor: AudioDeviceProviding {
         for deviceID in Set(ownershipListeners.keys).subtracting(bluetooth.keys) {
             removeOwnershipListener(for: deviceID)
         }
+        // Hidden because another device has it: that counts as seen elsewhere. An output
+        // that left Core Audio altogether starts afresh.
+        seenElsewhere.formUnion(outputsInUseElsewhere.map(\.uid))
+        seenElsewhere.formIntersection(Set(bluetooth.values).union(outputsInUseElsewhere.map(\.uid)))
         var listedElsewhere: [String] = []
         for (deviceID, uid) in bluetooth where ownershipListeners[deviceID] == nil {
-            guard let elsewhere = Self.readElsewhere(deviceID) else { continue }
+            guard let elsewhere = readElsewhere(deviceID, uid: uid) else { continue }
             if elsewhere { listedElsewhere.append(uid) }
             let block: AudioObjectPropertyListenerBlock = { [weak self] _, _ in
                 Task { @MainActor [weak self] in self?.ownershipChanged(deviceID) }
@@ -436,7 +453,7 @@ final class AudioDeviceMonitor: AudioDeviceProviding {
 
     private func ownershipChanged(_ deviceID: AudioDeviceID) {
         guard let uid = ownershipListeners[deviceID]?.uid,
-              let elsewhere = Self.readElsewhere(deviceID),
+              let elsewhere = readElsewhere(deviceID, uid: uid),
               elsewhere != outputsOwnedElsewhere.contains(uid) else { return }
         if elsewhere {
             outputsOwnedElsewhere.insert(uid)

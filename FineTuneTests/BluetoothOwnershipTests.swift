@@ -22,6 +22,12 @@ struct BluetoothOwnershipTests {
         #expect(!AudioDeviceMonitor.isElsewhere(owned: false, routeProfile: realRoute))
     }
 
+    @Test("Routed in advance after being away is still elsewhere (macOS's predictive route)")
+    func predictiveRoute() {
+        #expect(AudioDeviceMonitor.isElsewhere(owned: false, routeProfile: realRoute, seenElsewhere: true))
+        #expect(!AudioDeviceMonitor.isElsewhere(owned: true, routeProfile: realRoute, seenElsewhere: true))
+    }
+
     @Test("Without the route profile the ownership flag decides")
     func noProfile() {
         #expect(AudioDeviceMonitor.isElsewhere(owned: false, routeProfile: nil))
