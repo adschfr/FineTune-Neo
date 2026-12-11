@@ -925,15 +925,18 @@ final class SettingsManager {
     }
 
     func updateAppSettings(_ newSettings: AppSettings) {
-        // Handle launch at login separately via ServiceManagement
-        if newSettings.launchAtLogin != settings.appSettings.launchAtLogin {
-            setLaunchAtLogin(newSettings.launchAtLogin)
+        var newSettings = newSettings
+        // Handle launch at login separately via ServiceManagement. A change macOS refuses
+        // is not stored, so the switch flips back.
+        if newSettings.launchAtLogin != settings.appSettings.launchAtLogin,
+           !setLaunchAtLogin(newSettings.launchAtLogin) {
+            newSettings.launchAtLogin = settings.appSettings.launchAtLogin
         }
         settings.appSettings = newSettings
         scheduleSave()
     }
 
-    private func setLaunchAtLogin(_ enabled: Bool) {
+    private func setLaunchAtLogin(_ enabled: Bool) -> Bool {
         do {
             if enabled {
                 try launchAtLogin.register()
@@ -942,8 +945,10 @@ final class SettingsManager {
                 try launchAtLogin.unregister()
                 logger.info("Unregistered from launch at login")
             }
+            return true
         } catch {
             logger.error("Failed to set launch at login: \(error.localizedDescription)")
+            return false
         }
     }
 
@@ -958,7 +963,7 @@ final class SettingsManager {
             settings.appSettings.launchAtLogin = true
         } else if wanted, status != .requiresApproval, !settings.launchAtLoginChecked,
                   !launchAtLogin.originalIsInstalled {
-            setLaunchAtLogin(true)
+            if !setLaunchAtLogin(true) { settings.appSettings.launchAtLogin = false }
         } else {
             settings.appSettings.launchAtLogin = false
         }

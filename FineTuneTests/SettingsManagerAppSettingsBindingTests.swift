@@ -37,6 +37,33 @@ struct SettingsManagerAppSettingsBindingTests {
         #expect(loginItem.calls == [.register, .unregister])
     }
 
+    @Test("A login item that macOS refuses leaves the switch off")
+    func refusedLoginItemKeepsSwitchOff() async {
+        let loginItem = RecordingLaunchAtLogin()
+        loginItem.registerError = CocoaError(.featureUnsupported)
+        let manager = SettingsManager(directory: Self.makeTempDirectory(), launchAtLogin: loginItem)
+        var newSettings = manager.appSettings
+        newSettings.launchAtLogin = true
+        newSettings.defaultNewAppVolume = 0.42
+
+        manager.appSettings = newSettings
+
+        #expect(loginItem.calls == [.register])
+        #expect(manager.appSettings.launchAtLogin == false)
+        #expect(manager.appSettings.defaultNewAppVolume == 0.42)
+    }
+
+    @Test("Launch: a stored on that macOS refuses to register shows off")
+    func launchRefusedRegistrationShowsOff() async {
+        let directory = Self.makeTempDirectory()
+        Self.storeLaunchAtLogin(true, checked: false, in: directory)
+        let loginItem = RecordingLaunchAtLogin(status: .notRegistered)
+        loginItem.registerError = CocoaError(.featureUnsupported)
+        let manager = SettingsManager(directory: directory, launchAtLogin: loginItem)
+        #expect(loginItem.calls == [.register])
+        #expect(manager.appSettings.launchAtLogin == false)
+    }
+
     @Test("Direct assignment is equivalent to updateAppSettings for the same input")
     func directAssignmentEquivalentToUpdate() async {
         let managerA = SettingsManager(directory: Self.makeTempDirectory())
@@ -128,6 +155,12 @@ final class RecordingLaunchAtLogin: LaunchAtLoginControlling {
         self.originalIsInstalled = originalIsInstalled
     }
 
-    func register() throws { calls.append(.register) }
+    /// When set, `register()` fails like a refusal by macOS.
+    var registerError: Error?
+
+    func register() throws {
+        calls.append(.register)
+        if let registerError { throw registerError }
+    }
     func unregister() throws { calls.append(.unregister) }
 }
