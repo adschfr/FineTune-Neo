@@ -105,7 +105,7 @@ final class AudioEngine {
     /// UIDs currently undergoing format-change recreation; suppresses false-alarm un-silence and health-monitor re-entry.
     private var outputFormatChangeInFlight: Set<String> = []
     private let logger = Logger(subsystem: Bundle.main.bundleIdentifier ?? "FineTune", category: "AudioEngine")
-    private let deviceNotifier = DeviceChangeNotifier()
+    private let deviceNotifier: DeviceChangeNotifier
 
     // MARK: - Priority State Machine
 
@@ -273,9 +273,11 @@ final class AudioEngine {
         isBluetoothOutput: ((AudioDeviceID) -> Bool)? = nil,
         probeOutputClock: ((AudioDeviceID) async -> OutputClockResult)? = nil,
         stallRecheckInterval: Duration = .seconds(30),
+        deviceNotifier: DeviceChangeNotifier? = nil,
         startMonitorsAutomatically: Bool = true
     ) {
         self.permission = permission
+        self.deviceNotifier = deviceNotifier ?? DeviceChangeNotifier()
         let manager = settingsManager
         self.settingsManager = manager
         self.appListCoordinator = AppListCoordinator(settingsManager: manager)
@@ -1873,11 +1875,12 @@ final class AudioEngine {
         }
 
         if !affectedApps.isEmpty {
-            let fallbackName = followUID.flatMap { uid in outputDevices.first { $0.uid == uid }?.name } ?? "none"
             logger.notice("\(deviceName) disconnected, \(affectedApps.count) app(s) affected")
-            if settingsManager.appSettings.showDeviceDisconnectAlerts {
-                deviceNotifier.disconnected(deviceName, fallbackName: fallbackName, appCount: affectedApps.count)
-            }
+        }
+        // With no app left here, they may have moved with the default change already.
+        if settingsManager.appSettings.showDeviceDisconnectAlerts {
+            let fallbackName = followUID.flatMap { uid in outputDevices.first { $0.uid == uid }?.name } ?? "none"
+            deviceNotifier.disconnected(deviceName, fallbackName: fallbackName, appCount: affectedApps.count)
         }
 
         // If the disconnected device was the system default, override to priority fallback
@@ -2222,7 +2225,8 @@ final class AudioEngine {
             lastConfirmedDefaultUID = newDefaultUID
             routeFollowsDefaultApps(to: newDefaultUID)
 
-            let affectedApps = apps.filter { followsDefault.contains($0.id) && heldMultiOutputs(for: $0.id) == nil }
+            // Taps, not `apps`: silent apps keep their tap and move as well.
+            let affectedApps = taps.values.map(\.app).filter { followsDefault.contains($0.id) && heldMultiOutputs(for: $0.id) == nil }
             if !affectedApps.isEmpty {
                 let deviceName = deviceMonitor.device(for: newDefaultUID)?.name ?? "Default Output"
                 logger.notice("Default changed to \(deviceName), \(affectedApps.count) app(s) following")

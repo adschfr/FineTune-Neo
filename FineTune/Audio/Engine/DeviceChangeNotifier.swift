@@ -12,6 +12,7 @@ final class DeviceChangeNotifier {
     private let post: Post
     private let window: Duration
     private var pendingDefaultChange: Task<Void, Never>?
+    private var pendingAppCount = 0
     private var lastDisconnect: ContinuousClock.Instant?
 
     init(window: Duration = .seconds(1), post: @escaping Post = DeviceChangeNotifier.postToNotificationCenter) {
@@ -22,9 +23,11 @@ final class DeviceChangeNotifier {
     func defaultChanged(to deviceName: String, appCount: Int) {
         if let lastDisconnect, ContinuousClock.now - lastDisconnect < window { return }
         pendingDefaultChange?.cancel()
+        pendingAppCount = appCount
         pendingDefaultChange = Task { [weak self, window] in
             try? await Task.sleep(for: window)
             guard !Task.isCancelled, let self else { return }
+            self.pendingDefaultChange = nil
             self.post(
                 "default-device-changed",
                 "Default Audio Device Changed",
@@ -33,14 +36,18 @@ final class DeviceChangeNotifier {
         }
     }
 
+    /// `appCount` is 0 when the apps already moved with the default change. That change, if
+    /// still pending, is shown as this disconnect.
     func disconnected(_ deviceName: String, fallbackName: String, appCount: Int) {
+        let count = appCount > 0 ? appCount : (pendingDefaultChange == nil ? 0 : pendingAppCount)
         pendingDefaultChange?.cancel()
         pendingDefaultChange = nil
+        guard count > 0 else { return }
         lastDisconnect = .now
         post(
             "device-disconnect-\(deviceName)",
             "Audio Device Disconnected",
-            "\"\(deviceName)\" disconnected. \(Self.apps(appCount)) switched to \(fallbackName)"
+            "\"\(deviceName)\" disconnected. \(Self.apps(count)) switched to \(fallbackName)"
         )
     }
 

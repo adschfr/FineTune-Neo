@@ -50,4 +50,24 @@ struct DeviceChangeNotifierTests {
         #expect(posted.items.map(\.title) == ["Default Audio Device Changed"])
         #expect(posted.items.first?.body == "1 app switched to \"TV\"")
     }
+
+    @Test("A disconnect that finds no app left shows the pending default change as the disconnect")
+    func emptyDisconnectTakesPendingDefaultChange() async throws {
+        let posted = Posted()
+        let notifier = makeNotifier(posted)
+        notifier.defaultChanged(to: "Speakers", appCount: 2)
+        notifier.disconnected("TV", fallbackName: "Speakers", appCount: 0)
+        try await Task.sleep(for: .milliseconds(200))
+        #expect(posted.items.map(\.title) == ["Audio Device Disconnected"])
+        #expect(posted.items.first?.body == "\"TV\" disconnected. 2 apps switched to Speakers")
+    }
+
+    @Test("A disconnect that finds no app and no pending default change shows nothing")
+    func emptyDisconnectAloneShowsNothing() async throws {
+        let posted = Posted()
+        let notifier = makeNotifier(posted)
+        notifier.disconnected("TV", fallbackName: "Speakers", appCount: 0)
+        try await Task.sleep(for: .milliseconds(200))
+        #expect(posted.items.isEmpty)
+    }
 }
