@@ -109,5 +109,15 @@ if [ "$RESIGN" = yes ]; then
 fi
 
 echo "==> Launching..."
-open "$DEST"
+# Right after the quit, Launch Services can still count the old app as running and refuse
+# with error -600: try again for a few seconds.
+LAUNCHED=no
+for _ in $(seq 1 10); do
+    if open "$DEST" 2>/dev/null; then LAUNCHED=yes; break; fi
+    sleep 0.5
+done
+if [ "$LAUNCHED" = no ]; then
+    echo "Could not launch $DEST, open it by hand"
+    exit 1
+fi
 echo "Done: $APP_NAME $VERSION ($BUILD_NUMBER, $COMMIT)"
