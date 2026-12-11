@@ -231,6 +231,8 @@ struct MenuBarPopupView: View {
             popupVisibility.isVisible = false
             hasKeyboardEngaged = false
             selectedRow = nil
+            // Closed with a click on the menu bar icon; pickers inside keep the window visible.
+            if !window.isVisible { exitEditModeSaving() }
         }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didResignActiveNotification)) { _ in
             // SwiftUI Menu tracking (e.g. sample-rate picker in the device
@@ -720,6 +722,7 @@ struct MenuBarPopupView: View {
                         toOffset: newIndex > fromIndex ? newIndex + 1 : newIndex
                     )
                 }
+                persistEditableOrder()
             },
             onToggleExpand: {
                 // Input devices have no per-device detail to show —
@@ -775,6 +778,7 @@ struct MenuBarPopupView: View {
             withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) {
                 editableDeviceOrder.move(fromOffsets: IndexSet(integer: fromIndex), toOffset: toIndex > fromIndex ? toIndex + 1 : toIndex)
             }
+            persistEditableOrder()
             return true
         }
     }
