@@ -23,6 +23,10 @@ permission has to be granted again after every build. With an Apple Development 
 Personal Team in Xcode is enough) it is signed with that, so macOS keeps the permission across builds.
 Hardened runtime stays off, so the embedded Sparkle framework loads.
 
+`./scripts/install-neo.sh --fast` is for trying changes: still optimized and signed the same way, but it
+recompiles only the changed files and skips the dSYM, in its own DerivedData (`build/fast`). Releases use the
+default build.
+
 ## Releases and updates
 
 ```bash
