@@ -12,7 +12,11 @@ final class AutoEQFetcher {
     }
 
     private(set) var catalogState: FetchState = .idle
-    private(set) var catalog: [AutoEQCatalogEntry] = []
+    var catalog: [AutoEQCatalogEntry] = [] {
+        didSet { onCatalogChange?() }
+    }
+    /// Lets the profile manager rebuild its search index after a refresh in the background.
+    @ObservationIgnored var onCatalogChange: (@MainActor () -> Void)?
 
     private let logger = Logger(subsystem: Bundle.main.bundleIdentifier ?? "com.finetuneapp.FineTune", category: "AutoEQFetcher")
 

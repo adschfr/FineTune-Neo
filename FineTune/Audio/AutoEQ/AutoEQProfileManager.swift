@@ -36,6 +36,7 @@ final class AutoEQProfileManager {
         for profile in imported {
             profiles[profile.id] = profile
         }
+        self.fetcher.onCatalogChange = { [weak self] in self?.rebuildSearchIndex() }
 
         guard loadCatalog else { return }
 
