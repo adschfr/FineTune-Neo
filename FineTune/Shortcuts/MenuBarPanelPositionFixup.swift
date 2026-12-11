@@ -29,7 +29,7 @@ enum MenuBarPanelPositionFixup {
     /// Starts polling for a settled status item + panel, then corrects the
     /// panel's frame once. Safe to call once at launch; a no-op fixup (frame
     /// already correct) is cheap and logs nothing.
-    static func run(accessibilityTitle: String = "FineTune", attempt: Int = 0) {
+    static func run(accessibilityTitle: String = "FineTune Neo", attempt: Int = 0) {
         guard let statusItem = FluidMenuBarExtraIntrospection.findStatusItem(accessibilityTitle: accessibilityTitle),
               let button = statusItem.button,
               let anchorWindow = button.window else {

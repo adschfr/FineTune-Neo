@@ -42,7 +42,7 @@ extension MenuBarIconImage {
         return canvasHeight / 2 - (alignment.midY * scale)
     }
 
-    func nsImage(accessibilityDescription: String = "FineTune") -> NSImage? {
+    func nsImage(accessibilityDescription: String = "FineTune Neo") -> NSImage? {
         let source: NSImage?
         switch self {
         case .systemSymbol(let name):

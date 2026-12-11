@@ -73,7 +73,7 @@ struct FineTuneApp: App {
                 updateManager: updateManager
             )
         }
-        FluidMenuBarExtra("FineTune", image: launchIconImage, isInserted: $showMenuBarExtra) {
+        FluidMenuBarExtra("FineTune Neo", image: launchIconImage, isInserted: $showMenuBarExtra) {
             menuBarContent
         }
     }

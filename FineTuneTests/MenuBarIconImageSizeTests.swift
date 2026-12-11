@@ -125,7 +125,7 @@ struct MenuBarIconImageSizeTests {
         for image in [MenuBarIconImage.systemSymbol("speaker.fill"), .asset("MenuBarIcon"), .levels(output: .level(0.5), input: .muted)] {
             let rendered = try #require(image.nsImage())
             #expect(rendered.isTemplate, "\(image) lost template rendering")
-            #expect(rendered.accessibilityDescription == "FineTune", "\(image) lost accessibility description")
+            #expect(rendered.accessibilityDescription == "FineTune Neo", "\(image) lost accessibility description")
         }
     }
 }
