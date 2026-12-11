@@ -15,7 +15,7 @@ struct AboutTab: View {
     private var yearText: String {
         let startYear = 2026
         let currentYear = Calendar.current.component(.year, from: .now)
-        return startYear == currentYear ? "\(startYear)" : "\(startYear)-\(currentYear)"
+        return startYear == currentYear ? "\(startYear)" : "\(startYear)–\(currentYear)"
     }
 
     var body: some View {
@@ -85,7 +85,7 @@ struct AboutTab: View {
             .buttonStyle(.plain)
 
             Text("·")
-            Text("© \(yearText) Ronit Singh")
+            Text("© 2026 Ronit Singh")
             Text("·")
             Text("Fork © \(yearText) adschfr")
         }

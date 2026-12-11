@@ -495,6 +495,6 @@ enum DesignTokens {
         static let upstream = URL(string: "https://github.com/ronitsingh10/FineTune")!
 
         /// Project license on GitHub
-        static let license = URL(string: "https://github.com/ronitsingh10/FineTune/blob/main/LICENSE")!
+        static let license = URL(string: "https://github.com/adschfr/FineTune-Neo/blob/main/LICENSE")!
     }
 }
