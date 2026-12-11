@@ -129,3 +129,76 @@ struct MenuBarIconImageSizeTests {
         }
     }
 }
+
+@Suite("MenuBarIconImage — pixel alignment")
+@MainActor
+struct MenuBarIconImagePixelAlignmentTests {
+
+    @Test("Half points snap to whole pixels on a 1x screen")
+    func roundsOnOneX() {
+        let p = MenuBarIconImage.pixelAligned(NSPoint(x: 1.5, y: 1.5), deviceTransform: .identity)
+        #expect(p == NSPoint(x: 2, y: 2))
+    }
+
+    @Test("Half points are whole pixels on a 2x screen and stay as they are")
+    func keepsHalfPointsOnTwoX() {
+        let twoX = CGAffineTransform(scaleX: 2, y: 2)
+        #expect(MenuBarIconImage.pixelAligned(NSPoint(x: 1.5, y: 0.5), deviceTransform: twoX) == NSPoint(x: 1.5, y: 0.5))
+        #expect(MenuBarIconImage.pixelAligned(NSPoint(x: 1.3, y: 0.2), deviceTransform: twoX) == NSPoint(x: 1.5, y: 0))
+    }
+
+    @Test("An image placed half a pixel off the grid keeps its half-point glyph where it is")
+    func roundsInDeviceSpace() {
+        // The menu bar put the image at y + 0.5 on a 1x screen: 1.5 in the image is 2 on the
+        // screen, already a whole pixel, so nothing moves.
+        let offset = CGAffineTransform(translationX: 0, y: 0.5)
+        #expect(MenuBarIconImage.pixelAligned(NSPoint(x: 1.5, y: 1.5), deviceTransform: offset) == NSPoint(x: 2, y: 1.5))
+    }
+
+    @Test("A broken transform leaves the point alone")
+    func ignoresBadTransform() {
+        let p = NSPoint(x: 1.5, y: 1.5)
+        let zero = CGAffineTransform(scaleX: 0, y: 0)
+        #expect(MenuBarIconImage.pixelAligned(p, deviceTransform: zero) == p)
+    }
+
+    /// Draws an image into a bitmap with the given pixels per point and returns its bytes.
+    private func pixels(_ draw: () -> Void, size: NSSize, scale: Int) -> Data? {
+        guard let rep = NSBitmapImageRep(
+            bitmapDataPlanes: nil, pixelsWide: Int(size.width) * scale, pixelsHigh: Int(size.height) * scale,
+            bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
+            colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0
+        ) else { return nil }
+        rep.size = size
+        NSGraphicsContext.saveGraphicsState()
+        NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
+        draw()
+        NSGraphicsContext.restoreGraphicsState()
+        return rep.bitmapData.map { Data(bytes: $0, count: rep.bytesPerRow * rep.pixelsHigh) }
+    }
+
+    @Test("On a 1x screen the AirPods Pro icon is drawn on whole pixels")
+    func airPodsIconIsCrispAtOneX() throws {
+        let canvas = MenuBarIconImage.canvasSize
+        let icon = try #require(MenuBarIconImage.systemSymbol("airpodspro").nsImage())
+        let source = try #require(
+            NSImage(systemSymbolName: "airpodspro", accessibilityDescription: nil)?
+                .withSymbolConfiguration(MenuBarIconImage.symbolConfiguration)
+        )
+        // Where centring puts it, before rounding (1.5, 1.5 on macOS 27).
+        let centred = NSPoint(
+            x: (canvas.width - source.size.width) / 2,
+            y: MenuBarIconImage.baselineOriginY(for: source, canvasHeight: canvas.height)
+        )
+
+        let drawn = pixels({ icon.draw(in: NSRect(origin: .zero, size: canvas)) }, size: canvas, scale: 1)
+        let expected = pixels({
+            // The bitmap's own device transform, as the icon's drawing handler sees it.
+            let device = MenuBarIconImage.currentDeviceTransform()
+            let snapped = MenuBarIconImage.pixelAligned(centred, deviceTransform: device).applying(device)
+            #expect(snapped.x == snapped.x.rounded() && snapped.y == snapped.y.rounded())
+            source.draw(in: NSRect(origin: MenuBarIconImage.pixelAligned(centred, deviceTransform: device), size: source.size))
+        }, size: canvas, scale: 1)
+        #expect(drawn != nil && drawn == expected)
+    }
+}
