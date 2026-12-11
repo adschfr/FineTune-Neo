@@ -74,7 +74,8 @@ final class LoudnessEqualizer: @unchecked Sendable {
             for frame in 0..<frameCount {
                 let base = frame * 2
                 let mono = (input[base] + input[base + 1]) * 0.5
-                let weighted = kFilter.processSample(mono)
+                // One invalid sample would stay in the filter and detector state for good.
+                let weighted = kFilter.processSample(mono.isFinite ? mono : 0)
 
                 if let newLevel = detector.ingest(weightedSample: weighted) {
                     let desiredGain = gainComputer.desiredGainDb(forLevelDb: newLevel)
@@ -101,7 +102,7 @@ final class LoudnessEqualizer: @unchecked Sendable {
             mono *= inverseChannelCount
 
             // --- K-weighting ---
-            let weighted = kFilter.processSample(mono)
+            let weighted = kFilter.processSample(mono.isFinite ? mono : 0)
 
             // --- Detector ---
             if let newLevel = detector.ingest(weightedSample: weighted) {

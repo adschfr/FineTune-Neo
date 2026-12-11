@@ -486,4 +486,28 @@ struct LoudnessEqualizerTests {
                     "Disabling should clear residual gain immediately at sample \(index); expected \(quietInput[index]), got \(quietOutput[index])")
         }
     }
+
+    @Test("One invalid sample does not break the output that follows", arguments: [2, 6])
+    func invalidSampleDoesNotPersist(channelCount: Int) {
+        var settings = LoudnessEqualizerSettings()
+        settings.enabled = true
+        let eq = LoudnessEqualizer(settings: settings, sampleRate: 48000)
+        let frameCount = 512
+        var input = [Float](repeating: 0.1, count: frameCount * channelCount)
+        var output = [Float](repeating: 0, count: frameCount * channelCount)
+        input[0] = .nan
+
+        // 20 buffers span more than one 100 ms analysis hop.
+        for buffer in 0..<20 {
+            if buffer == 1 { input[0] = 0.1 }
+            input.withUnsafeBufferPointer { inPtr in
+                output.withUnsafeMutableBufferPointer { outPtr in
+                    eq.process(input: inPtr.baseAddress!, output: outPtr.baseAddress!,
+                               frameCount: frameCount, channelCount: channelCount)
+                }
+            }
+        }
+
+        #expect(output.allSatisfy { $0.isFinite })
+    }
 }
