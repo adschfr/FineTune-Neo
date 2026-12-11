@@ -327,6 +327,25 @@ struct MultiOutputHoldTests {
         #expect(tap.currentDeviceUIDs == [speakers.uid])
     }
 
+    @Test("An output ticked while a default change moves the app is used")
+    func tickDuringDefaultChange() async throws {
+        let tap = try play()
+        tap.holdsSwitch = true
+        deviceVolume.defaultDeviceID = headphones.id
+        deviceVolume.defaultDeviceUID = headphones.uid
+        deviceVolume.onDefaultDeviceChanged?(headphones.uid)
+        #expect(await waitUntil(timeout: .seconds(5)) { tap.switchTargets == [[headphones.uid]] })
+
+        engine.setSelectedDeviceUIDs(for: app, to: [speakers.uid])
+        engine.setDeviceSelectionMode(for: app, to: .multi)
+        await settle()
+        tap.holdsSwitch = false
+        await engine.waitForRoutingPasses()
+        await settle()
+
+        #expect(tap.currentDeviceUIDs == [speakers.uid])
+    }
+
     @Test("At launch with no ticked output connected the app follows the default")
     func launchWithoutTickedOutputFollowsDefault() async throws {
         // An earlier pin to another output.

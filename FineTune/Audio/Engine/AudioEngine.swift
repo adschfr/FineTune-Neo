@@ -1262,9 +1262,7 @@ final class AudioEngine {
             }
         }
 
-        Task {
-            await updateTapForCurrentMode(for: app)
-        }
+        enqueueRoutingPass { [weak self] in await self?.updateTapForCurrentMode(for: app) }
     }
 
     /// Gets the selected device UIDs for multi-mode
@@ -1281,9 +1279,7 @@ final class AudioEngine {
         guard previousUIDs != uids,
               getDeviceSelectionMode(for: app) == .multi else { return }
 
-        Task {
-            await updateTapForCurrentMode(for: app)
-        }
+        enqueueRoutingPass { [weak self] in await self?.updateTapForCurrentMode(for: app) }
     }
 
     /// Updates tap configuration based on current mode and selected devices.
