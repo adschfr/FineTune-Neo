@@ -1093,17 +1093,7 @@ struct MenuBarPopupView: View {
 
     private func toggleDevicePriorityEdit() {
         if isEditingDevicePriority {
-            // Exiting edit mode: persist to the correct priority list and
-            // collapse any expanded device detail (the inline body only lives
-            // inside edit mode, so it must collapse when the mode does).
-            persistEditableOrder()
-            isEditingDevicePriority = false
-            expandedDeviceUID = nil
-            if wasEditingInputDevices {
-                updateSortedInputDevices()
-            } else {
-                updateSortedDevices()
-            }
+            exitEditModeSaving()
         } else {
             // Entering edit mode: use the full (unfiltered) device list so hidden devices are also shown.
             wasEditingInputDevices = showingInputDevices
@@ -1130,12 +1120,18 @@ struct MenuBarPopupView: View {
         }
     }
 
-    /// Exits edit mode, saving the current order. Called on edge cases like device changes.
+    /// Exits edit mode, saving the current order and showing it in the device list. The
+    /// expanded device detail only lives inside edit mode, so it collapses with it.
     private func exitEditModeSaving() {
         guard isEditingDevicePriority else { return }
         persistEditableOrder()
         isEditingDevicePriority = false
         expandedDeviceUID = nil
+        if wasEditingInputDevices {
+            updateSortedInputDevices()
+        } else {
+            updateSortedDevices()
+        }
     }
 
     /// Merges device list changes into `editableDeviceOrder` while preserving the user's reordering.
