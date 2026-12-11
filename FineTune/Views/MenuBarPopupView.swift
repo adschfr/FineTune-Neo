@@ -1381,7 +1381,7 @@ struct MenuBarPopupView: View {
         let delta = step * Double(direction)
         switch target {
         case .app(let persistenceID):
-            if let app = audioEngine.apps.first(where: { $0.persistenceIdentifier == persistenceID }) {
+            if let app = DisplayableApp.activeApp(withID: persistenceID, in: audioEngine.apps) {
                 applyAppVolumeStep(
                     currentGain: audioEngine.currentVolume(for: app),
                     currentMute: audioEngine.isMuted(for: app),
@@ -1449,7 +1449,7 @@ struct MenuBarPopupView: View {
         guard let target else { return .ignored }
         switch target {
         case .app(let persistenceID):
-            if let app = audioEngine.apps.first(where: { $0.persistenceIdentifier == persistenceID }) {
+            if let app = DisplayableApp.activeApp(withID: persistenceID, in: audioEngine.apps) {
                 audioEngine.toggleMute(for: app)
                 return .handled
             }

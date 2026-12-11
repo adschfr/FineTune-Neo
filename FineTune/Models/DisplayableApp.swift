@@ -11,10 +11,15 @@ enum DisplayableApp: Identifiable {
     var id: String {
         switch self {
         case .active(let app):
-            return app.persistenceIdentifier
+            // Two instances of one app share the persistence identifier.
+            return "\(app.persistenceIdentifier)#\(app.id)"
         case .pinnedInactive(let info):
             return info.persistenceIdentifier
         }
+    }
+
+    static func activeApp(withID id: String, in apps: [AudioApp]) -> AudioApp? {
+        apps.first { DisplayableApp.active($0).id == id }
     }
 
     /// Whether this represents a pinned-but-inactive app.
