@@ -42,6 +42,26 @@ extension MenuBarIconImage {
         return canvasHeight / 2 - (alignment.midY * scale)
     }
 
+    /// Moves a point onto the nearest pixel of the screen it is drawn on. A glyph drawn half
+    /// a pixel off is smeared across two pixels: on a 1x screen a symbol centred at 1.5 pt
+    /// (AirPods Pro, 21 pt wide on a 24 pt canvas) looked blurry next to the system's own
+    /// icons. Rounding happens in device space, because the menu bar can place the whole
+    /// image half a pixel off the grid too; rounding in the image's own space then left the
+    /// glyph a pixel below the system's icons on a 1x screen.
+    nonisolated static func pixelAligned(_ point: NSPoint, deviceTransform: CGAffineTransform) -> NSPoint {
+        guard deviceTransform.a.isFinite, deviceTransform.d.isFinite,
+              deviceTransform.a != 0, deviceTransform.d != 0 else { return point }
+        let device = point.applying(deviceTransform)
+        let snapped = CGPoint(x: device.x.rounded(), y: device.y.rounded())
+        return snapped.applying(deviceTransform.inverted())
+    }
+
+    /// User-to-device transform of the context an image's drawing handler is running in: the
+    /// handler runs again for each screen the menu bar is drawn on.
+    nonisolated static func currentDeviceTransform() -> CGAffineTransform {
+        NSGraphicsContext.current?.cgContext.userSpaceToDeviceSpaceTransform ?? .identity
+    }
+
     func nsImage(accessibilityDescription: String = "FineTune") -> NSImage? {
         let source: NSImage?
         switch self {
@@ -68,7 +88,8 @@ extension MenuBarIconImage {
             height: source.size.height * scale
         )
         let image = NSImage(size: canvas, flipped: false) { _ in
-            source.draw(in: drawRect)
+            let origin = Self.pixelAligned(drawRect.origin, deviceTransform: Self.currentDeviceTransform())
+            source.draw(in: NSRect(origin: origin, size: drawRect.size))
             return true
         }
         image.isTemplate = true
@@ -178,12 +199,14 @@ extension MenuBarIconImage {
         guard !placed.isEmpty else { return nil }
 
         let image = NSImage(size: canvas, flipped: false) { _ in
+            let deviceTransform = Self.currentDeviceTransform()
             for glyph in placed {
+                let origin = Self.pixelAligned(glyph.origin, deviceTransform: deviceTransform)
                 for (index, layer) in glyph.layers.enumerated() {
                     // Adding the weighted layers keeps the glyph's own edges at their alpha;
                     // drawing one over the other would thicken them while a step fades in.
                     layer.image.draw(
-                        in: NSRect(origin: glyph.origin, size: layer.image.size),
+                        in: NSRect(origin: origin, size: layer.image.size),
                         from: .zero,
                         operation: index == 0 ? .sourceOver : .plusLighter,
                         fraction: layer.weight
