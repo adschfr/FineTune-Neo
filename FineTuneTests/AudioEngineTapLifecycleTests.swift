@@ -513,6 +513,24 @@ struct AudioEngineTapLifecycleTests {
         #expect(tap.resumeCount == 1)
     }
 
+    @Test("Health monitoring runs again once the tap restarts on its new output")
+    func healthMonitorRunsAfterLeavingBluetooth() async throws {
+        let fix = makeFixture(healthCheckInterval: .milliseconds(10))
+        fix.bluetooth.ids = [AudioDeviceID(42)]
+        let tap = try startPlaying(fix)
+        tap.audioLevel = 0.3
+        fix.engine.startHealthMonitoring()
+        tap.holdsSwitch = true
+
+        moveDefaultToSpeakers(fix)
+        // The only tap is stopped for the move, so the monitor ends.
+        #expect(await waitUntil(timeout: .seconds(5)) { !fix.engine.isHealthMonitorRunning })
+        tap.holdsSwitch = false
+
+        #expect(await waitUntil(timeout: .seconds(5)) { tap.currentDeviceUIDs == [fix.speakersUID] && !tap.isSuspended })
+        #expect(fix.engine.isHealthMonitorRunning)
+    }
+
     @Test("Every running tap on the Bluetooth output is stopped before the first one moves")
     func allTapsLeaveBluetoothAtOnce() async throws {
         let fix = makeFixture()

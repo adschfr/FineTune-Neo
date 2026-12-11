@@ -1736,6 +1736,7 @@ final class AudioEngine {
         }
         do {
             try tap.resume()
+            ensureHealthMonitorRunning()
         } catch {
             logger.error("Failed to resume \(tap.app.name) after leaving a Bluetooth output: \(error.localizedDescription, privacy: .public), recreating")
             scheduleTapRecreation(for: pid)
