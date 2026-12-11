@@ -1317,6 +1317,8 @@ final class AudioEngine {
                 return
             }
         }
+        // The route may still name an output that just disconnected, with nothing left to follow.
+        guard deviceUIDs.allSatisfy({ deviceMonitor.device(for: $0) != nil }) else { return }
 
         // Update or create tap with the device set
         if let tap = taps[app.id] {

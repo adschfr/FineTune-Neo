@@ -138,6 +138,12 @@ final class FakeTapController: ProcessTapControlling {
         tapSourceDeviceUID = preferredDeviceUID
     }
 
+    private(set) var rebuildCount = 0
+
+    func recreateForOutputRateChange() async throws {
+        rebuildCount += 1
+    }
+
     func isHealthCheckEligible(minActiveSeconds: Double) -> Bool { healthCheckEligible }
 }
 

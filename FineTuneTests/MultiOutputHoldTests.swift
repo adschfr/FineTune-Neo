@@ -346,6 +346,22 @@ struct MultiOutputHoldTests {
         #expect(tap.currentDeviceUIDs == [speakers.uid])
     }
 
+    @Test("A tap whose last output disconnects with no other output left is not rebuilt on it")
+    func noRebuildOnVanishedOnlyOutput() async throws {
+        for device in [tv, headphones] { deviceMonitor.removeOutputDevice(uid: device.uid) }
+        let tap = try play()
+        await tick([speakers])
+
+        deviceMonitor.removeOutputDevice(uid: speakers.uid)
+        deviceVolume.defaultDeviceID = .unknown
+        deviceVolume.defaultDeviceUID = nil
+        deviceMonitor.onDeviceDisconnected?(speakers.uid, speakers.name)
+        await engine.waitForRoutingPasses()
+        await settle()
+
+        #expect(tap.rebuildCount == 0)
+    }
+
     @Test("At launch with no ticked output connected the app follows the default")
     func launchWithoutTickedOutputFollowsDefault() async throws {
         // An earlier pin to another output.
