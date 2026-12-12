@@ -131,12 +131,16 @@ extension MenuBarIconImage {
     /// The device sits at the left of its slot, so the gap after the tile is the same for
     /// every device; one wider than the slot is scaled down as in the Device style. A symbol
     /// as tall as the canvas (radio.fill) is kept inside it, where the baseline would push it out.
-    private static func neoDeviceImage(symbol: String, accessibilityDescription: String) -> NSImage? {
+    /// With `fitted`, the image ends just after the device, with the same margin as before the
+    /// tile, so the settings can centre it; the menu bar keeps the fixed width.
+    static func neoDeviceImage(symbol: String, fitted: Bool = false, accessibilityDescription: String) -> NSImage? {
         guard let source = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)?
             .withSymbolConfiguration(symbolConfiguration) else { return nil }
-        let canvas = neoDeviceCanvasSize
         let slot = canvasSize
         let scale = min(1, slot.width / source.size.width, slot.height / source.size.height)
+        let canvas = fitted
+            ? NSSize(width: neoDeviceSlotX + source.size.width * scale + neoDeviceTileX, height: slot.height)
+            : neoDeviceCanvasSize
         let height = source.size.height * scale
         let deviceRect = NSRect(
             x: neoDeviceSlotX,

@@ -53,6 +53,18 @@ struct MenuBarIconImageSizeTests {
         }
     }
 
+    @Test("The settings preview of Neo + Device has the same margin on both sides; the menu bar icon keeps its width")
+    func neoDevicePreviewIsBalanced() throws {
+        let symbol = MenuBarIconStyle.defaultDeviceSymbol
+        let source = try #require(NSImage(systemSymbolName: symbol, accessibilityDescription: nil)?
+            .withSymbolConfiguration(MenuBarIconImage.symbolConfiguration))
+        let preview = try #require(MenuBarIconImage.neoDeviceImage(symbol: symbol, fitted: true, accessibilityDescription: ""))
+        let rightMargin = preview.size.width - MenuBarIconImage.neoDeviceSlotX - source.size.width
+        #expect(rightMargin == MenuBarIconImage.neoDeviceTileX)
+        #expect(preview.size.width < MenuBarIconImage.neoDeviceCanvasSize.width)
+        #expect(try #require(MenuBarIconImage.neoDevice(symbol: symbol).nsImage()).size == MenuBarIconImage.neoDeviceCanvasSize)
+    }
+
     static var deviceSymbols: [String] {
         DeviceIconCatalog.categories.flatMap(\.entries).map(\.symbol) + [
             "macstudio.fill", "macmini.fill", "macbook", "desktopcomputer", "display",

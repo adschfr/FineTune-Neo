@@ -1,4 +1,5 @@
 // FineTune/Views/Settings/Components/IconStyleSegmentedControl.swift
+import AppKit
 import SwiftUI
 
 /// Compact segmented selector for `MenuBarIconStyle`. Lifted out of the
@@ -34,7 +35,7 @@ private struct IconOption: View {
                 if let symbol = style.systemSymbolName {
                     Image(systemName: symbol)
                         .font(.system(size: 14))
-                } else if let neo = MenuBarIconState.baseline(style: style, volume: 1, muted: false).image.nsImage() {
+                } else if let neo = previewImage {
                     Image(nsImage: neo)
                         .renderingMode(.template)
                 }
@@ -54,6 +55,14 @@ private struct IconOption: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(style.accessibilityName)
+    }
+
+    /// Neo + Device without the room its menu bar icon keeps for wider devices.
+    private var previewImage: NSImage? {
+        guard style != .neoDevice else {
+            return MenuBarIconImage.neoDeviceImage(symbol: MenuBarIconStyle.defaultDeviceSymbol, fitted: true, accessibilityDescription: style.accessibilityName)
+        }
+        return MenuBarIconState.baseline(style: style, volume: 1, muted: false).image.nsImage()
     }
 }
 
