@@ -206,6 +206,28 @@ struct MenuBarIconImagePixelAlignmentTests {
         #expect(NeoGlyph.geometry(deviceScale: 3) == NeoGlyph.geometry)
     }
 
+    @Test("Muted on a 1x screen, the Neo tile has a plain hole; on 2x the ring stays")
+    func neoMutedHoleOnlyAtOneX() throws {
+        #expect(NeoGlyph.onePixelGeometry.mutedHole == 4.5)
+        #expect(NeoGlyph.geometry.mutedHole == nil)
+        let size = NSSize(width: 13, height: 13)
+        // On the ring, in the quarter the slash and its gap do not cross.
+        let point = CGPoint(x: 6.5 + 2.2, y: 6.5 + 2.2)
+        func alpha(scale: Int, look: NeoGlyph.Look) throws -> Double {
+            let data = try #require(pixels({
+                guard let context = NSGraphicsContext.current?.cgContext else { return }
+                NeoGlyph.draw(in: context, at: .zero, geometry: NeoGlyph.geometry(deviceScale: CGFloat(scale)), look: look)
+            }, size: size, scale: scale))
+            let height = Int(size.height) * scale
+            let x = Int(point.x * CGFloat(scale)), y = height - 1 - Int(point.y * CGFloat(scale))
+            return Double(data[y * (data.count / height) + x * 4 + 3]) / 255
+        }
+        // The ring's inner edge crosses the sampled pixel on 1x.
+        #expect(try alpha(scale: 1, look: .plain) > 0.6)
+        #expect(try alpha(scale: 1, look: .muted) < 0.05)
+        #expect(try alpha(scale: 2, look: .muted) > 0.6)
+    }
+
     /// Alpha of each pixel in the bitmap row through the Neo tile's centre.
     private func neoCentreRow(scale: Int) throws -> [Double] {
         let canvas = MenuBarIconImage.canvasSize

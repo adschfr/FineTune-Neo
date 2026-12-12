@@ -16,13 +16,16 @@ nonisolated enum NeoGlyph {
         let ringOuter: CGFloat
         let ringInner: CGFloat
         let cap: CGFloat
+        /// When set, a muted glyph is the tile with this hole alone: on 1x the slash and its
+        /// gap across ring and cap leave a grid of pixels.
+        var mutedHole: CGFloat? = nil
     }
 
     /// Rim and ring are 1.5 pt wide, like the strokes of `speaker.wave.3.fill`.
     static let geometry = Geometry(hole: 5, ringOuter: 3.85, ringInner: 2.35, cap: 1.45)
     /// On a 1x screen the centre is a pixel centre, so radii ending on half points put every
     /// edge on a pixel edge. With the 2x radii the 1 pt gaps smear into grey.
-    static let onePixelGeometry = Geometry(hole: 5.5, ringOuter: 4.5, ringInner: 2.5, cap: 1.5)
+    static let onePixelGeometry = Geometry(hole: 5.5, ringOuter: 4.5, ringInner: 2.5, cap: 1.5, mutedHole: 4.5)
 
     static func geometry(deviceScale: CGFloat) -> Geometry {
         deviceScale < 1.5 ? onePixelGeometry : geometry
@@ -63,9 +66,13 @@ nonisolated enum NeoGlyph {
 
         context.saveGState()
         context.beginTransparencyLayer(auxiliaryInfo: nil)
-        fill([tile, circle(geometry.hole)], alpha: 1)
-        fill([circle(geometry.ringOuter), circle(geometry.ringInner)], alpha: look.ringAlpha)
-        fill([circle(geometry.cap)], alpha: look.capAlpha)
+        if look.muted, let mutedHole = geometry.mutedHole {
+            fill([tile, circle(mutedHole)], alpha: 1)
+        } else {
+            fill([tile, circle(geometry.hole)], alpha: 1)
+            fill([circle(geometry.ringOuter), circle(geometry.ringInner)], alpha: look.ringAlpha)
+            fill([circle(geometry.cap)], alpha: look.capAlpha)
+        }
         if look.muted {
             // The slash runs corner to corner and its round ends stop at the tile's sides:
             // the tile stays where it is when mute toggles, and nothing reaches past it.
