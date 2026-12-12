@@ -16,7 +16,7 @@ protocol DeviceVolumeProviding: AnyObject {
 
     var onVolumeChanged: ((AudioDeviceID, Float) -> Void)? { get set }
     var onMuteChanged: ((AudioDeviceID, Bool) -> Void)? { get set }
-    var onDefaultDeviceChanged: ((String) -> Void)? { get set }
+    var onDefaultDeviceChanged: ((String?, String) -> Void)? { get set }
     var onDefaultInputDeviceChanged: ((String) -> Void)? { get set }
 
     @discardableResult

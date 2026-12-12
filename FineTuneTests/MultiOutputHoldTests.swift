@@ -76,8 +76,9 @@ struct MultiOutputHoldTests {
 
     private func makeDefault(_ device: AudioDevice) async {
         deviceVolume.defaultDeviceID = device.id
+        let previousUID = deviceVolume.defaultDeviceUID
         deviceVolume.defaultDeviceUID = device.uid
-        deviceVolume.onDefaultDeviceChanged?(device.uid)
+        deviceVolume.onDefaultDeviceChanged?(previousUID, device.uid)
         await engine.waitForRoutingPasses()
         await settle()
     }
@@ -332,8 +333,9 @@ struct MultiOutputHoldTests {
         let tap = try play()
         tap.holdsSwitch = true
         deviceVolume.defaultDeviceID = headphones.id
+        let previousUID = deviceVolume.defaultDeviceUID
         deviceVolume.defaultDeviceUID = headphones.uid
-        deviceVolume.onDefaultDeviceChanged?(headphones.uid)
+        deviceVolume.onDefaultDeviceChanged?(previousUID, headphones.uid)
         #expect(await waitUntil { tap.switchTargets == [[headphones.uid]] })
 
         engine.setSelectedDeviceUIDs(for: app, to: [speakers.uid])

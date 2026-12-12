@@ -530,8 +530,8 @@ final class AudioEngine {
             self?.handleInputDeviceConnected(deviceUID, name: deviceName)
         }
 
-        deviceVolumeMonitor.onDefaultDeviceChanged = { [weak self] newDefaultUID in
-            self?.handleDefaultDeviceChanged(newDefaultUID)
+        deviceVolumeMonitor.onDefaultDeviceChanged = { [weak self] previousUID, newDefaultUID in
+            self?.handleDefaultDeviceChanged(newDefaultUID, from: previousUID)
         }
 
         deviceVolumeMonitor.onDefaultInputDeviceChanged = { [weak self] newDefaultInputUID in
@@ -1882,7 +1882,7 @@ final class AudioEngine {
         // With no app left here, they may have moved with the default change already.
         if settingsManager.appSettings.showDeviceDisconnectAlerts {
             let fallbackName = followUID.flatMap { uid in outputDevices.first { $0.uid == uid }?.name } ?? "none"
-            deviceNotifier.disconnected(deviceName, fallbackName: fallbackName, appCount: affectedApps.count)
+            deviceNotifier.disconnected(deviceName, uid: deviceUID, fallbackName: fallbackName, appCount: affectedApps.count)
         }
 
         // If the disconnected device was the system default, override to priority fallback
@@ -2127,7 +2127,7 @@ final class AudioEngine {
     }
 
     /// Called when system default output device changes - switches apps that follow default
-    private func handleDefaultDeviceChanged(_ newDefaultUID: String) {
+    private func handleDefaultDeviceChanged(_ newDefaultUID: String, from previousUID: String?) {
         // State machine: if we're waiting for macOS to auto-switch after a device connect,
         // check whether this change is the expected auto-switch or user intent.
         if case .pendingAutoSwitch(let pendingUID, let timeoutTask) = outputPriorityState {
@@ -2233,7 +2233,7 @@ final class AudioEngine {
                 let deviceName = deviceMonitor.device(for: newDefaultUID)?.name ?? "Default Output"
                 logger.notice("Default changed to \(deviceName), \(affectedApps.count) app(s) following")
                 if settingsManager.appSettings.showDeviceDisconnectAlerts {
-                    deviceNotifier.defaultChanged(to: deviceName, appCount: affectedApps.count)
+                    deviceNotifier.defaultChanged(from: previousUID, to: deviceName, appCount: affectedApps.count)
                 }
             }
         }

@@ -53,7 +53,9 @@ struct DisconnectNotificationTests {
             tapFactory: { app, uids, source in try taps.make(app: app, deviceUIDs: uids, source: source) },
             isAlive: { _ in true },
             isProcessRunning: { _ in state.running },
-            deviceNotifier: DeviceChangeNotifier { _, title, body in
+            // Parallel suites can block the main actor for seconds, longer than the real window.
+            // That the merged default change is not posted later is covered in DeviceChangeNotifierTests.
+            deviceNotifier: DeviceChangeNotifier(window: .seconds(60)) { _, title, body in
                 state.posted.append((title, body))
             },
             startMonitorsAutomatically: false
@@ -70,16 +72,16 @@ struct DisconnectNotificationTests {
 
         // macOS reports the new default before the disconnect.
         deviceVolume.defaultDeviceID = speakers.id
+        let previousUID = deviceVolume.defaultDeviceUID
         deviceVolume.defaultDeviceUID = speakers.uid
-        deviceVolume.onDefaultDeviceChanged?(speakers.uid)
+        deviceVolume.onDefaultDeviceChanged?(previousUID, speakers.uid)
         await engine.waitForRoutingPasses()
         await settle()
         deviceMonitor.removeOutputDevice(uid: tv.uid)
         deviceMonitor.onDeviceDisconnected?(tv.uid, tv.name)
         await engine.waitForRoutingPasses()
 
-        // Past the window of the default change, which would have been posted by then.
-        try await Task.sleep(for: .milliseconds(1500))
+        _ = await waitUntil(timeout: .seconds(10)) { !state.posted.isEmpty }
         #expect(tap.currentDeviceUIDs == [speakers.uid])
         #expect(state.posted.map(\.title) == ["Audio Device Disconnected"])
         #expect(state.posted.first?.body == "\"LG TV\" disconnected. 1 app switched to Speakers")

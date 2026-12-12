@@ -195,7 +195,7 @@ final class MockDeviceVolumeProviding: DeviceVolumeProviding {
 
     var onVolumeChanged: ((AudioDeviceID, Float) -> Void)?
     var onMuteChanged: ((AudioDeviceID, Bool) -> Void)?
-    var onDefaultDeviceChanged: ((String) -> Void)?
+    var onDefaultDeviceChanged: ((String?, String) -> Void)?
     var onDefaultInputDeviceChanged: ((String) -> Void)?
 
     /// Per-UID override store (A6/A9 contract).

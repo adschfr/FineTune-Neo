@@ -260,8 +260,9 @@ struct AudioEngineSoftwareVolumeTests {
         #expect(approx(tap.volume, 0.8))
 
         fix.deviceVolume.defaultDeviceID = fix.tv.id
+        let previousUID = fix.deviceVolume.defaultDeviceUID
         fix.deviceVolume.defaultDeviceUID = fix.tv.uid
-        fix.deviceVolume.onDefaultDeviceChanged?(fix.tv.uid)
+        fix.deviceVolume.onDefaultDeviceChanged?(previousUID, fix.tv.uid)
 
         #expect(await waitUntil { tap.currentDeviceUIDs == [fix.tv.uid] && approx(tap.volume, 0.2) })
     }
@@ -338,8 +339,9 @@ struct AudioEngineSoftwareVolumeTests {
         #expect(tap.currentDeviceUIDs == [fix.speakers.uid])
 
         fix.deviceVolume.defaultDeviceID = fix.tv.id
+        let previousUID = fix.deviceVolume.defaultDeviceUID
         fix.deviceVolume.defaultDeviceUID = fix.tv.uid
-        fix.deviceVolume.onDefaultDeviceChanged?(fix.tv.uid)
+        fix.deviceVolume.onDefaultDeviceChanged?(previousUID, fix.tv.uid)
 
         #expect(await waitUntil { tap.switchDestinationVolumes.count == 1 })
         #expect(approx(tap.switchDestinationVolumes.first ?? nil, 0.2))
@@ -465,8 +467,9 @@ struct AudioEngineSoftwareVolumeTests {
 
         // AirPods (here: the speakers) become the default; the game still plays to the TV
         fix.deviceVolume.defaultDeviceID = fix.speakers.id
+        let previousUID = fix.deviceVolume.defaultDeviceUID
         fix.deviceVolume.defaultDeviceUID = fix.speakers.uid
-        fix.deviceVolume.onDefaultDeviceChanged?(fix.speakers.uid)
+        fix.deviceVolume.onDefaultDeviceChanged?(previousUID, fix.speakers.uid)
 
         #expect(await waitUntil { tap.currentDeviceUIDs == [fix.speakers.uid] })
         #expect(tap.tapSourceDeviceUID == nil)
@@ -482,8 +485,9 @@ struct AudioEngineSoftwareVolumeTests {
 
         fix.playback.byPID[app.id] = [fix.speakers.uid]
         fix.deviceVolume.defaultDeviceID = fix.speakers.id
+        let previousUID = fix.deviceVolume.defaultDeviceUID
         fix.deviceVolume.defaultDeviceUID = fix.speakers.uid
-        fix.deviceVolume.onDefaultDeviceChanged?(fix.speakers.uid)
+        fix.deviceVolume.onDefaultDeviceChanged?(previousUID, fix.speakers.uid)
 
         #expect(await waitUntil { tap.currentDeviceUIDs == [fix.speakers.uid] })
         #expect(tap.tapSourceDeviceUID == fix.speakers.uid)

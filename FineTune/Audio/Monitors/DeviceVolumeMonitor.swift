@@ -41,8 +41,8 @@ final class DeviceVolumeMonitor: DeviceVolumeProviding {
     /// Called when any output device's mute state changes (deviceID, isMuted)
     var onMuteChanged: ((AudioDeviceID, Bool) -> Void)?
 
-    /// Called when the default output device changes (newDeviceUID)
-    var onDefaultDeviceChanged: ((String) -> Void)?
+    /// Called when the default output device changes (previous UID, new UID)
+    var onDefaultDeviceChanged: ((String?, String) -> Void)?
 
     // MARK: - Input Device State
 
@@ -582,7 +582,7 @@ final class DeviceVolumeMonitor: DeviceVolumeProviding {
         logger.debug("Default output device changed")
         refreshDefaultDevice()
         if let newUID = defaultDeviceUID, newUID != oldUID {
-            onDefaultDeviceChanged?(newUID)
+            onDefaultDeviceChanged?(oldUID, newUID)
 
             // If system sounds follows default, update it too.
             // Re-read default first — the callback above may have overridden it

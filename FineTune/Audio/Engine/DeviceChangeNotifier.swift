@@ -11,20 +11,22 @@ final class DeviceChangeNotifier {
 
     private let post: Post
     private let window: Duration
-    private var pendingDefaultChange: Task<Void, Never>?
-    private var pendingAppCount = 0
-    private var lastDisconnect: ContinuousClock.Instant?
+    private var pendingDefaultChange: (previousUID: String?, appCount: Int, task: Task<Void, Never>)?
+    private var lastDisconnect: (uid: String, time: ContinuousClock.Instant)?
 
     init(window: Duration = .seconds(1), post: @escaping Post = DeviceChangeNotifier.postToNotificationCenter) {
         self.window = window
         self.post = post
     }
 
-    func defaultChanged(to deviceName: String, appCount: Int) {
-        if let lastDisconnect, ContinuousClock.now - lastDisconnect < window { return }
-        pendingDefaultChange?.cancel()
-        pendingAppCount = appCount
-        pendingDefaultChange = Task { [weak self, window] in
+    func defaultChanged(from previousUID: String?, to deviceName: String, appCount: Int) {
+        let now = ContinuousClock.now
+        if let last = lastDisconnect, last.uid == previousUID, now - last.time < window {
+            lastDisconnect = nil
+            return
+        }
+        pendingDefaultChange?.task.cancel()
+        let task = Task { [weak self, window] in
             try? await Task.sleep(for: window)
             guard !Task.isCancelled, let self else { return }
             self.pendingDefaultChange = nil
@@ -34,16 +36,22 @@ final class DeviceChangeNotifier {
                 "\(Self.apps(appCount)) switched to \"\(deviceName)\""
             )
         }
+        pendingDefaultChange = (previousUID, appCount, task)
     }
 
-    /// `appCount` is 0 when the apps already moved with the default change. That change, if
-    /// still pending, is shown as this disconnect.
-    func disconnected(_ deviceName: String, fallbackName: String, appCount: Int) {
-        let count = appCount > 0 ? appCount : (pendingDefaultChange == nil ? 0 : pendingAppCount)
-        pendingDefaultChange?.cancel()
-        pendingDefaultChange = nil
+    /// The apps may already have moved when their previous default disappears.
+    func disconnected(_ deviceName: String, uid: String, fallbackName: String, appCount: Int) {
+        let now = ContinuousClock.now
+        var count = appCount
+        // Pending until its notification is posted, so within the window.
+        if let pending = pendingDefaultChange, pending.previousUID == uid {
+            pending.task.cancel()
+            pendingDefaultChange = nil
+            if count == 0 { count = pending.appCount }
+        } else if count > 0 {
+            lastDisconnect = (uid, now)
+        }
         guard count > 0 else { return }
-        lastDisconnect = .now
         post(
             "device-disconnect-\(deviceName)",
             "Audio Device Disconnected",

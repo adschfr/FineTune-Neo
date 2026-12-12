@@ -247,9 +247,10 @@ struct AbsentDisplayOutputEngineTests {
     func defaultOnAbsentDisplayIsRestored() {
         let fix = makeFixture()
         fix.deviceVolume.defaultDeviceID = fix.tv.id
+        let previousUID = fix.deviceVolume.defaultDeviceUID
         fix.deviceVolume.defaultDeviceUID = fix.tv.uid
 
-        fix.deviceVolume.onDefaultDeviceChanged?(fix.tv.uid)
+        fix.deviceVolume.onDefaultDeviceChanged?(previousUID, fix.tv.uid)
 
         #expect(fix.deviceVolume.setDefaultDeviceCalls == [fix.speakers.id])
     }
@@ -257,9 +258,10 @@ struct AbsentDisplayOutputEngineTests {
     @Test("A default on a device that is merely not listed yet is left alone")
     func unknownDeviceIsDeferred() {
         let fix = makeFixture()
+        let previousUID = fix.deviceVolume.defaultDeviceUID
         fix.deviceVolume.defaultDeviceUID = "uid-not-listed-yet"
 
-        fix.deviceVolume.onDefaultDeviceChanged?("uid-not-listed-yet")
+        fix.deviceVolume.onDefaultDeviceChanged?(previousUID, "uid-not-listed-yet")
 
         #expect(fix.deviceVolume.setDefaultDeviceCalls.isEmpty)
     }

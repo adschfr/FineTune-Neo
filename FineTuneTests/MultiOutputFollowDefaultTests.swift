@@ -62,8 +62,9 @@ struct MultiOutputFollowDefaultTests {
 
     private func makeDefault(_ device: AudioDevice) async {
         deviceVolume.defaultDeviceID = device.id
+        let previousUID = deviceVolume.defaultDeviceUID
         deviceVolume.defaultDeviceUID = device.uid
-        deviceVolume.onDefaultDeviceChanged?(device.uid)
+        deviceVolume.onDefaultDeviceChanged?(previousUID, device.uid)
         await engine.waitForRoutingPasses()
         await settle()
     }

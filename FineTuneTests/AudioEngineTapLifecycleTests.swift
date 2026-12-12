@@ -398,8 +398,9 @@ struct AudioEngineTapLifecycleTests {
     /// AirPods leave for an iPhone.
     private func moveDefaultToSpeakers(_ fix: Fixture) {
         fix.deviceVolume.defaultDeviceID = AudioDeviceID(43)
+        let previousUID = fix.deviceVolume.defaultDeviceUID
         fix.deviceVolume.defaultDeviceUID = fix.speakersUID
-        fix.deviceVolume.onDefaultDeviceChanged?(fix.speakersUID)
+        fix.deviceVolume.onDefaultDeviceChanged?(previousUID, fix.speakersUID)
     }
 
     @Test("A suspended tap follows the default output without being resumed for the switch")
@@ -635,8 +636,9 @@ struct AudioEngineTapLifecycleTests {
         moveDefaultToSpeakers(fix)
         playAgain(fix, app)
         fix.deviceVolume.defaultDeviceID = AudioDeviceID(42)
+        let previousUID = fix.deviceVolume.defaultDeviceUID
         fix.deviceVolume.defaultDeviceUID = fix.tvUID
-        fix.deviceVolume.onDefaultDeviceChanged?(fix.tvUID)
+        fix.deviceVolume.onDefaultDeviceChanged?(previousUID, fix.tvUID)
 
         #expect(await waitUntil { !tap.isSuspended })
         #expect(tap.resumedOn == [[fix.tvUID]])
