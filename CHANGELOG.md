@@ -6,21 +6,25 @@ FineTune Neo versions follow YEAR.MONTH.N: the year and month of the release, th
 
 ### Fixed
 
-- **Launch at Login after the switch from FineTune Fork.** Neo took the setting over from FineTune Fork and showed **Launch at Login** as on, but macOS didn't know about it, so Neo didn't start after a restart unless you had switched it off and on. Neo now registers once at launch if the switch is on. After that the switch follows macOS: if you remove FineTune Neo under System Settings → General → Login Items & Extensions, it shows off. If the original FineTune is in an Applications folder, Neo does not register by itself and the switch shows off, because the stored setting may belong to the original and both apps would start at login.
-- **Multi-device output dropping to one output.** An app set to **Multi** was moved to the new default output alone when the default changed, for example when headphones connected. The picker still showed **Multi**. The app now stays on its selected outputs. An output that disconnects stays selected and is used again when it reconnects. While none of them is connected, the app follows the default output.
-- **An app pinned to an output staying on the fallback.** When an output dropped out twice in a row, for example a display on HDMI, an app pinned to it could stay on the fallback output while the picker showed the pinned one. It now returns at the next reconnect.
-- **AutoEQ preamp coming back after an output switch.** With **Preamp** switched off, the preamp was applied again after an app moved to another output, until you toggled it.
-- **AutoEQ profiles with almost the same name.** Ten pairs of headphones, such as "CCA CRA" and "CCA CRA+", shared one profile, so choosing one could load the other's correction. If you use one of them, choose your profile again.
-- **Arrow keys on outputs without hardware volume.** In the popup, the arrow keys changed the volume of such an output, for example a TV on HDMI, in uneven steps, and a low volume could drop to zero with one press. They now move the slider by the same step everywhere.
-- **Retry on the "Media keys offline" card.** The button did nothing. It now switches the media keys back on.
-- **Volume after two quick output changes.** When you chose a second output for an app while the switch to the first was still running, the app could briefly play with the volume of the first one. On an output without hardware volume, such as a TV on HDMI, that could be louder than set.
-- **App volume shown after scrolling.** After scrolling over an app's volume slider, a volume typed into the percentage field or set by a shortcut was applied but not shown. The slider and the percentage stayed at the scrolled value.
-- **App list in the open popup.** An app that started or stopped playing while the popup was open did not appear or disappear until the popup was opened again.
-- **Microphone prompt after an output change.** After a volume change with the feedback sound, macOS asked for microphone access for FineTune Neo when the default output changed to a device that also has inputs. FineTune Neo does not record from a microphone, and macOS now refuses that request without a prompt. If you allowed it before, you can switch it off under System Settings → Privacy & Security → Microphone.
+- Apps set to **Multi** now stay on the outputs you picked when you connect headphones or change the default output.
+- When an output disconnects, apps assigned to it play through the default output until it comes back. This also works when an HDMI connection drops out repeatedly.
+- If you switch an app to another output and quickly switch back, the sound now follows your second choice.
+- Fixed volume problems with TVs and other HDMI devices. The volume could jump when you switched outputs, and pressing volume up after muting started again from almost zero.
+- **Launch at Login** now works after switching from FineTune Fork. If the original FineTune is installed as well, you may need to turn it on manually in Neo.
+- **Reset All Settings** now clears your keyboard shortcuts and applies all changes immediately.
+- AutoEQ now keeps **Preamp** off when you switch outputs.
+- If a device disconnects during playback, Neo now applies the AutoEQ profile of the new output.
+- Some headphones with similar names, such as the CCA CRA and CCA CRA+, shared one AutoEQ profile. If you use one of them, please select your profile again.
+- macOS could ask for microphone access when you switched outputs. FineTune Neo doesn't record audio from your microphone. If you previously granted access, you can turn it off in System Settings → Privacy & Security → Microphone.
+- You can now close the popup while reordering devices without losing your changes.
+- Apps now appear and disappear as they start and stop playing, even while the popup is open.
+- When the default output disconnects, you now get one notification instead of two or none.
+- Smaller fixes for keyboard shortcuts, the appearance setting and AutoEQ search.
 
 ### Changed
 
-- **Name in the app.** The app's texts, its permission dialogs and its menu bar item now say FineTune Neo.
+- The app now uses the name FineTune Neo throughout, including its permission dialogs and the menu bar.
+
 
 ## 2026.12.1 (2026-12-08)
 
