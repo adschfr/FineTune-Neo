@@ -7,7 +7,7 @@ FineTune Neo versions follow YEAR.MONTH.N: the year and month of the release, th
 ### Added
 
 - Two new menu bar icons. **Neo Waves** adds sound waves to the Neo speaker, and **Neo + Device** shows your current output device alongside it.
-- **Neo** and **Neo Waves** can now show your output volume, microphone level or both. You can turn this on under **Level Shown** in Settings.
+- **Neo** and **Neo Waves** can now show your output volume, microphone volume or both. You can turn this on under **Level Shown** in Settings.
 
 ### Fixed
 

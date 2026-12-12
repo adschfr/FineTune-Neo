@@ -78,7 +78,7 @@ struct GeneralTab: View {
             SettingsRowDivider()
             SettingsRow(
                 "Level Shown",
-                description: "Show the output volume, microphone level, or both in the menu bar."
+                description: "Show the output volume, microphone volume, or both in the menu bar."
             ) {
                 let neo = settings.appSettings.menuBarIconStyle.usesNeoLevelSource
                 Picker("", selection: neo ? $settings.appSettings.menuBarNeoLevelSource : $settings.appSettings.menuBarLevelSource) {
