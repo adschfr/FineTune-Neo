@@ -58,7 +58,7 @@ BODY="$(awk -v version="$VERSION" -v previous="$PREVIOUS" -v files="$REPO_URL/bl
         if (item == "") return
         html = inline(item)
         # An item that opens with its title in bold gets the title on a line of its own.
-        if (item ~ /^\*\*[^*]+\*\* /) sub(/^<strong>/, "<strong class=\"title\">", html)
+        if (item ~ /^\*\*[^*]+\.\*\* /) sub(/^<strong>/, "<strong class=\"title\">", html)
         print "<li>" html "</li>"
         item = ""
     }
