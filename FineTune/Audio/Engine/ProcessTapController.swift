@@ -162,6 +162,8 @@ final class ProcessTapController: ProcessTapControlling {
     private var isSwitching = false
     /// Cancellable crossfade task — cancelled when a new switch starts
     private var crossfadeTask: Task<Void, Error>?
+    /// The device switch in progress. It sets `currentDeviceUIDs` only when it ends.
+    private var runningSwitch: (target: [String], task: Task<Void, Error>, cancellable: Bool)?
     private var didLogEQBypassForMultichannel = false
 
     // MARK: - Public Properties
@@ -790,7 +792,17 @@ final class ProcessTapController: ProcessTapControlling {
             return
         }
 
-        guard newDeviceUIDs != currentDeviceUIDs else { return }
+        waiting: while let running = runningSwitch {
+            switch DeviceSwitchRequest.decide(requested: newDeviceUIDs, current: currentDeviceUIDs, runningTarget: running.target, runningIsCancellable: running.cancellable) {
+            case .skip: return
+            case .start: break waiting
+            case .cancelRunning: running.task.cancel()
+            case .waitForRunning: break
+            }
+            _ = await running.task.result
+            if runningSwitch?.task == running.task { runningSwitch = nil }
+        }
+        guard activated, newDeviceUIDs != currentDeviceUIDs else { return }
 
         let startTime = CFAbsoluteTimeGetCurrent()
         logger.notice("[UPDATE] Switching \(self.app.name) to \(newDeviceUIDs, privacy: .public)\(sourceDeviceDead ? " (source dead)" : "")\(self.isSuspended ? " (suspended)" : "")")
@@ -808,14 +820,17 @@ final class ProcessTapController: ProcessTapControlling {
             guard primaryResources.tapDescription != nil else {
                 throw CrossfadeError.noTapDescription
             }
-            try await performDestructiveDeviceSwitch(to: primaryDeviceUID, allDeviceUIDs: newDeviceUIDs, sourceAlreadySilent: true, destinationVolume: destinationVolume, autoEQProfile: autoEQProfile)
+            try await runTrackedSwitch(to: newDeviceUIDs, cancellable: false, Task {
+                try await performDestructiveDeviceSwitch(to: primaryDeviceUID, allDeviceUIDs: newDeviceUIDs, sourceAlreadySilent: true, destinationVolume: destinationVolume, autoEQProfile: autoEQProfile)
+            })
         } else {
             crossfadeTask?.cancel()
-            crossfadeTask = Task {
+            let crossfade = Task {
                 try await performCrossfadeSwitch(to: primaryDeviceUID, allDeviceUIDs: newDeviceUIDs, autoEQProfile: autoEQProfile, sourceSilent: mode == .direct, destinationVolume: destinationVolume)
             }
+            crossfadeTask = crossfade
             do {
-                try await crossfadeTask!.value
+                try await runTrackedSwitch(to: newDeviceUIDs, cancellable: true, crossfade)
             } catch is CancellationError {
                 logger.info("[UPDATE] Crossfade cancelled by a newer switch or invalidate()")
                 return
@@ -824,9 +839,11 @@ final class ProcessTapController: ProcessTapControlling {
                 guard primaryResources.tapDescription != nil else {
                     throw CrossfadeError.noTapDescription
                 }
-                try await performDestructiveDeviceSwitch(to: primaryDeviceUID, allDeviceUIDs: newDeviceUIDs, destinationVolume: destinationVolume, autoEQProfile: autoEQProfile)
+                try await runTrackedSwitch(to: newDeviceUIDs, cancellable: false, Task {
+                    try await performDestructiveDeviceSwitch(to: primaryDeviceUID, allDeviceUIDs: newDeviceUIDs, destinationVolume: destinationVolume, autoEQProfile: autoEQProfile)
+                })
             }
-            crossfadeTask = nil
+            if crossfadeTask == crossfade { crossfadeTask = nil }
         }
 
         targetDeviceUIDs = newDeviceUIDs
@@ -834,6 +851,12 @@ final class ProcessTapController: ProcessTapControlling {
 
         let endTime = CFAbsoluteTimeGetCurrent()
         logger.notice("[UPDATE] === END === Total time: \((endTime - startTime) * 1000)ms")
+    }
+
+    private func runTrackedSwitch(to target: [String], cancellable: Bool, _ task: Task<Void, Error>) async throws {
+        runningSwitch = (target, task, cancellable)
+        defer { if runningSwitch?.task == task { runningSwitch = nil } }
+        try await task.value
     }
 
     /// Refreshes the process tap source (stream-specific ↔ stereo mixdown) without changing
