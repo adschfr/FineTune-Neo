@@ -166,6 +166,38 @@ struct SpeakerBaselineTests {
         let state = MenuBarIconState.baseline(style: .waveform, volume: 0.5, muted: false, levelSource: .input, input: .level(0.75))
         #expect(state == .staticBaseline(.systemSymbol("waveform")))
     }
+
+    @Test("The Neo styles follow their own level source and stay still with None")
+    func neoLevelSource() {
+        func state(_ style: MenuBarIconStyle, _ source: MenuBarLevelSource, speaker: MenuBarLevelSource = .output) -> MenuBarIconState {
+            .baseline(style: style, volume: 0.5, muted: false, levelSource: speaker, neoLevelSource: source, input: .level(0.75))
+        }
+        for (style, glyph) in [(MenuBarIconStyle.default, MenuBarOutputGlyph.neo), (.neoWaves, .neoWaves)] {
+            #expect(state(style, .output, speaker: .input) == .levels(output: .level(0.5), input: nil, glyph: glyph))
+            #expect(state(style, .outputAndInput) == .levels(output: .level(0.5), input: .level(0.75), glyph: glyph))
+            #expect(state(style, .input) == .levels(output: nil, input: .level(0.75), glyph: glyph))
+        }
+        #expect(state(.default, .none, speaker: .input) == .staticBaseline(.neo))
+        #expect(state(.neoWaves, .none) == .staticBaseline(.neoWaves))
+        // The Speaker style keeps its own source, whatever the Neo styles show.
+        #expect(state(.speaker, .none, speaker: .outputAndInput) == .levels(output: .level(0.5), input: .level(0.75)))
+        #expect(MenuBarIconState.baseline(style: .speaker, volume: 0.5, muted: false, levelSource: .none) == .levels(output: .level(0.5), input: nil))
+    }
+
+    @Test("Every style and level source shows levels exactly when media keys leave the icon alone")
+    func styleSwitching() {
+        for style in MenuBarIconStyle.allCases {
+            for neoSource in MenuBarLevelSource.allCases {
+                for speakerSource in MenuBarLevelSource.allCases where speakerSource != .none {
+                    let state = MenuBarIconState.baseline(
+                        style: style, volume: 0.5, muted: false,
+                        levelSource: speakerSource, neoLevelSource: neoSource, input: .level(0.75)
+                    )
+                    #expect(state.showsLevels == style.showsLevel(neoLevelSource: neoSource), "\(style) \(neoSource)")
+                }
+            }
+        }
+    }
 }
 
 @Suite("MenuBarIconState.baseline — non-speaker styles (static)")

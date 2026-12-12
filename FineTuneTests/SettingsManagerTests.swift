@@ -446,16 +446,57 @@ struct DeviceIconOverrideTests {
 @Suite("MenuBarIconStyle — Enumeration")
 struct MenuBarIconStyleTests {
 
-    @Test("allCases has 5 styles")
+    @Test("allCases has 6 styles")
     func allCasesCount() {
-        #expect(MenuBarIconStyle.allCases.count == 5)
+        #expect(MenuBarIconStyle.allCases.count == 6)
     }
 
-    @Test("Only 'default' has no system symbol")
+    @Test("Only the Neo styles have no system symbol")
     func defaultNotSystemSymbol() {
-        #expect(MenuBarIconStyle.default.systemSymbolName == nil)
-        for style in MenuBarIconStyle.allCases where style != .default {
-            #expect(style.systemSymbolName != nil, "Style \(style.rawValue) has no symbol")
+        for style in MenuBarIconStyle.allCases {
+            #expect((style.systemSymbolName == nil) == style.usesNeoLevelSource, "Style \(style.rawValue)")
+        }
+    }
+
+    @Test("The Neo styles are read out as Neo and Neo Waves; the others by their stored name")
+    func accessibilityNames() {
+        #expect(MenuBarIconStyle.default.accessibilityName == "Neo")
+        #expect(MenuBarIconStyle.default.rawValue == "Default")
+        #expect(MenuBarIconStyle.neoWaves.accessibilityName == "Neo Waves")
+        #expect(MenuBarIconStyle.speaker.accessibilityName == "Speaker")
+    }
+
+    @Test("Settings stored before Neo levels keep their look")
+    func neoLevelSourceCarriesOver() throws {
+        let stored = Data(#"{"menuBarIconStyle":"Default","menuBarLevelSource":"input"}"#.utf8)
+        let settings = try JSONDecoder().decode(AppSettings.self, from: stored)
+        #expect(settings.menuBarIconStyle == .default)
+        #expect(settings.menuBarNeoLevelSource == .none)
+        #expect(settings.menuBarLevelSource == .input)
+        let speaker = try JSONDecoder().decode(AppSettings.self, from: Data(#"{"menuBarIconStyle":"Speaker"}"#.utf8))
+        #expect(speaker.menuBarLevelSource == .output)
+    }
+
+    @Test("Neo Waves and the Neo level source survive a round-trip")
+    func neoSettingsRoundTrip() throws {
+        var settings = AppSettings()
+        settings.menuBarIconStyle = .neoWaves
+        settings.menuBarNeoLevelSource = .outputAndInput
+        let decoded = try JSONDecoder().decode(AppSettings.self, from: JSONEncoder().encode(settings))
+        #expect(decoded.menuBarIconStyle == .neoWaves)
+        #expect(decoded.menuBarNeoLevelSource == .outputAndInput)
+        #expect(decoded.menuBarLevelSource == .output)
+    }
+
+    @Test("Media keys flash the device icon only where the icon does not show the level")
+    func flashRule() {
+        for source in MenuBarLevelSource.allCases {
+            #expect(MenuBarIconStyle.speaker.showsLevel(neoLevelSource: source))
+            #expect(MenuBarIconStyle.default.showsLevel(neoLevelSource: source) == (source != .none))
+            #expect(MenuBarIconStyle.neoWaves.showsLevel(neoLevelSource: source) == (source != .none))
+            for style in [MenuBarIconStyle.device, .waveform, .equalizer] {
+                #expect(!style.showsLevel(neoLevelSource: source))
+            }
         }
     }
 

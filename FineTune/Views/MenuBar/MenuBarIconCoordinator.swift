@@ -52,10 +52,10 @@ final class MenuBarIconCoordinator: MediaKeyIconFlashing {
         appliedState = nil
     }
 
-    /// Media keys flash the device icon, except in the Speaker style: there the icon itself
-    /// shows the level that the key just changed.
+    /// Media keys flash the device icon, except where the icon itself shows the level that
+    /// the key just changed.
     func flashDevice() {
-        guard settings.appSettings.menuBarIconStyle != .speaker else { return }
+        guard !settings.appSettings.menuBarIconStyle.showsLevel(neoLevelSource: settings.appSettings.menuBarNeoLevelSource) else { return }
         flash()
     }
 
@@ -96,6 +96,7 @@ final class MenuBarIconCoordinator: MediaKeyIconFlashing {
             muted: muted,
             deviceSymbol: currentDeviceSymbol(),
             levelSource: settings.appSettings.menuBarLevelSource,
+            neoLevelSource: settings.appSettings.menuBarNeoLevelSource,
             input: Self.inputLevel(from: deviceVolumeMonitor)
         )
     }
@@ -163,6 +164,7 @@ final class MenuBarIconCoordinator: MediaKeyIconFlashing {
             _ = deviceVolumeMonitor.inputMuteStates[inputID]
             _ = settings.appSettings.menuBarIconStyle
             _ = settings.appSettings.menuBarLevelSource
+            _ = settings.appSettings.menuBarNeoLevelSource
             _ = settings.appSettings.hudStyle
             _ = settings.devicePriorityOrder
             // Deliberate dependency so the device-style icon refreshes when the user picks a new symbol; explicit because observation granularity is per stored property.

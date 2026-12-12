@@ -216,6 +216,7 @@ struct FineTuneApp: App {
                 overrideForUID: { settings.getDeviceIconOverride(for: $0) }
             ),
             levelSource: settings.appSettings.menuBarLevelSource,
+            neoLevelSource: settings.appSettings.menuBarNeoLevelSource,
             input: MenuBarIconCoordinator.inputLevel(from: engine.deviceVolumeMonitor as! DeviceVolumeMonitor)
         )
         // The fallback must go through the shared canvas too, or the status

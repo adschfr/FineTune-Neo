@@ -6,6 +6,7 @@ import AppKit
 
 enum MenuBarIconStyle: String, Codable, CaseIterable, Identifiable {
     case `default` = "Default"
+    case neoWaves = "NeoWaves"
     case speaker = "Speaker"
     case device = "Device"
     case waveform = "Waveform"
@@ -16,22 +17,48 @@ enum MenuBarIconStyle: String, Codable, CaseIterable, Identifiable {
     /// Shown by the Device style until the output device's symbol is known.
     static let defaultDeviceSymbol = "headphones"
 
-    /// SF Symbol for this style in the settings; nil for Default, which draws the Neo glyph.
+    /// SF Symbol for this style in the settings; nil for the styles that draw the Neo glyph.
     var systemSymbolName: String? {
         switch self {
-        case .default: return nil
+        case .default, .neoWaves: return nil
         case .speaker: return "speaker.wave.2.fill"
         case .device: return Self.defaultDeviceSymbol
         case .waveform: return "waveform"
         case .equalizer: return "slider.vertical.3"
         }
     }
+
+    /// Default keeps its stored value from before it drew the Neo glyph.
+    var accessibilityName: String {
+        switch self {
+        case .default:  return "Neo"
+        case .neoWaves: return "Neo Waves"
+        default:        return rawValue
+        }
+    }
+
+    /// The Neo styles keep their own level source: it is None unless chosen, so the
+    /// Default style stays still for everyone who had it before it could show levels.
+    var usesNeoLevelSource: Bool {
+        self == .default || self == .neoWaves
+    }
+
+    /// Whether the icon shows the level that media keys change; then they do not flash
+    /// the device icon.
+    func showsLevel(neoLevelSource: MenuBarLevelSource) -> Bool {
+        switch self {
+        case .speaker:              return true
+        case .default, .neoWaves:   return neoLevelSource != .none
+        case .device, .waveform, .equalizer: return false
+        }
+    }
 }
 
 // MARK: - Menu Bar Level Source
 
-/// What the Speaker icon style shows in the menu bar.
+/// What the Speaker and Neo icon styles show in the menu bar. None is offered only for the Neo styles.
 nonisolated enum MenuBarLevelSource: String, Codable, CaseIterable, Identifiable, CustomStringConvertible {
+    case none
     case output
     case outputAndInput
     case input
@@ -40,6 +67,7 @@ nonisolated enum MenuBarLevelSource: String, Codable, CaseIterable, Identifiable
 
     var description: String {
         switch self {
+        case .none:           return "None"
         case .output:         return "Output"
         case .outputAndInput: return "Output and Input"
         case .input:          return "Input"

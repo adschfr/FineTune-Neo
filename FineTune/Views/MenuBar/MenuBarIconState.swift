@@ -10,8 +10,17 @@ nonisolated enum MenuBarIconImage: Equatable {
     case systemSymbol(String)
     /// The FineTune Neo glyph (NeoGlyph).
     case neo
-    /// Speaker and microphone glyphs with their levels, side by side when both are set.
-    case levels(output: MenuBarLevel?, input: MenuBarLevel?)
+    /// The Neo glyph with its three waves lit.
+    case neoWaves
+    /// Output and microphone glyphs with their levels, side by side when both are set.
+    case levels(output: MenuBarLevel?, input: MenuBarLevel?, glyph: MenuBarOutputGlyph = .speaker)
+}
+
+/// What shows the output level: the system speaker, the Neo glyph's ring and cap, or its waves.
+nonisolated enum MenuBarOutputGlyph: Equatable {
+    case speaker
+    case neo
+    case neoWaves
 }
 
 /// The level one glyph of the Speaker style shows.
@@ -60,12 +69,12 @@ nonisolated enum VolumeBucket: Equatable {
 }
 
 nonisolated enum MenuBarIconState: Equatable {
-    case levels(output: MenuBarLevel?, input: MenuBarLevel?)
+    case levels(output: MenuBarLevel?, input: MenuBarLevel?, glyph: MenuBarOutputGlyph = .speaker)
     case device(symbol: String)
     case staticBaseline(MenuBarIconImage)
     case deviceFlash(symbol: String)
 
-    /// True for the Speaker style, whose image changes with every level change.
+    /// True for the styles whose image changes with every level change.
     var showsLevels: Bool {
         if case .levels = self { return true }
         return false
@@ -73,7 +82,7 @@ nonisolated enum MenuBarIconState: Equatable {
 
     var image: MenuBarIconImage {
         switch self {
-        case .levels(let output, let input): return .levels(output: output, input: input)
+        case .levels(let output, let input, let glyph): return .levels(output: output, input: input, glyph: glyph)
         case .device(let symbol):        return .systemSymbol(symbol)
         case .staticBaseline(let image): return image
         case .deviceFlash(let symbol):   return .systemSymbol(symbol)
@@ -90,20 +99,28 @@ extension MenuBarIconState {
         muted: Bool,
         deviceSymbol: String = MenuBarIconStyle.defaultDeviceSymbol,
         levelSource: MenuBarLevelSource = .output,
+        neoLevelSource: MenuBarLevelSource = .none,
         input: MenuBarLevel = .muted
     ) -> MenuBarIconState {
+        let output = MenuBarLevel.reading(volume: volume, muted: muted)
+        func levels(_ source: MenuBarLevelSource, _ glyph: MenuBarOutputGlyph) -> MenuBarIconState? {
+            switch source {
+            case .none:           return nil
+            case .output:         return .levels(output: output, input: nil, glyph: glyph)
+            case .outputAndInput: return .levels(output: output, input: input, glyph: glyph)
+            case .input:          return .levels(output: nil, input: input, glyph: glyph)
+            }
+        }
         switch style {
         case .speaker:
-            let output = MenuBarLevel.reading(volume: volume, muted: muted)
-            switch levelSource {
-            case .output:         return .levels(output: output, input: nil)
-            case .outputAndInput: return .levels(output: output, input: input)
-            case .input:          return .levels(output: nil, input: input)
-            }
+            // The Speaker style does not offer None.
+            return levels(levelSource, .speaker) ?? .levels(output: output, input: nil)
         case .device:
             return .device(symbol: deviceSymbol)
         case .default:
-            return .staticBaseline(.neo)
+            return levels(neoLevelSource, .neo) ?? .staticBaseline(.neo)
+        case .neoWaves:
+            return levels(neoLevelSource, .neoWaves) ?? .staticBaseline(.neoWaves)
         case .waveform:
             return .staticBaseline(.systemSymbol("waveform"))
         case .equalizer:

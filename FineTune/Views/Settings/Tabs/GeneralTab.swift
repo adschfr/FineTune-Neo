@@ -78,17 +78,18 @@ struct GeneralTab: View {
             SettingsRowDivider()
             SettingsRow(
                 "Level Shown",
-                description: "With the speaker icon style: the output volume, the microphone level, or both"
+                description: "Show the output volume, microphone level, or both in the menu bar."
             ) {
-                Picker("", selection: $settings.appSettings.menuBarLevelSource) {
-                    ForEach(MenuBarLevelSource.allCases) { source in
+                let neo = settings.appSettings.menuBarIconStyle.usesNeoLevelSource
+                Picker("", selection: neo ? $settings.appSettings.menuBarNeoLevelSource : $settings.appSettings.menuBarLevelSource) {
+                    ForEach(MenuBarLevelSource.allCases.filter { neo || $0 != .none }) { source in
                         Text(source.description).tag(source)
                     }
                 }
                 .pickerStyle(.menu)
                 .labelsHidden()
                 .fixedSize()
-                .disabled(settings.appSettings.menuBarIconStyle != .speaker)
+                .disabled(!neo && settings.appSettings.menuBarIconStyle != .speaker)
             }
             SettingsRowDivider()
             ScrollVolumeSettingsRows(settings: settings)

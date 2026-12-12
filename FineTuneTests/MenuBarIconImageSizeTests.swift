@@ -16,8 +16,13 @@ struct MenuBarIconImageSizeTests {
         images += [0, 0.1, 1.0 / 3.0, 0.5, 0.9, 1].flatMap { level -> [MenuBarIconImage] in
             [.levels(output: .level(level), input: nil), .levels(output: nil, input: .level(level))]
         }
-        images += MenuBarIconStyle.allCases.map {
-            MenuBarIconState.baseline(style: $0, volume: 0.5, muted: false).image
+        images += MenuBarIconStyle.allCases.flatMap { style in
+            MenuBarLevelSource.allCases.filter { $0 != .outputAndInput }.map {
+                MenuBarIconState.baseline(style: style, volume: 0.5, muted: false, levelSource: $0 == .none ? .output : $0, neoLevelSource: $0).image
+            }
+        }
+        for glyph in [MenuBarOutputGlyph.neo, .neoWaves] {
+            images += [MenuBarLevel.muted, .level(0), .level(0.3), .level(0.6), .level(1)].map { .levels(output: $0, input: nil, glyph: glyph) }
         }
         images += DeviceIconCatalog.categories.flatMap(\.entries).map { .systemSymbol($0.symbol) }
         // Resolver fallbacks not in the catalog (AudioDeviceID.iconSymbol / TransportType.defaultIconSymbol).
@@ -48,14 +53,16 @@ struct MenuBarIconImageSizeTests {
 
     @Test("output and input together share one wider size, whatever their levels")
     func pairSharesOneSize() throws {
-        let canonical = MenuBarIconImage.levelsCanvasSize(output: true, input: true)
-        #expect(canonical.width > MenuBarIconImage.canvasSize.width)
-        #expect(canonical.height == MenuBarIconImage.canvasSize.height)
-        let readings: [MenuBarLevel] = [.muted, .level(0), .level(0.4), .level(1)]
-        for output in readings {
-            for input in readings {
-                let rendered = try #require(MenuBarIconImage.levels(output: output, input: input).nsImage())
-                #expect(rendered.size == canonical, "\(output) / \(input) is \(rendered.size)")
+        for glyph in [MenuBarOutputGlyph.speaker, .neo, .neoWaves] {
+            let canonical = MenuBarIconImage.levelsCanvasSize(output: true, input: true, glyph: glyph)
+            #expect(canonical.width > MenuBarIconImage.canvasSize.width)
+            #expect(canonical.height == MenuBarIconImage.canvasSize.height)
+            let readings: [MenuBarLevel] = [.muted, .level(0), .level(0.4), .level(1)]
+            for output in readings {
+                for input in readings {
+                    let rendered = try #require(MenuBarIconImage.levels(output: output, input: input, glyph: glyph).nsImage())
+                    #expect(rendered.size == canonical, "\(glyph) \(output) / \(input) is \(rendered.size)")
+                }
             }
         }
     }
@@ -200,6 +207,82 @@ struct MenuBarIconImagePixelAlignmentTests {
         let last = try #require(row.lastIndex { $0 > 0.01 })
         #expect(row[first] > 0.99 && row[last] > 0.99)
         #expect(last - first + 1 == Int(NeoGlyph.side * 2))
+    }
+
+    @Test("The Neo waves fit the speaker slot")
+    func wavesFitTheSlot() {
+        let margin = (MenuBarIconImage.speakerSlotWidth - NeoGlyph.wavesReach) / 2
+        #expect(NeoGlyph.wavesTileX(slotWidth: MenuBarIconImage.speakerSlotWidth) == margin)
+        // Moving the tile onto whole pixels shifts it by up to half a point on a 1x screen.
+        #expect(margin >= 0.5)
+    }
+
+    /// Images with the Neo glyph in the shape they reach the status bar, each with the same
+    /// glyph drawn into a wider image where nothing can be cut off.
+    private var neoImagesAndUnclipped: [(MenuBarIconImage, NSImage)] {
+        let slot = MenuBarIconImage.speakerSlotWidth
+        let wavesX = NeoGlyph.wavesTileX(slotWidth: slot)
+        let ringsX = (slot - NeoGlyph.side) / 2
+        func wide(_ tileX: CGFloat, _ look: NeoGlyph.Look, waves: Int? = nil) -> NSImage {
+            MenuBarIconImage.neoImage(width: slot + 6, tileX: tileX + 3, look: look, litWaves: waves)
+        }
+        return [
+            (.neoWaves, wide(wavesX, .plain, waves: 3)),
+            (.levels(output: .level(1), input: nil, glyph: .neoWaves), wide(wavesX, .plain, waves: 3)),
+            (.levels(output: .muted, input: nil, glyph: .neoWaves), wide(wavesX, .muted)),
+            (.neo, wide(ringsX, .plain)),
+            (.levels(output: .level(1), input: nil, glyph: .neo), wide(ringsX, .rings(lit: 2))),
+            (.levels(output: .muted, input: nil, glyph: .neo), wide(ringsX, .muted)),
+        ]
+    }
+
+    @Test("Nothing of the Neo glyphs is cut off on 1x or 2x screens, on whole or half points",
+          arguments: [1, 2], [0, 0.5])
+    func neoNothingCutOff(scale: Int, offset: CGFloat) throws {
+        let size = NSSize(width: 40, height: 24)
+        for (image, unclipped) in neoImagesAndUnclipped {
+            let icon = try #require(image.nsImage())
+            let origin = NSPoint(x: 5 + offset, y: 3 + offset)
+            let drawn = try #require(pixels({ icon.draw(in: NSRect(origin: origin, size: icon.size)) }, size: size, scale: scale))
+            let reference = try #require(pixels({
+                unclipped.draw(in: NSRect(origin: NSPoint(x: origin.x - 3, y: origin.y), size: unclipped.size))
+            }, size: size, scale: scale))
+            #expect(inkTotal(drawn) > 0)
+            #expect(abs(inkTotal(drawn) - inkTotal(reference)) < 0.05, "\(image) at \(scale)x, offset \(offset)")
+        }
+    }
+
+    @Test("The Neo tile stays on the same pixels when mute toggles", arguments: [1, 2], [0, 0.5])
+    func neoTileStaysWhenMuting(scale: Int, offset: CGFloat) throws {
+        let size = NSSize(width: 40, height: 24)
+        for glyph in [MenuBarOutputGlyph.neo, .neoWaves] {
+            func box(_ level: MenuBarLevel) throws -> [Int] {
+                let icon = try #require(MenuBarIconImage.levels(output: level, input: nil, glyph: glyph).nsImage())
+                let data = try #require(pixels({
+                    icon.draw(in: NSRect(origin: NSPoint(x: 5 + offset, y: 3 + offset), size: icon.size))
+                }, size: size, scale: scale))
+                return try tileBox(data, size: size, scale: scale)
+            }
+            let muted = try box(.muted)
+            let playing = try box(.level(1))
+            #expect(muted == playing, "\(glyph): \(muted) vs \(playing)")
+        }
+    }
+
+    private func inkTotal(_ data: Data) -> Double {
+        stride(from: 3, to: data.count, by: 4).reduce(0) { $0 + Double(data[$1]) / 255 }
+    }
+
+    /// Leftmost column with ink, and the top and bottom rows with ink in the tile's width
+    /// from there: the outer wave reaches above and below the tile.
+    private func tileBox(_ data: Data, size: NSSize, scale: Int) throws -> [Int] {
+        let width = Int(size.width) * scale, height = Int(size.height) * scale
+        let bytesPerRow = data.count / height
+        func inked(_ x: Int, _ y: Int) -> Bool { data[y * bytesPerRow + x * 4 + 3] > 8 }
+        let left = try #require((0..<width).first { x in (0..<height).contains { inked(x, $0) } })
+        let tile = left..<(left + Int(NeoGlyph.side) * scale)
+        let rows = (0..<height).filter { y in tile.contains { inked($0, y) } }
+        return [left, try #require(rows.first), try #require(rows.last)]
     }
 
     /// Draws an image into a bitmap with the given pixels per point and returns its bytes.

@@ -34,7 +34,7 @@ private struct IconOption: View {
                 if let symbol = style.systemSymbolName {
                     Image(systemName: symbol)
                         .font(.system(size: 14))
-                } else if let neo = MenuBarIconImage.neo.nsImage() {
+                } else if let neo = MenuBarIconState.baseline(style: style, volume: 1, muted: false).image.nsImage() {
                     Image(nsImage: neo)
                         .renderingMode(.template)
                 }
@@ -52,7 +52,7 @@ private struct IconOption: View {
             }
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(style.rawValue)
+        .accessibilityLabel(style.accessibilityName)
     }
 }
 

@@ -69,9 +69,15 @@ extension MenuBarIconImage {
             source = NSImage(systemSymbolName: name, accessibilityDescription: accessibilityDescription)?
                 .withSymbolConfiguration(Self.symbolConfiguration)
         case .neo:
-            return Self.neoImage(accessibilityDescription: accessibilityDescription)
-        case .levels(let output, let input):
-            return Self.levelsImage(output: output, input: input, accessibilityDescription: accessibilityDescription)
+            let image = Self.neoImage(width: Self.canvasSize.width, tileX: (Self.canvasSize.width - NeoGlyph.side) / 2, look: .plain)
+            image.accessibilityDescription = accessibilityDescription
+            return image
+        case .neoWaves:
+            let image = Self.neoImage(width: Self.canvasSize.width, tileX: NeoGlyph.wavesTileX(slotWidth: Self.speakerSlotWidth), look: .plain, litWaves: 3)
+            image.accessibilityDescription = accessibilityDescription
+            return image
+        case .levels(let output, let input, let glyph):
+            return Self.levelsImage(output: output, input: input, glyph: glyph, accessibilityDescription: accessibilityDescription)
         }
         guard let source else { return nil }
 
@@ -93,22 +99,22 @@ extension MenuBarIconImage {
         return image
     }
 
-    /// The tile is centred on the canvas like `app.fill` on its alignment rect.
-    private static func neoImage(accessibilityDescription: String) -> NSImage {
-        let canvas = canvasSize
-        let tileOrigin = NSPoint(x: (canvas.width - NeoGlyph.side) / 2, y: (canvas.height - NeoGlyph.side) / 2)
-        let image = NSImage(size: canvas, flipped: false) { _ in
+    /// The Neo glyph in an image as high as the canvas, its tile at `tileX` and centred
+    /// vertically like `app.fill` on its alignment rect. Waves are drawn when `litWaves` is set.
+    static func neoImage(width: CGFloat, tileX: CGFloat, look: NeoGlyph.Look, litWaves: Int? = nil) -> NSImage {
+        let height = canvasSize.height
+        let tileOrigin = NSPoint(x: tileX, y: (height - NeoGlyph.side) / 2)
+        let image = NSImage(size: NSSize(width: width, height: height), flipped: false) { _ in
             guard let context = NSGraphicsContext.current?.cgContext else { return false }
             let deviceTransform = Self.currentDeviceTransform()
-            NeoGlyph.draw(
-                in: context,
-                at: Self.pixelAligned(tileOrigin, deviceTransform: deviceTransform),
-                geometry: NeoGlyph.geometry(deviceScale: abs(deviceTransform.a))
-            )
+            let origin = Self.pixelAligned(tileOrigin, deviceTransform: deviceTransform)
+            NeoGlyph.draw(in: context, at: origin, geometry: NeoGlyph.geometry(deviceScale: abs(deviceTransform.a)), look: look)
+            if let litWaves {
+                NeoGlyph.drawWaves(in: context, tileOrigin: origin, lit: litWaves)
+            }
             return true
         }
         image.isTemplate = true
-        image.accessibilityDescription = accessibilityDescription
         return image
     }
 }
@@ -127,10 +133,16 @@ extension MenuBarIconImage {
     /// Width of `mic.and.signal.meter.fill`: 19 on macOS 27. The microphone sits at its right.
     static let microphoneSlotWidth = fitted(minimum: 19, natural: microphoneGlyphSizes.map(\.width))
     static let slotGap: CGFloat = 4
+    /// Next to the microphone, the Neo glyph without waves takes only its own width.
+    static let neoPairSlotWidth: CGFloat = NeoGlyph.side + 2
 
-    static func levelsCanvasSize(output: Bool, input: Bool) -> NSSize {
+    static func outputSlotWidth(_ glyph: MenuBarOutputGlyph, paired: Bool) -> CGFloat {
+        glyph == .neo && paired ? neoPairSlotWidth : speakerSlotWidth
+    }
+
+    static func levelsCanvasSize(output: Bool, input: Bool, glyph: MenuBarOutputGlyph = .speaker) -> NSSize {
         guard output, input else { return canvasSize }
-        return NSSize(width: speakerSlotWidth + slotGap + microphoneSlotWidth, height: canvasSize.height)
+        return NSSize(width: outputSlotWidth(glyph, paired: true) + slotGap + microphoneSlotWidth, height: canvasSize.height)
     }
 
     /// One image of a glyph and the weight it is drawn with. The weights of a glyph add up to 1.
@@ -153,14 +165,18 @@ extension MenuBarIconImage {
     }
 
     private static func layers(symbol: String, steps: Int, level: Double) -> [LevelLayer] {
-        let (lit, next) = litLayers(level: level, steps: steps)
-        func image(_ count: Int) -> NSImage? {
+        layers(steps: steps, level: level) { count in
             NSImage(
                 systemSymbolName: symbol,
                 variableValue: variableValue(lit: count, of: steps),
                 accessibilityDescription: nil
             )?.withSymbolConfiguration(symbolConfiguration)
         }
+    }
+
+    /// The image with `lit` steps lit, blended with the next step as far as the level reaches into it.
+    private static func layers(steps: Int, level: Double, image: (Int) -> NSImage?) -> [LevelLayer] {
+        let (lit, next) = litLayers(level: level, steps: steps)
         guard let base = image(lit) else { return [] }
         guard next > 0, let upper = image(lit + 1) else { return [LevelLayer(image: base, weight: 1)] }
         return [LevelLayer(image: base, weight: 1 - next), LevelLayer(image: upper, weight: next)]
@@ -179,6 +195,29 @@ extension MenuBarIconImage {
         }
     }
 
+    /// The Neo glyph keeps its tile where it is when mute toggles.
+    private static func neoLayers(_ level: MenuBarLevel, waves: Bool, slotWidth: CGFloat) -> [LevelLayer] {
+        let tileX = waves ? NeoGlyph.wavesTileX(slotWidth: slotWidth) : (slotWidth - NeoGlyph.side) / 2
+        switch level {
+        case .muted:
+            return [LevelLayer(image: neoImage(width: slotWidth, tileX: tileX, look: .muted), weight: 1)]
+        case .level(let value):
+            return layers(steps: waves ? 3 : 2, level: value) { lit in
+                waves
+                    ? neoImage(width: slotWidth, tileX: tileX, look: .plain, litWaves: lit)
+                    : neoImage(width: slotWidth, tileX: tileX, look: .rings(lit: lit))
+            }
+        }
+    }
+
+    private static func outputLayers(_ level: MenuBarLevel, glyph: MenuBarOutputGlyph, slotWidth: CGFloat) -> [LevelLayer] {
+        switch glyph {
+        case .speaker:  return speakerLayers(level)
+        case .neo:      return neoLayers(level, waves: false, slotWidth: slotWidth)
+        case .neoWaves: return neoLayers(level, waves: true, slotWidth: slotWidth)
+        }
+    }
+
     private static func microphoneLayers(_ level: MenuBarLevel) -> [LevelLayer] {
         switch level {
         case .muted:            return plain("mic.slash.fill")
@@ -186,8 +225,9 @@ extension MenuBarIconImage {
         }
     }
 
-    private static func levelsImage(output: MenuBarLevel?, input: MenuBarLevel?, accessibilityDescription: String) -> NSImage? {
-        let canvas = levelsCanvasSize(output: output != nil, input: input != nil)
+    private static func levelsImage(output: MenuBarLevel?, input: MenuBarLevel?, glyph: MenuBarOutputGlyph, accessibilityDescription: String) -> NSImage? {
+        let canvas = levelsCanvasSize(output: output != nil, input: input != nil, glyph: glyph)
+        let outputSlot = outputSlotWidth(glyph, paired: output != nil && input != nil)
         var placed: [(layers: [LevelLayer], origin: NSPoint)] = []
 
         func place(_ layers: [LevelLayer], slotX: CGFloat, slotWidth: CGFloat, alignRight: Bool, nudge: CGFloat = 0) -> Bool {
@@ -199,12 +239,12 @@ extension MenuBarIconImage {
         }
 
         if let output {
-            guard place(speakerLayers(output), slotX: 0, slotWidth: speakerSlotWidth, alignRight: false) else { return nil }
+            guard place(outputLayers(output, glyph: glyph, slotWidth: outputSlot), slotX: 0, slotWidth: outputSlot, alignRight: false) else { return nil }
         }
         if let input {
             // Alone, the microphone slot is centred in the shared canvas.
             let slotX = output != nil
-                ? speakerSlotWidth + slotGap
+                ? outputSlot + slotGap
                 : ((canvas.width - microphoneSlotWidth) / 2).rounded(.down)
             // The crossed-out microphone sits half a point further left in its glyph than the
             // one next to the meter; the nudge keeps it in place when mute toggles.
