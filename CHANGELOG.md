@@ -4,6 +4,11 @@ FineTune Neo versions follow YEAR.MONTH.N: the year and month of the release, th
 
 ## 2026.12.2 (2026-12-08)
 
+### Added
+
+- Two new menu bar icons. **Neo Waves** adds sound waves to the Neo speaker, and **Neo + Device** shows your current output device alongside it.
+- **Neo** and **Neo Waves** can now show your output volume, microphone level or both. You can turn this on under **Level Shown** in Settings.
+
 ### Fixed
 
 - Apps set to **Multi** now stay on the outputs you picked when you connect headphones or change the default output.
@@ -23,6 +28,7 @@ FineTune Neo versions follow YEAR.MONTH.N: the year and month of the release, th
 
 ### Changed
 
+- The default menu bar icon is now the FineTune Neo speaker.
 - The app now uses the name FineTune Neo throughout, including its permission dialogs and the menu bar.
 
 
