@@ -43,6 +43,12 @@ I maintain Neo on my own, so please keep it to one or two open pull requests at 
 5. Commit your changes
 6. Push to your fork and open a pull request
 
+### AI-assisted contributions
+
+I use AI tools to develop FineTune Neo, and you're welcome to use them too. Please mention in your pull request whether you used AI tools and what they helped with.
+
+Whatever tools you use, please explain what your change does, why it's useful and how you tested it. If there's anything you couldn't test yourself, please mention that too.
+
 ## Code Style
 
 - Follow existing patterns in the codebase
