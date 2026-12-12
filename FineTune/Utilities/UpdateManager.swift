@@ -10,7 +10,6 @@ final class UpdateManager: NSObject, ObservableObject {
     private let updaterController: SPUStandardUpdaterController
     private let logger = Logger(subsystem: Bundle.main.bundleIdentifier ?? "com.finetuneapp.FineTune", category: "UpdateManager")
 
-    @Published var canCheckForUpdates = false
 
     override init() {
         // Create the updater controller without auto-starting (prevents popup on launch)
@@ -30,11 +29,6 @@ final class UpdateManager: NSObject, ObservableObject {
         } catch {
             logger.error("Could not start the updater: \(error.localizedDescription, privacy: .public)")
         }
-
-        // Observe when updates can be checked
-        updaterController.updater.publisher(for: \.canCheckForUpdates)
-            .receive(on: DispatchQueue.main)
-            .assign(to: &$canCheckForUpdates)
     }
 
     /// Check for updates manually
@@ -46,12 +40,6 @@ final class UpdateManager: NSObject, ObservableObject {
     var automaticallyChecksForUpdates: Bool {
         get { updaterController.updater.automaticallyChecksForUpdates }
         set { updaterController.updater.automaticallyChecksForUpdates = newValue }
-    }
-
-    /// Whether to automatically download updates
-    var automaticallyDownloadsUpdates: Bool {
-        get { updaterController.updater.automaticallyDownloadsUpdates }
-        set { updaterController.updater.automaticallyDownloadsUpdates = newValue }
     }
 
     /// Last update check date
