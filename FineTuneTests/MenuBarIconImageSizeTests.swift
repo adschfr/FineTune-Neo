@@ -16,7 +16,7 @@ struct MenuBarIconImageSizeTests {
         images += [0, 0.1, 1.0 / 3.0, 0.5, 0.9, 1].flatMap { level -> [MenuBarIconImage] in
             [.levels(output: .level(level), input: nil), .levels(output: nil, input: .level(level))]
         }
-        images += MenuBarIconStyle.allCases.flatMap { style in
+        images += MenuBarIconStyle.allCases.filter { $0 != .neoDevice }.flatMap { style in
             MenuBarLevelSource.allCases.filter { $0 != .outputAndInput }.map {
                 MenuBarIconState.baseline(style: style, volume: 0.5, muted: false, levelSource: $0 == .none ? .output : $0, neoLevelSource: $0).image
             }
@@ -41,6 +41,24 @@ struct MenuBarIconImageSizeTests {
             let rendered = try #require(image.nsImage(), "\(image) produced no NSImage")
             #expect(rendered.size == canonical, "\(image) is \(rendered.size), canonical is \(canonical)")
         }
+    }
+
+    @Test("Neo + Device has one width for every device symbol")
+    func neoDeviceSharesOneSize() throws {
+        let expected = MenuBarIconImage.neoDeviceCanvasSize
+        #expect(expected.height == MenuBarIconImage.canvasSize.height)
+        for symbol in MenuBarIconImageSizeTests.deviceSymbols {
+            let rendered = try #require(MenuBarIconImage.neoDevice(symbol: symbol).nsImage(), "\(symbol)")
+            #expect(rendered.size == expected, "\(symbol) is \(rendered.size)")
+        }
+    }
+
+    static var deviceSymbols: [String] {
+        DeviceIconCatalog.categories.flatMap(\.entries).map(\.symbol) + [
+            "macstudio.fill", "macmini.fill", "macbook", "desktopcomputer", "display",
+            "appletv", "homepod", "homepodmini", "airplayaudio", "bolt.horizontal",
+            "tv", "speaker.wave.2", "hifispeaker",
+        ]
     }
 
     @Test("shared size never downscales the widest speaker symbol")
@@ -266,6 +284,35 @@ struct MenuBarIconImagePixelAlignmentTests {
             let muted = try box(.muted)
             let playing = try box(.level(1))
             #expect(muted == playing, "\(glyph): \(muted) vs \(playing)")
+        }
+    }
+
+    @Test("Nothing of Neo + Device is cut off, for any device, on 1x or 2x screens, on whole or half points",
+          arguments: [1, 2], [0, 0.5])
+    func neoDeviceNothingCutOff(scale: Int, offset: CGFloat) throws {
+        let size = NSSize(width: 60, height: 24)
+        let origin = NSPoint(x: 5 + offset, y: 3 + offset)
+        let slot = MenuBarIconImage.canvasSize
+        let tile = MenuBarIconImage.neoImage(width: MenuBarIconImage.neoDeviceSlotX, tileX: MenuBarIconImage.neoDeviceTileX, look: .plain)
+        for symbol in MenuBarIconImageSizeTests.deviceSymbols {
+            let icon = try #require(MenuBarIconImage.neoDevice(symbol: symbol).nsImage())
+            let source = try #require(NSImage(systemSymbolName: symbol, accessibilityDescription: nil)?
+                .withSymbolConfiguration(MenuBarIconImage.symbolConfiguration))
+            let drawn = try #require(pixels({ icon.draw(in: NSRect(origin: origin, size: icon.size)) }, size: size, scale: scale))
+            // Tile and device drawn where the icon puts them, without its bounds to clip them.
+            let reference = try #require(pixels({
+                tile.draw(in: NSRect(origin: origin, size: tile.size))
+                let scaleDown = min(1, slot.width / source.size.width, slot.height / source.size.height)
+                let height = source.size.height * scaleDown
+                let baseline = MenuBarIconImage.baselineOriginY(for: source, scale: scaleDown, canvasHeight: slot.height)
+                let place = NSPoint(
+                    x: origin.x + MenuBarIconImage.neoDeviceSlotX,
+                    y: origin.y + min(max(baseline, 0), slot.height - height)
+                )
+                let aligned = MenuBarIconImage.pixelAligned(place, deviceTransform: MenuBarIconImage.currentDeviceTransform())
+                source.draw(in: NSRect(origin: aligned, size: NSSize(width: source.size.width * scaleDown, height: source.size.height * scaleDown)))
+            }, size: size, scale: scale))
+            #expect(abs(inkTotal(drawn) - inkTotal(reference)) < 0.05, "\(symbol) at \(scale)x, offset \(offset)")
         }
     }
 

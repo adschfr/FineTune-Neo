@@ -184,6 +184,27 @@ struct SpeakerBaselineTests {
         #expect(MenuBarIconState.baseline(style: .speaker, volume: 0.5, muted: false, levelSource: .none) == .levels(output: .level(0.5), input: nil))
     }
 
+    @Test("Neo + Device shows the Neo glyph and the device, whatever the volume and level sources")
+    func neoDevice() {
+        let expected = MenuBarIconState.staticBaseline(.neoDevice(symbol: "airpodspro"))
+        for muted in [false, true] {
+            for source in MenuBarLevelSource.allCases {
+                #expect(MenuBarIconState.baseline(
+                    style: .neoDevice, volume: 0.5, muted: muted, deviceSymbol: "airpodspro",
+                    levelSource: source == .none ? .output : source, neoLevelSource: source, input: .level(0.75)
+                ) == expected)
+            }
+        }
+    }
+
+    @Test("A flash still running when the style changes to Neo + Device does not show")
+    func flashOnlyWhereStyleFlashes() {
+        let baseline = MenuBarIconState.staticBaseline(.neoDevice(symbol: "tv"))
+        #expect(MenuBarIconState.current(style: .neoDevice, flashSymbol: "airpodspro") { baseline } == baseline)
+        #expect(MenuBarIconState.current(style: .neoDevice, flashSymbol: nil) { baseline } == baseline)
+        #expect(MenuBarIconState.current(style: .default, flashSymbol: "airpodspro") { baseline } == .deviceFlash(symbol: "airpodspro"))
+    }
+
     @Test("Every style and level source shows levels exactly when media keys leave the icon alone")
     func styleSwitching() {
         for style in MenuBarIconStyle.allCases {

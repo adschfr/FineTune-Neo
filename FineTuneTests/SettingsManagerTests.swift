@@ -446,23 +446,25 @@ struct DeviceIconOverrideTests {
 @Suite("MenuBarIconStyle — Enumeration")
 struct MenuBarIconStyleTests {
 
-    @Test("allCases has 6 styles")
+    @Test("allCases has 7 styles")
     func allCasesCount() {
-        #expect(MenuBarIconStyle.allCases.count == 6)
+        #expect(MenuBarIconStyle.allCases.count == 7)
     }
 
     @Test("Only the Neo styles have no system symbol")
     func defaultNotSystemSymbol() {
         for style in MenuBarIconStyle.allCases {
-            #expect((style.systemSymbolName == nil) == style.usesNeoLevelSource, "Style \(style.rawValue)")
+            #expect((style.systemSymbolName == nil) == [.default, .neoWaves, .neoDevice].contains(style), "Style \(style.rawValue)")
         }
     }
 
     @Test("The Neo styles are read out as Neo and Neo Waves; the others by their stored name")
-    func accessibilityNames() {
+    func accessibilityNames() throws {
         #expect(MenuBarIconStyle.default.accessibilityName == "Neo")
         #expect(MenuBarIconStyle.default.rawValue == "Default")
         #expect(MenuBarIconStyle.neoWaves.accessibilityName == "Neo Waves")
+        #expect(MenuBarIconStyle.neoDevice.accessibilityName == "Neo + Device")
+        #expect(try JSONDecoder().decode(MenuBarIconStyle.self, from: Data("\"NeoDevice\"".utf8)) == .neoDevice)
         #expect(MenuBarIconStyle.speaker.accessibilityName == "Speaker")
     }
 
@@ -494,9 +496,13 @@ struct MenuBarIconStyleTests {
             #expect(MenuBarIconStyle.speaker.showsLevel(neoLevelSource: source))
             #expect(MenuBarIconStyle.default.showsLevel(neoLevelSource: source) == (source != .none))
             #expect(MenuBarIconStyle.neoWaves.showsLevel(neoLevelSource: source) == (source != .none))
-            for style in [MenuBarIconStyle.device, .waveform, .equalizer] {
+            for style in [MenuBarIconStyle.neoDevice, .device, .waveform, .equalizer] {
                 #expect(!style.showsLevel(neoLevelSource: source))
             }
+        }
+        // Neo + Device shows the device itself, so neither media keys nor device changes flash it.
+        for style in MenuBarIconStyle.allCases {
+            #expect(style.flashesDevice == (style != .neoDevice), "\(style)")
         }
     }
 

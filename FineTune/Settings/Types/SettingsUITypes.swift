@@ -7,6 +7,7 @@ import AppKit
 enum MenuBarIconStyle: String, Codable, CaseIterable, Identifiable {
     case `default` = "Default"
     case neoWaves = "NeoWaves"
+    case neoDevice = "NeoDevice"
     case speaker = "Speaker"
     case device = "Device"
     case waveform = "Waveform"
@@ -20,7 +21,7 @@ enum MenuBarIconStyle: String, Codable, CaseIterable, Identifiable {
     /// SF Symbol for this style in the settings; nil for the styles that draw the Neo glyph.
     var systemSymbolName: String? {
         switch self {
-        case .default, .neoWaves: return nil
+        case .default, .neoWaves, .neoDevice: return nil
         case .speaker: return "speaker.wave.2.fill"
         case .device: return Self.defaultDeviceSymbol
         case .waveform: return "waveform"
@@ -33,6 +34,7 @@ enum MenuBarIconStyle: String, Codable, CaseIterable, Identifiable {
         switch self {
         case .default:  return "Neo"
         case .neoWaves: return "Neo Waves"
+        case .neoDevice: return "Neo + Device"
         default:        return rawValue
         }
     }
@@ -49,8 +51,14 @@ enum MenuBarIconStyle: String, Codable, CaseIterable, Identifiable {
         switch self {
         case .speaker:              return true
         case .default, .neoWaves:   return neoLevelSource != .none
-        case .device, .waveform, .equalizer: return false
+        case .neoDevice, .device, .waveform, .equalizer: return false
         }
+    }
+
+    /// Neo + Device shows the device itself; flashing the device alone would narrow the
+    /// icon for a moment and move everything to its left.
+    var flashesDevice: Bool {
+        self != .neoDevice
     }
 }
 

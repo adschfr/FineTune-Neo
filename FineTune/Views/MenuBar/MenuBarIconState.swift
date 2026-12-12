@@ -12,6 +12,8 @@ nonisolated enum MenuBarIconImage: Equatable {
     case neo
     /// The Neo glyph with its three waves lit.
     case neoWaves
+    /// The Neo glyph next to the output device's symbol.
+    case neoDevice(symbol: String)
     /// Output and microphone glyphs with their levels, side by side when both are set.
     case levels(output: MenuBarLevel?, input: MenuBarLevel?, glyph: MenuBarOutputGlyph = .speaker)
 }
@@ -74,6 +76,14 @@ nonisolated enum MenuBarIconState: Equatable {
     case staticBaseline(MenuBarIconImage)
     case deviceFlash(symbol: String)
 
+    /// A flash still running from the previous style shows only in a style that flashes the device.
+    static func current(style: MenuBarIconStyle, flashSymbol: String?, baseline: () -> MenuBarIconState) -> MenuBarIconState {
+        if let flashSymbol, style.flashesDevice {
+            return .deviceFlash(symbol: flashSymbol)
+        }
+        return baseline()
+    }
+
     /// True for the styles whose image changes with every level change.
     var showsLevels: Bool {
         if case .levels = self { return true }
@@ -121,6 +131,8 @@ extension MenuBarIconState {
             return levels(neoLevelSource, .neo) ?? .staticBaseline(.neo)
         case .neoWaves:
             return levels(neoLevelSource, .neoWaves) ?? .staticBaseline(.neoWaves)
+        case .neoDevice:
+            return .staticBaseline(.neoDevice(symbol: deviceSymbol))
         case .waveform:
             return .staticBaseline(.systemSymbol("waveform"))
         case .equalizer:

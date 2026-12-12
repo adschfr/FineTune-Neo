@@ -40,7 +40,8 @@ private struct IconOption: View {
                 }
             }
             .foregroundStyle(isSelected ? DesignTokens.Colors.accentPrimary : DesignTokens.Colors.textSecondary)
-            .frame(width: 30, height: 30)
+            // Neo + Device is wider than one glyph; its segment shows it at its real size.
+            .frame(width: style == .neoDevice ? 48 : 30, height: 30)
             .contentShape(Rectangle())
             .background {
                 RoundedRectangle(cornerRadius: 6)

@@ -59,10 +59,12 @@ final class MenuBarIconCoordinator: MediaKeyIconFlashing {
         flash()
     }
 
-    /// Transient device-icon flash; fires on media keys and, in every style, on device changes.
+    /// Transient device-icon flash; fires on media keys and on device changes, in every style
+    /// but Neo + Device.
     /// If the same symbol is already flashing, extends the timer rather than restarting the fade —
     /// prevents mid-fade pops when device-change and media-key triggers coincide.
     private func flash() {
+        guard settings.appSettings.menuBarIconStyle.flashesDevice else { return }
         let symbol = currentDeviceSymbol()
         let alreadyShowingSame = (flashActiveSymbol == symbol)
         flashActiveSymbol = symbol
@@ -84,21 +86,21 @@ final class MenuBarIconCoordinator: MediaKeyIconFlashing {
     // MARK: - State
 
     private func computeState() -> MenuBarIconState {
-        if let symbol = flashActiveSymbol {
-            return .deviceFlash(symbol: symbol)
-        }
+        let style = settings.appSettings.menuBarIconStyle
         let id = deviceVolumeMonitor.defaultDeviceID
         let volume = deviceVolumeMonitor.volumes[id] ?? 0
         let muted = deviceVolumeMonitor.muteStates[id] ?? false
-        return MenuBarIconState.baseline(
-            style: settings.appSettings.menuBarIconStyle,
-            volume: volume,
-            muted: muted,
-            deviceSymbol: currentDeviceSymbol(),
-            levelSource: settings.appSettings.menuBarLevelSource,
-            neoLevelSource: settings.appSettings.menuBarNeoLevelSource,
-            input: Self.inputLevel(from: deviceVolumeMonitor)
-        )
+        return MenuBarIconState.current(style: style, flashSymbol: flashActiveSymbol) {
+            MenuBarIconState.baseline(
+                style: style,
+                volume: volume,
+                muted: muted,
+                deviceSymbol: currentDeviceSymbol(),
+                levelSource: settings.appSettings.menuBarLevelSource,
+                neoLevelSource: settings.appSettings.menuBarNeoLevelSource,
+                input: Self.inputLevel(from: deviceVolumeMonitor)
+            )
+        }
     }
 
     /// Level of the default input. Without an input device the microphone shows as muted.

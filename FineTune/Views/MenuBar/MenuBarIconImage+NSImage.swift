@@ -76,6 +76,8 @@ extension MenuBarIconImage {
             let image = Self.neoImage(width: Self.canvasSize.width, tileX: NeoGlyph.wavesTileX(slotWidth: Self.speakerSlotWidth), look: .plain, litWaves: 3)
             image.accessibilityDescription = accessibilityDescription
             return image
+        case .neoDevice(let symbol):
+            return Self.neoDeviceImage(symbol: symbol, accessibilityDescription: accessibilityDescription)
         case .levels(let output, let input, let glyph):
             return Self.levelsImage(output: output, input: input, glyph: glyph, accessibilityDescription: accessibilityDescription)
         }
@@ -115,6 +117,42 @@ extension MenuBarIconImage {
             return true
         }
         image.isTemplate = true
+        return image
+    }
+
+    static let neoDeviceTileX: CGFloat = 1
+    static let neoDeviceGap: CGFloat = 6
+    static var neoDeviceSlotX: CGFloat { neoDeviceTileX + NeoGlyph.side + neoDeviceGap }
+    /// One width for every device, so switching devices moves nothing to the left of the icon.
+    static var neoDeviceCanvasSize: NSSize {
+        NSSize(width: neoDeviceSlotX + canvasSize.width, height: canvasSize.height)
+    }
+
+    /// The device sits at the left of its slot, so the gap after the tile is the same for
+    /// every device; one wider than the slot is scaled down as in the Device style. A symbol
+    /// as tall as the canvas (radio.fill) is kept inside it, where the baseline would push it out.
+    private static func neoDeviceImage(symbol: String, accessibilityDescription: String) -> NSImage? {
+        guard let source = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)?
+            .withSymbolConfiguration(symbolConfiguration) else { return nil }
+        let canvas = neoDeviceCanvasSize
+        let slot = canvasSize
+        let scale = min(1, slot.width / source.size.width, slot.height / source.size.height)
+        let height = source.size.height * scale
+        let deviceRect = NSRect(
+            x: neoDeviceSlotX,
+            y: min(max(baselineOriginY(for: source, scale: scale, canvasHeight: canvas.height), 0), canvas.height - height),
+            width: source.size.width * scale,
+            height: height
+        )
+        let tile = neoImage(width: neoDeviceSlotX, tileX: neoDeviceTileX, look: .plain)
+        let image = NSImage(size: canvas, flipped: false) { _ in
+            let deviceTransform = Self.currentDeviceTransform()
+            tile.draw(in: NSRect(origin: .zero, size: tile.size))
+            source.draw(in: NSRect(origin: Self.pixelAligned(deviceRect.origin, deviceTransform: deviceTransform), size: deviceRect.size))
+            return true
+        }
+        image.isTemplate = true
+        image.accessibilityDescription = accessibilityDescription
         return image
     }
 }
