@@ -439,4 +439,19 @@ struct MultiOutputHoldTests {
         #expect(tap.currentDeviceUIDs == [speakers.uid])
         #expect(engine.isFollowingDefault(for: app))
     }
+
+    @Test("Ignoring an app cancels the effect of a queued output selection")
+    func ignoredAppStaysUntapped() async throws {
+        let tap = try play()
+        let createdBefore = taps.created.count
+        engine.setDeviceSelectionMode(for: app, to: .multi)
+        engine.setSelectedDeviceUIDs(for: app, to: [tv.uid])
+        // Stay on the main actor until ignoreApp has removed the tap.
+        engine.ignoreApp(app)
+        await engine.waitForRoutingPasses()
+
+        #expect(tap.isInvalidated)
+        #expect(taps.created.count == createdBefore)
+        #expect(engine.getDeviceUID(for: app) == nil)
+    }
 }

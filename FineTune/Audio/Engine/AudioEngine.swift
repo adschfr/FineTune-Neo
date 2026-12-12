@@ -1289,6 +1289,8 @@ final class AudioEngine {
     /// `vanishedUID` is an output that just disconnected. A tap still on it was built on the
     /// instance that is gone, even when the output is back by now.
     private func updateTapForCurrentMode(for app: AudioApp, vanishedUID: String? = nil) async {
+        // The app may have been ignored while this pass waited behind another switch.
+        guard !isIgnored(identifier: app.persistenceIdentifier) else { return }
         let mode = getDeviceSelectionMode(for: app)
         let held = mode == .multi ? heldMultiOutputs(for: app.id) : nil
 
