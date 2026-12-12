@@ -1096,9 +1096,6 @@ final class ProcessTapController: ProcessTapControlling {
         _secondaryVolumeOverride = destinationVolume ?? -1
         OSMemoryBarrier()
 
-        logger.info("[CROSSFADE] Step 3: Creating secondary tap for \(deviceUIDs.count) device(s)")
-        try createSecondaryTap(for: deviceUIDs, autoEQProfile: autoEQProfile, initialVolume: destinationVolume)
-
         // LIFE-004/005: Ensure secondary tap is cleaned up if crossfade fails or is cancelled
         var crossfadeCompleted = false
         defer {
@@ -1109,6 +1106,9 @@ final class ProcessTapController: ProcessTapControlling {
             }
             _secondaryVolumeOverride = -1
         }
+
+        logger.info("[CROSSFADE] Step 3: Creating secondary tap for \(deviceUIDs.count) device(s)")
+        try createSecondaryTap(for: deviceUIDs, autoEQProfile: autoEQProfile, initialVolume: destinationVolume)
 
         if sourceSilent {
             // Same end state as a fade that ran to completion: old tap silenced, new tap at full level.
@@ -1361,6 +1361,8 @@ final class ProcessTapController: ProcessTapControlling {
             // Wait for current audio to drain before tearing down the old device
             try await Task.sleep(for: .milliseconds(100))
         }
+        // invalidate() may have torn the tap down during the wait.
+        guard activated else { return }
 
         try performDeviceSwitch(to: deviceUIDs)
 
@@ -1370,6 +1372,7 @@ final class ProcessTapController: ProcessTapControlling {
         // Post-switch settle: shorter when source was already silent (no old audio to drain)
         let settleMs = sourceAlreadySilent ? 80 : 150
         try await Task.sleep(for: .milliseconds(settleMs))
+        guard activated else { return }
         // Apply destination AutoEQ profile before unmuting output.
         // _forceSilence is true so no audio leaks during profile application.
         if let profile = autoEQProfile {
