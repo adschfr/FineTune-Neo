@@ -32,6 +32,10 @@ To run a Debug build from Xcode instead, set your own signing under Signing & Ca
 
 ## Pull Requests
 
+Small fixes are welcome as pull requests. For larger features or a series of dependent pull requests, please open an issue first so we can discuss the scope before you start.
+
+I maintain Neo on my own, so please keep it to one or two open pull requests at a time.
+
 1. Fork the repository
 2. Create a feature branch (`git checkout -b feature/my-feature`)
 3. Make your changes
