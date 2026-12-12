@@ -97,7 +97,7 @@ Neo is a fork of [FineTune](https://github.com/ronitsingh10/FineTune) by Ronit S
 
 **Menu bar and appearance**
 
-- **Menu bar icon.** Pick a style. The **Speaker** style shows the level of the output, the microphone or both, and a crossed-out speaker when muted. Every style briefly shows the new output's symbol when the output changes.
+- **Menu bar icon.** Choose from seven styles. **Neo**, **Neo Waves** and **Speaker** can show your output volume, microphone level or both. **Neo + Device** keeps your current output device visible next to the Neo icon. All other styles briefly show the new device when you switch outputs.
 - **Theme.** Follow macOS, or keep Neo light or dark.
 - **Pop-up size.** Compact fits more apps on a small screen, Spacious gives larger targets on a trackpad.
 - **Automation.** URL schemes change volume, mute and outputs from Terminal, Shortcuts, Raycast or scripts. See [URL Schemes](guide/url-schemes.md).
