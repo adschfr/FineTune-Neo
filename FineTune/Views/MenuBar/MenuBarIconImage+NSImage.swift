@@ -68,8 +68,8 @@ extension MenuBarIconImage {
         case .systemSymbol(let name):
             source = NSImage(systemSymbolName: name, accessibilityDescription: accessibilityDescription)?
                 .withSymbolConfiguration(Self.symbolConfiguration)
-        case .asset(let name):
-            source = NSImage(named: name)
+        case .neo:
+            return Self.neoImage(accessibilityDescription: accessibilityDescription)
         case .levels(let output, let input):
             return Self.levelsImage(output: output, input: input, accessibilityDescription: accessibilityDescription)
         }
@@ -77,19 +77,34 @@ extension MenuBarIconImage {
 
         let canvas = Self.canvasSize
         let scale = min(1, canvas.width / source.size.width, canvas.height / source.size.height)
-        let isSymbol: Bool
-        if case .systemSymbol = self { isSymbol = true } else { isSymbol = false }
         let drawRect = NSRect(
             x: (canvas.width - source.size.width * scale) / 2,
-            y: isSymbol
-                ? Self.baselineOriginY(for: source, scale: scale, canvasHeight: canvas.height)
-                : (canvas.height - source.size.height * scale) / 2,
+            y: Self.baselineOriginY(for: source, scale: scale, canvasHeight: canvas.height),
             width: source.size.width * scale,
             height: source.size.height * scale
         )
         let image = NSImage(size: canvas, flipped: false) { _ in
             let origin = Self.pixelAligned(drawRect.origin, deviceTransform: Self.currentDeviceTransform())
             source.draw(in: NSRect(origin: origin, size: drawRect.size))
+            return true
+        }
+        image.isTemplate = true
+        image.accessibilityDescription = accessibilityDescription
+        return image
+    }
+
+    /// The tile is centred on the canvas like `app.fill` on its alignment rect.
+    private static func neoImage(accessibilityDescription: String) -> NSImage {
+        let canvas = canvasSize
+        let tileOrigin = NSPoint(x: (canvas.width - NeoGlyph.side) / 2, y: (canvas.height - NeoGlyph.side) / 2)
+        let image = NSImage(size: canvas, flipped: false) { _ in
+            guard let context = NSGraphicsContext.current?.cgContext else { return false }
+            let deviceTransform = Self.currentDeviceTransform()
+            NeoGlyph.draw(
+                in: context,
+                at: Self.pixelAligned(tileOrigin, deviceTransform: deviceTransform),
+                geometry: NeoGlyph.geometry(deviceScale: abs(deviceTransform.a))
+            )
             return true
         }
         image.isTemplate = true

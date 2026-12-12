@@ -8,7 +8,8 @@ import Foundation
 
 nonisolated enum MenuBarIconImage: Equatable {
     case systemSymbol(String)
-    case asset(String)
+    /// The FineTune Neo glyph (NeoGlyph).
+    case neo
     /// Speaker and microphone glyphs with their levels, side by side when both are set.
     case levels(output: MenuBarLevel?, input: MenuBarLevel?)
 }
@@ -87,7 +88,7 @@ extension MenuBarIconState {
         style: MenuBarIconStyle,
         volume: Float,
         muted: Bool,
-        deviceSymbol: String = MenuBarIconStyle.device.iconName,
+        deviceSymbol: String = MenuBarIconStyle.defaultDeviceSymbol,
         levelSource: MenuBarLevelSource = .output,
         input: MenuBarLevel = .muted
     ) -> MenuBarIconState {
@@ -102,7 +103,7 @@ extension MenuBarIconState {
         case .device:
             return .device(symbol: deviceSymbol)
         case .default:
-            return .staticBaseline(.asset("MenuBarIcon"))
+            return .staticBaseline(.neo)
         case .waveform:
             return .staticBaseline(.systemSymbol("waveform"))
         case .equalizer:

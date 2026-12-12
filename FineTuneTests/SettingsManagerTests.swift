@@ -451,20 +451,19 @@ struct MenuBarIconStyleTests {
         #expect(MenuBarIconStyle.allCases.count == 5)
     }
 
-    @Test("Only 'default' is not a system symbol")
+    @Test("Only 'default' has no system symbol")
     func defaultNotSystemSymbol() {
-        #expect(!MenuBarIconStyle.default.isSystemSymbol)
-        #expect(MenuBarIconStyle.speaker.isSystemSymbol)
-        #expect(MenuBarIconStyle.device.isSystemSymbol)
-        #expect(MenuBarIconStyle.waveform.isSystemSymbol)
-        #expect(MenuBarIconStyle.equalizer.isSystemSymbol)
+        #expect(MenuBarIconStyle.default.systemSymbolName == nil)
+        for style in MenuBarIconStyle.allCases where style != .default {
+            #expect(style.systemSymbolName != nil, "Style \(style.rawValue) has no symbol")
+        }
     }
 
-    @Test("Every style has a non-empty icon name")
-    func allHaveIconNames() {
-        for style in MenuBarIconStyle.allCases {
-            #expect(!style.iconName.isEmpty, "Style \(style.rawValue) has empty icon name")
-        }
+    @Test("A stored Default style decodes to the Neo glyph style")
+    func storedDefaultDecodes() throws {
+        let style = try JSONDecoder().decode(MenuBarIconStyle.self, from: Data("\"Default\"".utf8))
+        #expect(style == .default)
+        #expect(MenuBarIconState.baseline(style: style, volume: 0.5, muted: false) == .staticBaseline(.neo))
     }
 
     @Test("Round-trip through JSON Codable")

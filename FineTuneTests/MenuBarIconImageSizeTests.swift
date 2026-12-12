@@ -122,7 +122,7 @@ struct MenuBarIconImageSizeTests {
 
     @Test("template rendering and accessibility description survive")
     func templateAndAccessibilitySurvive() throws {
-        for image in [MenuBarIconImage.systemSymbol("speaker.fill"), .asset("MenuBarIcon"), .levels(output: .level(0.5), input: .muted)] {
+        for image in [MenuBarIconImage.systemSymbol("speaker.fill"), .neo, .levels(output: .level(0.5), input: .muted)] {
             let rendered = try #require(image.nsImage())
             #expect(rendered.isTemplate, "\(image) lost template rendering")
             #expect(rendered.accessibilityDescription == "FineTune Neo", "\(image) lost accessibility description")
@@ -160,6 +160,46 @@ struct MenuBarIconImagePixelAlignmentTests {
         let p = NSPoint(x: 1.5, y: 1.5)
         let zero = CGAffineTransform(scaleX: 0, y: 0)
         #expect(MenuBarIconImage.pixelAligned(p, deviceTransform: zero) == p)
+    }
+
+    @Test("The Neo glyph uses its 1x radii only on 1x screens")
+    func neoGeometryPerScale() {
+        #expect(NeoGlyph.geometry(deviceScale: 1) == NeoGlyph.onePixelGeometry)
+        #expect(NeoGlyph.geometry(deviceScale: 2) == NeoGlyph.geometry)
+        #expect(NeoGlyph.geometry(deviceScale: 3) == NeoGlyph.geometry)
+    }
+
+    /// Alpha of each pixel in the bitmap row through the Neo tile's centre.
+    private func neoCentreRow(scale: Int) throws -> [Double] {
+        let canvas = MenuBarIconImage.canvasSize
+        let icon = try #require(MenuBarIconImage.neo.nsImage())
+        let width = Int(canvas.width) * scale, height = Int(canvas.height) * scale
+        let data = try #require(pixels({ icon.draw(in: NSRect(origin: .zero, size: canvas)) }, size: canvas, scale: scale))
+        let bytesPerRow = data.count / height
+        func alpha(_ x: Int, _ y: Int) -> Double { Double(data[y * bytesPerRow + x * 4 + 3]) / 255 }
+        // The tile's top edge is a whole pixel row, so its first inked row is the tile's top.
+        let top = try #require((0..<height).first { y in (0..<width).contains { alpha($0, y) > 0.5 } })
+        let row = top + Int(NeoGlyph.side) * scale / 2
+        return (0..<width).map { alpha($0, row) }
+    }
+
+    @Test("On a 1x screen every edge of the Neo glyph across its centre falls on a pixel edge")
+    func neoIsCrispAtOneX() throws {
+        let row = try neoCentreRow(scale: 1)
+        // A circle meets the row at a pixel edge; its curve leaves a few percent in the pixel next to it.
+        for (x, alpha) in row.enumerated() {
+            #expect(alpha < 0.12 || alpha > 0.88, "pixel \(x) is \(alpha)")
+        }
+        #expect(row.filter { $0 > 0.88 }.count == 9, "rim, ring and cap: \(row)")
+    }
+
+    @Test("On a 2x screen the Neo tile's sides fall on pixel edges")
+    func neoTileIsCrispAtTwoX() throws {
+        let row = try neoCentreRow(scale: 2)
+        let first = try #require(row.firstIndex { $0 > 0.01 })
+        let last = try #require(row.lastIndex { $0 > 0.01 })
+        #expect(row[first] > 0.99 && row[last] > 0.99)
+        #expect(last - first + 1 == Int(NeoGlyph.side * 2))
     }
 
     /// Draws an image into a bitmap with the given pixels per point and returns its bytes.

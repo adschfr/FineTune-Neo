@@ -31,14 +31,12 @@ private struct IconOption: View {
     var body: some View {
         Button(action: onSelect) {
             Group {
-                if style.isSystemSymbol {
-                    Image(systemName: style.iconName)
+                if let symbol = style.systemSymbolName {
+                    Image(systemName: symbol)
                         .font(.system(size: 14))
-                } else {
-                    Image(style.iconName)
-                        .resizable()
-                        .aspectRatio(contentMode: .fit)
-                        .frame(width: 14, height: 14)
+                } else if let neo = MenuBarIconImage.neo.nsImage() {
+                    Image(nsImage: neo)
+                        .renderingMode(.template)
                 }
             }
             .foregroundStyle(isSelected ? DesignTokens.Colors.accentPrimary : DesignTokens.Colors.textSecondary)

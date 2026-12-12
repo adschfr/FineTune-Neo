@@ -13,20 +13,18 @@ enum MenuBarIconStyle: String, Codable, CaseIterable, Identifiable {
 
     var id: String { rawValue }
 
-    /// The icon name - either asset catalog name or SF Symbol
-    var iconName: String {
+    /// Shown by the Device style until the output device's symbol is known.
+    static let defaultDeviceSymbol = "headphones"
+
+    /// SF Symbol for this style in the settings; nil for Default, which draws the Neo glyph.
+    var systemSymbolName: String? {
         switch self {
-        case .default: return "MenuBarIcon"
+        case .default: return nil
         case .speaker: return "speaker.wave.2.fill"
-        case .device: return "headphones"
+        case .device: return Self.defaultDeviceSymbol
         case .waveform: return "waveform"
         case .equalizer: return "slider.vertical.3"
         }
-    }
-
-    /// Whether this uses an SF Symbol (vs asset catalog image)
-    var isSystemSymbol: Bool {
-        self != .default
     }
 }
 

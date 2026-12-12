@@ -115,7 +115,7 @@ struct MenuBarIconStateImageTests {
 
     @Test("staticBaseline passes through")
     func staticBaselineImage() {
-        #expect(MenuBarIconState.staticBaseline(.asset("X")).image == .asset("X"))
+        #expect(MenuBarIconState.staticBaseline(.neo).image == .neo)
         #expect(MenuBarIconState.staticBaseline(.systemSymbol("waveform")).image == .systemSymbol("waveform"))
     }
 
@@ -171,9 +171,9 @@ struct SpeakerBaselineTests {
 @Suite("MenuBarIconState.baseline — non-speaker styles (static)")
 struct NonSpeakerBaselineTests {
 
-    @Test(".default is asset regardless of volume")
-    func defaultAsset() {
-        let expected = MenuBarIconState.staticBaseline(.asset("MenuBarIcon"))
+    @Test(".default is the Neo glyph regardless of volume")
+    func defaultNeo() {
+        let expected = MenuBarIconState.staticBaseline(.neo)
         for v in [Float(0.0), 0.25, 0.5, 0.75, 1.0] {
             #expect(MenuBarIconState.baseline(style: .default, volume: v, muted: false) == expected, "volume=\(v)")
         }
@@ -181,7 +181,7 @@ struct NonSpeakerBaselineTests {
 
     @Test(".default ignores mute (non-speaker styles keep static baseline)")
     func defaultIgnoresMute() {
-        let expected = MenuBarIconState.staticBaseline(.asset("MenuBarIcon"))
+        let expected = MenuBarIconState.staticBaseline(.neo)
         #expect(MenuBarIconState.baseline(style: .default, volume: 0.5, muted: true) == expected)
         #expect(MenuBarIconState.baseline(style: .default, volume: 0.0, muted: true) == expected)
     }
@@ -229,35 +229,36 @@ struct NonSpeakerBaselineTests {
     }
 }
 
-@Suite("MenuBarIconState — consistency with MenuBarIconStyle.iconName")
+@Suite("MenuBarIconState — consistency with MenuBarIconStyle.systemSymbolName")
 struct StyleIconNameConsistencyTests {
 
     /// Baseline symbols for non-speaker styles must match the pre-existing
-    /// MenuBarIconStyle.iconName mapping so switching between dynamic and static
+    /// MenuBarIconStyle.systemSymbolName mapping so switching between dynamic and static
     /// codepaths produces the same visual for those styles.
 
-    @Test(".default baseline image matches MenuBarIconStyle.default.iconName")
+    @Test(".default baseline image is the Neo glyph, which has no system symbol")
     func defaultMatches() {
         let baseline = MenuBarIconState.baseline(style: .default, volume: 0.5, muted: false)
-        #expect(baseline.image == .asset(MenuBarIconStyle.default.iconName))
+        #expect(baseline.image == .neo)
+        #expect(MenuBarIconStyle.default.systemSymbolName == nil)
     }
 
-    @Test(".waveform baseline image matches MenuBarIconStyle.waveform.iconName")
-    func waveformMatches() {
+    @Test(".waveform baseline image matches MenuBarIconStyle.waveform.systemSymbolName")
+    func waveformMatches() throws {
         let baseline = MenuBarIconState.baseline(style: .waveform, volume: 0.5, muted: false)
-        #expect(baseline.image == .systemSymbol(MenuBarIconStyle.waveform.iconName))
+        #expect(baseline.image == .systemSymbol(try #require(MenuBarIconStyle.waveform.systemSymbolName)))
     }
 
-    @Test(".equalizer baseline image matches MenuBarIconStyle.equalizer.iconName")
-    func equalizerMatches() {
+    @Test(".equalizer baseline image matches MenuBarIconStyle.equalizer.systemSymbolName")
+    func equalizerMatches() throws {
         let baseline = MenuBarIconState.baseline(style: .equalizer, volume: 0.5, muted: false)
-        #expect(baseline.image == .systemSymbol(MenuBarIconStyle.equalizer.iconName))
+        #expect(baseline.image == .systemSymbol(try #require(MenuBarIconStyle.equalizer.systemSymbolName)))
     }
 
-    @Test(".device baseline defaults to MenuBarIconStyle.device.iconName when no symbol supplied")
-    func deviceMatchesDefaultIconName() {
+    @Test(".device baseline defaults to MenuBarIconStyle.device.systemSymbolName when no symbol supplied")
+    func deviceMatchesDefaultIconName() throws {
         let baseline = MenuBarIconState.baseline(style: .device, volume: 0.5, muted: false)
-        #expect(baseline.image == .systemSymbol(MenuBarIconStyle.device.iconName))
+        #expect(baseline.image == .systemSymbol(try #require(MenuBarIconStyle.device.systemSymbolName)))
     }
 }
 
