@@ -70,6 +70,17 @@ final class AutoEQFetcher {
         await refreshCatalogFromGitHub()
     }
 
+    /// A downloaded index that parses to nothing or to less than half of the current catalog
+    /// is taken as read wrongly, e.g. after a change of its format.
+    static func isValidCatalogUpdate(newCount: Int, previousCount: Int) -> Bool {
+        newCount > 0 && newCount * 2 >= previousCount
+    }
+
+    /// A failed refresh keeps a usable catalog.
+    private func failRefresh(_ message: String) {
+        catalogState = catalog.isEmpty ? .error(message) : .loaded
+    }
+
     /// Fetch the catalog from GitHub INDEX.md and cache it.
     func refreshCatalogFromGitHub() async {
         catalogState = .loading
@@ -77,17 +88,22 @@ final class AutoEQFetcher {
             let (data, response) = try await URLSession.shared.data(from: Self.indexURL)
             guard let httpResponse = response as? HTTPURLResponse,
                   httpResponse.statusCode == 200 else {
-                catalogState = .error("Failed to fetch catalog")
+                failRefresh("Failed to fetch catalog")
                 logger.error("Catalog fetch returned non-200 status")
                 return
             }
 
             guard let text = String(data: data, encoding: .utf8) else {
-                catalogState = .error("Invalid catalog data")
+                failRefresh("Invalid catalog data")
                 return
             }
 
             let entries = Self.parseIndexMarkdown(text, keeping: catalog)
+            guard Self.isValidCatalogUpdate(newCount: entries.count, previousCount: catalog.count) else {
+                failRefresh("Invalid catalog data")
+                logger.warning("Rejected catalog with \(entries.count) entries, keeping \(self.catalog.count)")
+                return
+            }
 
             catalog = entries
             catalogState = .loaded
@@ -96,10 +112,7 @@ final class AutoEQFetcher {
             // Cache to disk
             saveCatalogToCache(entries)
         } catch {
-            // Keep existing cached catalog if we have one
-            if catalog.isEmpty {
-                catalogState = .error("Network error: \(error.localizedDescription)")
-            }
+            failRefresh("Network error: \(error.localizedDescription)")
             logger.error("Catalog fetch failed: \(error.localizedDescription)")
         }
     }
@@ -284,7 +297,9 @@ final class AutoEQFetcher {
         guard FileManager.default.fileExists(atPath: url.path) else { return nil }
         do {
             let data = try Data(contentsOf: url)
-            return Self.withUniqueIDs(try JSONDecoder().decode([AutoEQCatalogEntry].self, from: data))
+            let entries = try JSONDecoder().decode([AutoEQCatalogEntry].self, from: data)
+            // An empty cache counts as none, so the catalog is fetched now, not after a week.
+            return entries.isEmpty ? nil : Self.withUniqueIDs(entries)
         } catch {
             logger.warning("Failed to load catalog cache: \(error.localizedDescription)")
             return nil
