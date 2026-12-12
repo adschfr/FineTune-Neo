@@ -1452,12 +1452,12 @@ final class AudioEngine {
                         }
                         continue  // Skip single-device path
                     }
-                    // All saved devices unavailable - fall through to single-device mode
-                    logger.debug("All multi-mode devices unavailable for \(app.name), falling back to single mode")
+                    // None of the ticked outputs is connected: the app follows the default below.
+                    logger.debug("No ticked output of \(app.name) connected, following the default")
                 }
             }
 
-            // Single-device mode (or multi-mode fallback)
+            // Single mode, or Multi with none of its ticked outputs connected
             let deviceUID: String
             if settingsManager.isFollowingDefault(for: app.persistenceIdentifier) || mode == .multi {
                 // App follows system default (new app, explicitly set to follow, or in

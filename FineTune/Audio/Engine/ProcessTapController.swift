@@ -26,8 +26,7 @@ final class ProcessTapController: ProcessTapControlling {
     /// Replaced by `updateProcesses(for:)` when the app's set of Core Audio process objects changes.
     private(set) var app: AudioApp
     private let logger: Logger
-    // Note: This queue is passed to AudioDeviceCreateIOProcIDWithBlock but the actual
-    // audio callback runs on CoreAudio's real-time HAL I/O thread, not this queue.
+    // AudioDeviceCreateIOProcIDWithBlock dispatches the IO block on this queue.
     private let queue = DispatchQueue(label: "ProcessTapController", qos: .userInitiated)
 
     /// Weak reference to device monitor for O(1) device lookups during crossfade
@@ -818,7 +817,7 @@ final class ProcessTapController: ProcessTapControlling {
             do {
                 try await crossfadeTask!.value
             } catch is CancellationError {
-                logger.info("[UPDATE] Crossfade cancelled by invalidate()")
+                logger.info("[UPDATE] Crossfade cancelled by a newer switch or invalidate()")
                 return
             } catch {
                 logger.warning("[UPDATE] Crossfade failed: \(error.localizedDescription, privacy: .public), using fallback")

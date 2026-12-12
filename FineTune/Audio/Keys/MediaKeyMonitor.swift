@@ -106,7 +106,8 @@ final class MediaKeyMonitor {
 
     // MARK: - Lifecycle
 
-    /// Idempotent. No-op unless media keys are enabled and Accessibility is trusted.
+    /// Installs the tap when media keys are enabled and Accessibility is trusted. With a tap
+    /// already installed, it only switches on again a tap that macOS switched off.
     func start() {
         if let tap {
             // After a double disable the tap is still installed, only switched off. This is

@@ -47,7 +47,8 @@ nonisolated enum ForkDataAdoption {
             )
             if adopted { logger.notice("Took over the settings folder of FineTune Fork") }
         } catch {
-            // Tried again at the next launch; until then the app starts with defaults.
+            // The app starts with defaults and creates its own folder, so later launches
+            // do not copy the fork's folder.
             logger.error("Could not take over the settings folder of FineTune Fork: \(error.localizedDescription, privacy: .public)")
             return
         }
