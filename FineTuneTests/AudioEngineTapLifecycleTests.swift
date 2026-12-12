@@ -524,10 +524,10 @@ struct AudioEngineTapLifecycleTests {
 
         moveDefaultToSpeakers(fix)
         // The only tap is stopped for the move, so the monitor ends.
-        #expect(await waitUntil(timeout: .seconds(5)) { !fix.engine.isHealthMonitorRunning })
+        #expect(await waitUntil { !fix.engine.isHealthMonitorRunning })
         tap.holdsSwitch = false
 
-        #expect(await waitUntil(timeout: .seconds(5)) { tap.currentDeviceUIDs == [fix.speakersUID] && !tap.isSuspended })
+        #expect(await waitUntil { tap.currentDeviceUIDs == [fix.speakersUID] && !tap.isSuspended })
         #expect(fix.engine.isHealthMonitorRunning)
     }
 

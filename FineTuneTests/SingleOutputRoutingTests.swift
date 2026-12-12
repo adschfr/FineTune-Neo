@@ -71,7 +71,7 @@ struct SingleOutputRoutingTests {
         let tap = try play()
         await makeDefault(tv)
         engine.setDevice(for: app, deviceUID: dock.uid)
-        #expect(await waitUntil(timeout: .seconds(5)) { tap.currentDeviceUIDs == [dock.uid] })
+        #expect(await waitUntil { tap.currentDeviceUIDs == [dock.uid] })
 
         deviceMonitor.removeOutputDevice(uid: dock.uid)
         deviceMonitor.onDeviceDisconnected?(dock.uid, dock.name)

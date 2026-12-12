@@ -203,7 +203,7 @@ struct MultiOutputHoldTests {
     func earlierPinDoesNotMoveApp() async throws {
         let tap = try play()
         engine.setDevice(for: app, deviceUID: tv.uid)
-        #expect(await waitUntil(timeout: .seconds(5)) { tap.currentDeviceUIDs == [tv.uid] })
+        #expect(await waitUntil { tap.currentDeviceUIDs == [tv.uid] })
         await disconnect(tv)
         await tick([speakers, headphones])
         let ticked = [headphones.uid, speakers.uid]
@@ -227,7 +227,7 @@ struct MultiOutputHoldTests {
         processMonitor.activeApps = [withHelper]
         processMonitor.onAppsChanged?([withHelper])
 
-        #expect(await waitUntil(timeout: .seconds(5)) { taps.created.count == 2 })
+        #expect(await waitUntil { taps.created.count == 2 })
         #expect(taps.last?.currentDeviceUIDs == [tv.uid])
     }
 
@@ -318,7 +318,7 @@ struct MultiOutputHoldTests {
         let withHelper = AudioApp(id: app.id, processObjectIDs: [901, 902], name: app.name, icon: NSImage(), bundleID: app.bundleID)
         processMonitor.activeApps = [withHelper]
         processMonitor.onAppsChanged?([withHelper])
-        #expect(await waitUntil(timeout: .seconds(5)) { taps.created.count == 2 })
+        #expect(await waitUntil { taps.created.count == 2 })
         let tap = try #require(taps.last)
 
         engine.setSelectedDeviceUIDs(for: app, to: [])
@@ -334,7 +334,7 @@ struct MultiOutputHoldTests {
         deviceVolume.defaultDeviceID = headphones.id
         deviceVolume.defaultDeviceUID = headphones.uid
         deviceVolume.onDefaultDeviceChanged?(headphones.uid)
-        #expect(await waitUntil(timeout: .seconds(5)) { tap.switchTargets == [[headphones.uid]] })
+        #expect(await waitUntil { tap.switchTargets == [[headphones.uid]] })
 
         engine.setSelectedDeviceUIDs(for: app, to: [speakers.uid])
         engine.setDeviceSelectionMode(for: app, to: .multi)

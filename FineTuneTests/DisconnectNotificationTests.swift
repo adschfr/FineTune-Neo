@@ -65,7 +65,7 @@ struct DisconnectNotificationTests {
         processMonitor.activeApps = [app]
         processMonitor.onAppsChanged?([app])
         let tap = try #require(taps.last)
-        #expect(await waitUntil(timeout: .seconds(5)) { tap.currentDeviceUIDs == [tv.uid] })
+        #expect(await waitUntil { tap.currentDeviceUIDs == [tv.uid] })
         state.running = false
 
         // macOS reports the new default before the disconnect.
