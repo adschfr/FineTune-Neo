@@ -158,12 +158,7 @@ final class ProcessTapController: ProcessTapControlling {
     // Secondary tap for crossfade
     private var secondaryResources = TapResources()
 
-    /// Guard against re-entrant crossfade (ORCH-001)
-    private var isSwitching = false
-    /// Cancellable crossfade task — cancelled when a new switch starts
-    private var crossfadeTask: Task<Void, Error>?
-    /// The device switch in progress. It sets `currentDeviceUIDs` only when it ends.
-    private var runningSwitch: (target: [String], task: Task<Void, Error>, cancellable: Bool)?
+    private let switches = DeviceSwitchCoordinator()
     private var didLogEQBypassForMultichannel = false
 
     // MARK: - Public Properties
@@ -785,116 +780,83 @@ final class ProcessTapController: ProcessTapControlling {
     /// - Parameter destinationVolume: see `ProcessTapControlling.switchDevice`.
     func updateDevices(to newDeviceUIDs: [String], preferredTapSourceDeviceUID: String? = nil, sourceDeviceDead: Bool = false, destinationVolume: Float? = nil, autoEQProfile: AutoEQProfile? = nil) async throws {
         precondition(!newDeviceUIDs.isEmpty, "Must have at least one target device")
-        self.preferredTapSourceDeviceUID = preferredTapSourceDeviceUID
-
         guard activated else {
+            self.preferredTapSourceDeviceUID = preferredTapSourceDeviceUID
             targetDeviceUIDs = newDeviceUIDs
             return
         }
 
-        waiting: while let running = runningSwitch {
-            switch DeviceSwitchRequest.decide(requested: newDeviceUIDs, current: currentDeviceUIDs, runningTarget: running.target, runningIsCancellable: running.cancellable) {
-            case .skip: return
-            case .start: break waiting
-            case .cancelRunning: running.task.cancel()
-            case .waitForRunning: break
-            }
-            _ = await running.task.result
-            if runningSwitch?.task == running.task { runningSwitch = nil }
+        try await switches.run(to: newDeviceUIDs) { [self] in
+            try await moveTap(to: newDeviceUIDs, source: preferredTapSourceDeviceUID,
+                              sourceDeviceDead: sourceDeviceDead, destinationVolume: destinationVolume,
+                              autoEQProfile: autoEQProfile)
         }
-        guard activated, newDeviceUIDs != currentDeviceUIDs else { return }
-
-        let startTime = CFAbsoluteTimeGetCurrent()
-        logger.notice("[UPDATE] Switching \(self.app.name) to \(newDeviceUIDs, privacy: .public)\(sourceDeviceDead ? " (source dead)" : "")\(self.isSuspended ? " (suspended)" : "")")
-
-        // For now, crossfade uses the first (primary) device
-        // All devices in the aggregate will be included
-        let primaryDeviceUID = newDeviceUIDs[0]
-
-        let mode = DeviceSwitchMode.mode(sourceDeviceDead: sourceDeviceDead, wasSuspended: isSuspended, isAudible: audioLevel > DeviceSwitchMode.audibleLevel)
-        if mode == .stopped {
-            try rebuildSuspended(on: newDeviceUIDs, destinationVolume: destinationVolume, autoEQProfile: autoEQProfile)
-        } else if mode == .destructive {
-            // Source device is disconnected — no audio to crossfade from.
-            // Go straight to destructive switch with shortened settle time.
-            guard primaryResources.tapDescription != nil else {
-                throw CrossfadeError.noTapDescription
-            }
-            try await runTrackedSwitch(to: newDeviceUIDs, cancellable: false, Task {
-                try await performDestructiveDeviceSwitch(to: primaryDeviceUID, allDeviceUIDs: newDeviceUIDs, sourceAlreadySilent: true, destinationVolume: destinationVolume, autoEQProfile: autoEQProfile)
-            })
-        } else {
-            crossfadeTask?.cancel()
-            let crossfade = Task {
-                try await performCrossfadeSwitch(to: primaryDeviceUID, allDeviceUIDs: newDeviceUIDs, autoEQProfile: autoEQProfile, sourceSilent: mode == .direct, destinationVolume: destinationVolume)
-            }
-            crossfadeTask = crossfade
-            do {
-                try await runTrackedSwitch(to: newDeviceUIDs, cancellable: true, crossfade)
-            } catch is CancellationError {
-                logger.info("[UPDATE] Crossfade cancelled by a newer switch or invalidate()")
-                return
-            } catch {
-                logger.warning("[UPDATE] Crossfade failed: \(error.localizedDescription, privacy: .public), using fallback")
-                guard primaryResources.tapDescription != nil else {
-                    throw CrossfadeError.noTapDescription
-                }
-                try await runTrackedSwitch(to: newDeviceUIDs, cancellable: false, Task {
-                    try await performDestructiveDeviceSwitch(to: primaryDeviceUID, allDeviceUIDs: newDeviceUIDs, destinationVolume: destinationVolume, autoEQProfile: autoEQProfile)
-                })
-            }
-            if crossfadeTask == crossfade { crossfadeTask = nil }
-        }
-
-        targetDeviceUIDs = newDeviceUIDs
-        currentDeviceUIDs = newDeviceUIDs
-
-        let endTime = CFAbsoluteTimeGetCurrent()
-        logger.notice("[UPDATE] === END === Total time: \((endTime - startTime) * 1000)ms")
-    }
-
-    private func runTrackedSwitch(to target: [String], cancellable: Bool, _ task: Task<Void, Error>) async throws {
-        runningSwitch = (target, task, cancellable)
-        defer { if runningSwitch?.task == task { runningSwitch = nil } }
-        try await task.value
     }
 
     /// Refreshes the process tap source (stream-specific ↔ stereo mixdown) without changing
     /// the output device. Used when the system default changes and an explicitly-routed app's
     /// stream-specific tap becomes stale (captures silence on the old default's stream).
+    /// A running device switch ends first; the refresh uses the output it ended on.
     func refreshTapSource(_ preferredDeviceUID: String?) async throws {
-        let oldPreferred = self.preferredTapSourceDeviceUID
-        self.preferredTapSourceDeviceUID = preferredDeviceUID
-        guard activated, let primaryUID = currentDeviceUIDs.first else { return }
-        guard oldPreferred != preferredDeviceUID else { return }
-
-        let allUIDs = currentDeviceUIDs
-        logger.info("[REFRESH] Tap source changing for \(self.app.name): \(oldPreferred ?? "mixdown") → \(preferredDeviceUID ?? "mixdown")\(self.isSuspended ? " (suspended)" : "")")
-
-        if isSuspended {
-            try rebuildSuspended(on: allUIDs)
+        guard activated else {
+            preferredTapSourceDeviceUID = preferredDeviceUID
             return
         }
-
-        crossfadeTask?.cancel()
-        crossfadeTask = Task {
-            try await performCrossfadeSwitch(to: primaryUID, allDeviceUIDs: allUIDs)
+        try await switches.run(to: nil) { [self] in
+            try await moveTap(to: currentDeviceUIDs, source: preferredDeviceUID)
         }
-        do {
-            try await crossfadeTask!.value
-        } catch is CancellationError {
-            logger.info("[REFRESH] Tap source refresh cancelled")
-            return
-        } catch {
-            logger.warning("[REFRESH] Crossfade failed, using destructive switch: \(error.localizedDescription)")
-            guard primaryResources.tapDescription != nil else {
-                throw CrossfadeError.noTapDescription
+    }
+
+    private func moveTap(to devices: [String], source: String?, sourceDeviceDead: Bool = false,
+                         destinationVolume: Float? = nil, autoEQProfile: AutoEQProfile? = nil) async throws {
+        guard activated, let primary = devices.first else { return }
+        let changesOutput = devices != currentDeviceUIDs
+        guard changesOutput || source != preferredTapSourceDeviceUID else { return }
+
+        let oldSource = preferredTapSourceDeviceUID
+        let startTime = CFAbsoluteTimeGetCurrent()
+        if changesOutput {
+            logger.notice("[UPDATE] Switching \(self.app.name) to \(devices, privacy: .public)\(sourceDeviceDead ? " (source dead)" : "")\(self.isSuspended ? " (suspended)" : "")")
+        } else {
+            logger.info("[REFRESH] Tap source changing for \(self.app.name): \(oldSource ?? "mixdown") → \(source ?? "mixdown")\(self.isSuspended ? " (suspended)" : "")")
+        }
+        preferredTapSourceDeviceUID = source
+        move: do {
+            let mode = DeviceSwitchMode.mode(sourceDeviceDead: sourceDeviceDead, wasSuspended: isSuspended,
+                                             isAudible: audioLevel > DeviceSwitchMode.audibleLevel)
+            if mode == .stopped {
+                try rebuildSuspended(on: devices, destinationVolume: destinationVolume, autoEQProfile: autoEQProfile)
+                break move
             }
-            try await performDestructiveDeviceSwitch(to: primaryUID, allDeviceUIDs: allUIDs)
-        }
-        crossfadeTask = nil
+            if mode != .destructive {
+                do {
+                    try await performCrossfadeSwitch(to: primary, allDeviceUIDs: devices, autoEQProfile: autoEQProfile,
+                                                     sourceSilent: changesOutput && mode == .direct,
+                                                     destinationVolume: destinationVolume)
+                    break move
+                } catch is CancellationError {
+                    logger.info("[UPDATE] Crossfade cancelled by a newer switch or invalidate()")
+                    throw CancellationError()
+                } catch {
+                    logger.warning("[UPDATE] Crossfade failed: \(error.localizedDescription, privacy: .public), using fallback")
+                }
+            }
 
-        logger.info("[REFRESH] Tap source refresh complete for \(self.app.name)")
+            try switches.beginRebuild()
+            guard primaryResources.tapDescription != nil else { throw CrossfadeError.noTapDescription }
+            try await performDestructiveDeviceSwitch(to: primary, allDeviceUIDs: devices,
+                                                     sourceAlreadySilent: mode == .destructive,
+                                                     destinationVolume: destinationVolume, autoEQProfile: autoEQProfile)
+        } catch {
+            preferredTapSourceDeviceUID = oldSource
+            throw error
+        }
+
+        if changesOutput {
+            logger.notice("[UPDATE] === END === Total time: \((CFAbsoluteTimeGetCurrent() - startTime) * 1000)ms")
+        } else {
+            logger.info("[REFRESH] Tap source refresh complete for \(self.app.name)")
+        }
     }
 
     // MARK: - Suspension
@@ -904,7 +866,7 @@ final class ProcessTapController: ProcessTapControlling {
     /// because the tap is `.muted` the app cannot play unprocessed audio in the meantime.
     /// `resume()` restarts the existing IO proc, which is much faster than rebuilding the tap.
     func suspend() {
-        guard activated, !isSuspended, !isSwitching, crossfadeTask == nil, !_invalidating,
+        guard activated, !isSuspended, !switches.isBusy, !_invalidating,
               primaryResources.aggregateDeviceID.isValid,
               let procID = primaryResources.deviceProcID else { return }
 
@@ -1032,8 +994,7 @@ final class ProcessTapController: ProcessTapControlling {
         _lastRenderHostTime = 0
         _activationHostTime = 0
 
-        crossfadeTask?.cancel()
-        crossfadeTask = nil
+        switches.invalidate()
 
         logger.debug("Invalidating tap for \(self.app.name)")
 
@@ -1067,15 +1028,6 @@ final class ProcessTapController: ProcessTapControlling {
     ///   at it and holds it, while the primary keeps the gain of the device it still plays to.
     private func performCrossfadeSwitch(to primaryDeviceUID: String, allDeviceUIDs: [String]? = nil, autoEQProfile: AutoEQProfile? = nil, sourceSilent: Bool = false, destinationVolume: Float? = nil) async throws {
         let deviceUIDs = allDeviceUIDs ?? [primaryDeviceUID]
-        // Re-entrant guard (ORCH-001): if already switching, tear down in-progress secondary
-        if isSwitching {
-            logger.warning("[CROSSFADE] Re-entrant switch detected — tearing down in-progress secondary")
-            cleanupSecondaryTap()
-            crossfadeState.complete()
-        }
-        isSwitching = true
-        defer { isSwitching = false }
-
         logger.info("[CROSSFADE] Step 1: Reading device volumes for compensation")
 
         var isBluetoothDestination = false
@@ -1165,6 +1117,10 @@ final class ProcessTapController: ProcessTapControlling {
             OSMemoryBarrier()
         }
         promoteSecondaryToPrimary()
+        // Publish the destination in the same actor turn as the promotion. A caller
+        // returning from an await must never overwrite a later choice.
+        targetDeviceUIDs = deviceUIDs
+        currentDeviceUIDs = deviceUIDs
         // The device this tap left may have announced a format change; its outcome no
         // longer reaches the tap.
         cancelOutputFormatChangePreparation()
@@ -1278,7 +1234,7 @@ final class ProcessTapController: ProcessTapControlling {
         primaryResources.destroyAsync()
     }
 
-    /// Tears down any in-progress secondary tap (used by re-entrant crossfade guard).
+    /// Tears down any in-progress secondary tap.
     private func cleanupSecondaryTap() {
         guard secondaryResources.isActive else { return }
         _secondaryCallbackID = 0

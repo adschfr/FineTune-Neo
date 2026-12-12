@@ -73,22 +73,3 @@ nonisolated enum DeviceSwitchMode: Equatable {
         return isAudible ? .crossfade : .direct
     }
 }
-
-/// What a device switch does when another switch of the same tap is still running. The
-/// running one sets the tap's current devices only when it ends.
-nonisolated enum DeviceSwitchRequest: Equatable {
-    /// The tap is on the requested devices or already moving there.
-    case skip
-    /// Back to the devices the tap is still on: stop the running crossfade.
-    case cancelRunning
-    /// A rebuild cannot be stopped halfway: let it end, then compare again.
-    case waitForRunning
-    /// Replace the running crossfade with a new one.
-    case start
-
-    static func decide(requested: [String], current: [String], runningTarget: [String], runningIsCancellable: Bool) -> DeviceSwitchRequest {
-        if requested == runningTarget { return .skip }
-        guard runningIsCancellable else { return .waitForRunning }
-        return requested == current ? .cancelRunning : .start
-    }
-}
