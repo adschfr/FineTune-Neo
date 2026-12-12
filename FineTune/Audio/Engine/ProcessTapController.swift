@@ -808,7 +808,7 @@ final class ProcessTapController: ProcessTapControlling {
             guard primaryResources.tapDescription != nil else {
                 throw CrossfadeError.noTapDescription
             }
-            try await performDestructiveDeviceSwitch(to: primaryDeviceUID, allDeviceUIDs: newDeviceUIDs, sourceAlreadySilent: true, destinationVolume: destinationVolume)
+            try await performDestructiveDeviceSwitch(to: primaryDeviceUID, allDeviceUIDs: newDeviceUIDs, sourceAlreadySilent: true, destinationVolume: destinationVolume, autoEQProfile: autoEQProfile)
         } else {
             crossfadeTask?.cancel()
             crossfadeTask = Task {
