@@ -1393,6 +1393,7 @@ struct MenuBarPopupView: View {
                 )
                 return .handled
             }
+            guard audioEngine.isPinned(identifier: persistenceID) else { return .ignored }
             applyAppVolumeStep(
                 currentGain: audioEngine.getVolumeForInactive(identifier: persistenceID),
                 currentMute: audioEngine.getMuteForInactive(identifier: persistenceID),
@@ -1454,6 +1455,7 @@ struct MenuBarPopupView: View {
                 audioEngine.toggleMute(for: app)
                 return .handled
             }
+            guard audioEngine.isPinned(identifier: persistenceID) else { return .ignored }
             let current = audioEngine.getMuteForInactive(identifier: persistenceID)
             audioEngine.setMuteForInactive(identifier: persistenceID, to: !current)
             return .handled
