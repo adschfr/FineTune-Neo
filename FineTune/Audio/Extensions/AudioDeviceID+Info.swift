@@ -57,4 +57,41 @@ nonisolated extension AudioObjectID {
     func readProcessOutputDevices() -> [AudioDeviceID] {
         (try? readArray(kAudioProcessPropertyDevices, scope: .output, defaultValue: AudioDeviceID(0))) ?? []
     }
+
+    /// Input devices the process currently does IO on.
+    func readProcessInputDevices() -> [AudioDeviceID] {
+        (try? readArray(kAudioProcessPropertyDevices, scope: .input, defaultValue: AudioDeviceID(0))) ?? []
+    }
+
+    /// True while the process runs output, i.e. may be playing. See `processPlaysOutput`.
+    ///
+    /// Reads the device list first: it is cheap (0.09 ms per process measured on macOS 27.2),
+    /// while IsRunning, IsRunningInput and IsRunningOutput make coreaudiod walk every IO
+    /// context in the system under its global lock (1.5–6 ms per process after a day of
+    /// uptime). One pass of those over all ~57 audio processes held coreaudiod for 100–370 ms,
+    /// and every other client waited, from FineTune's popup to the volume keys.
+    func readProcessPlaysOutput() -> Bool {
+        let outputDeviceCount = readProcessOutputDevices().count
+        guard outputDeviceCount > 0 else { return false }
+        return Self.processPlaysOutput(isRunning: readProcessIsRunning(), outputDeviceCount: outputDeviceCount)
+    }
+
+    /// Whether a process counts as playing: it runs IO and has an output device.
+    ///
+    /// IsRunning alone also covers processes that only record: Granola's dictation helper
+    /// keeps the microphone open (IsRunning 1, one input device, no output), so its app
+    /// counted as playing for as long as Granola ran. Its tap was never suspended, got no
+    /// callbacks, and the health check rebuilt it every ~27 s, each time starting IO on the
+    /// output (on AirPods a Smart Routing claim). The device list is also what changes first
+    /// when output starts on macOS 27.2, which posts no IsRunningOutput change then.
+    static func processPlaysOutput(isRunning: Bool, outputDeviceCount: Int) -> Bool {
+        isRunning && outputDeviceCount > 0
+    }
+
+    /// True while the process records (call passthrough). Asks IsRunningInput only when the
+    /// process has an input device, for the same cost reason as `readProcessPlaysOutput`.
+    func readProcessCapturesInput() -> Bool {
+        guard !readProcessInputDevices().isEmpty else { return false }
+        return readProcessIsRunningInput()
+    }
 }
