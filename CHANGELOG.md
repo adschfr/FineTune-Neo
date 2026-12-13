@@ -2,7 +2,7 @@
 
 FineTune Neo versions follow YEAR.MONTH.N: the year and month of the release, then a running number within that month starting at 0. The current version is in [VERSION](VERSION). Until 2026.11.1 the app was called FineTune Fork. Its first release was 1.9.0-fork.1, based on FineTune 1.9.0 by Ronit Singh.
 
-## 2026.12.2 (2026-12-08)
+## 2026.12.2 (2026-12-13)
 
 This update focuses on stability, especially when switching between audio devices. A lot of the work went into making sure your apps play where you expect them to, at the volume you set, even when devices disconnect or you change your mind mid-switch.
 
