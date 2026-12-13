@@ -125,15 +125,6 @@ private func processWithDefaults(
     )
 }
 
-private func repositoryRootURL() -> URL {
-    URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
-}
-
-private func loadRepositorySource(_ relativePath: String) throws -> String {
-    let url = repositoryRootURL().appendingPathComponent(relativePath)
-    return try String(contentsOf: url, encoding: .utf8)
-}
-
 // MARK: - Input Peak Tests
 
 @Suite("ProcessTapController — Input Peak")
