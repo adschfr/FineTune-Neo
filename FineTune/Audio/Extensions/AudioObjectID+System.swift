@@ -12,6 +12,28 @@ nonisolated extension AudioObjectID {
         )
     }
 
+    /// The device with this UID, also when Core Audio leaves it out of `readDeviceList()`.
+    /// Hidden devices, such as AirPods another device took over, are only found this way.
+    static func device(forUID uid: String) -> AudioDeviceID? {
+        var address = AudioObjectPropertyAddress(
+            mSelector: kAudioHardwarePropertyTranslateUIDToDevice,
+            mScope: kAudioObjectPropertyScopeGlobal,
+            mElement: kAudioObjectPropertyElementMain
+        )
+        var qualifier = uid as CFString
+        var deviceID = AudioDeviceID.unknown
+        var size = UInt32(MemoryLayout<AudioDeviceID>.size)
+        let err = withUnsafeMutablePointer(to: &qualifier) { pointer in
+            AudioObjectGetPropertyData(
+                AudioObjectID.system, &address,
+                UInt32(MemoryLayout<CFString>.size), pointer,
+                &size, &deviceID
+            )
+        }
+        guard err == noErr, deviceID != .unknown else { return nil }
+        return deviceID
+    }
+
     static func readProcessList() throws -> [AudioObjectID] {
         try AudioObjectID.system.readArray(
             kAudioHardwarePropertyProcessObjectList,
