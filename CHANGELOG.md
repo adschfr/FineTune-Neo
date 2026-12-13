@@ -27,7 +27,7 @@ There are also a few smaller improvements throughout the app, along with a new l
 - macOS could ask for microphone access when you switched outputs. FineTune Neo doesn't record audio from your microphone. If you previously granted access, you can turn it off in System Settings → Privacy & Security → Microphone.
 - You can now close the popup while reordering devices without losing your changes.
 - Apps now appear and disappear as they start and stop playing, even while the popup is open.
-- When the default output disconnects, you now get one notification instead of two or none.
+- When the default output disconnected, Neo sometimes sent two notifications or none at all.
 - Smaller fixes for keyboard shortcuts, the appearance setting and AutoEQ search.
 
 ### Changed

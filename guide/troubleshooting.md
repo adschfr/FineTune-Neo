@@ -57,7 +57,7 @@ The order you set is saved and kept across app restarts.
 2. **Drag** devices to reorder, or **click the priority number** and type a new position
 3. Click the **checkmark** to exit edit mode — your order is saved
 
-The device at position 1 has the highest priority. Neo will always prefer the highest-priority device that's currently connected.
+The device at position 1 has the highest priority.
 
 Input and output devices have **separate priority lists** — switch between them using the tabs in edit mode.
 
