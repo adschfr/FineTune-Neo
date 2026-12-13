@@ -3,13 +3,25 @@ import SwiftUI
 
 /// A row for a paired-but-disconnected Bluetooth device.
 /// Shows device icon, name, and a Connect button or spinner while connecting.
+/// In edit mode the row also has an eye toggle that hides it from the main view.
 struct PairedDeviceRow: View {
     let device: PairedBluetoothDevice
     let isConnecting: Bool
     let errorMessage: String?
+    var isEditing: Bool = false
+    var isHidden: Bool = false
+    var onToggleHidden: (() -> Void)? = nil
     let onConnect: () -> Void
 
     var body: some View {
+        rowContent
+            .opacity(isEditing && isHidden ? 0.5 : 1.0)
+            .animation(.easeOut(duration: 0.2), value: isHidden)
+            .frame(height: DesignTokens.Dimensions.rowContentHeight)
+            .hoverableRow()
+    }
+
+    private var rowContent: some View {
         HStack(spacing: DesignTokens.Spacing.sm) {
             // DeviceBadge in unselected state — matches DeviceRow's leading
             // element so the name column stays aligned across paired and
@@ -61,9 +73,29 @@ struct PairedDeviceRow: View {
                         .strokeBorder(DesignTokens.Colors.glassRowBorder, lineWidth: 0.5)
                 )
             }
+
+            if isEditing, let onToggleHidden {
+                hideToggleButton(onToggleHidden)
+            }
         }
-        .frame(height: DesignTokens.Dimensions.rowContentHeight)
-        .hoverableRow()
+    }
+
+    /// Same eye / eye-slash toggle as the output rows in edit mode.
+    private func hideToggleButton(_ action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: isHidden ? "eye.slash" : "eye")
+                .font(.system(size: 11))
+                .foregroundStyle(isHidden ? DesignTokens.Colors.mutedIndicator : DesignTokens.Colors.textTertiary)
+                .contentTransition(.symbolEffect(.replace))
+                .frame(
+                    minWidth: DesignTokens.Dimensions.minTouchTarget,
+                    minHeight: DesignTokens.Dimensions.minTouchTarget
+                )
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help(isHidden ? "Show under Paired" : "Hide from Paired")
+        .accessibilityLabel(isHidden ? "Show under Paired" : "Hide from Paired")
     }
 }
 
@@ -88,6 +120,15 @@ struct PairedDeviceRow: View {
                 device: MockData.samplePairedDevices[0],
                 isConnecting: false,
                 errorMessage: "Connection timed out",
+                onConnect: {}
+            )
+            PairedDeviceRow(
+                device: MockData.samplePairedDevices[1],
+                isConnecting: false,
+                errorMessage: nil,
+                isEditing: true,
+                isHidden: true,
+                onToggleHidden: {},
                 onConnect: {}
             )
         }
