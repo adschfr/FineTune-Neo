@@ -4,6 +4,10 @@ FineTune Neo versions follow YEAR.MONTH.N: the year and month of the release, th
 
 ## 2026.12.2 (2026-12-08)
 
+This update focuses on stability, especially when switching between audio devices. A lot of the work went into making sure your apps play where you expect them to, at the volume you set, even when devices disconnect or you change your mind mid-switch.
+
+There are also a few smaller improvements throughout the app, along with a new look for the menu bar icon.
+
 ### Added
 
 - Two new menu bar icons. **Neo Waves** adds sound waves to the Neo speaker, and **Neo + Device** shows your current output device alongside it.
