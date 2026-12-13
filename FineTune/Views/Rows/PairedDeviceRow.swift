@@ -3,6 +3,7 @@ import SwiftUI
 
 /// A row for a paired-but-disconnected Bluetooth device.
 /// Shows device icon, name, and a Connect button or spinner while connecting.
+/// Clicking anywhere on the row connects, like clicking an output row selects it.
 struct PairedDeviceRow: View {
     let device: PairedBluetoothDevice
     let isConnecting: Bool
@@ -10,6 +11,21 @@ struct PairedDeviceRow: View {
     let onConnect: () -> Void
 
     var body: some View {
+        rowContent
+            .contentShape(Rectangle())
+            .onTapGesture {
+                // The Connect button takes its own clicks, so this only runs
+                // for the rest of the row.
+                if !isConnecting { onConnect() }
+            }
+            .frame(height: DesignTokens.Dimensions.rowContentHeight)
+            .hoverableRow()
+            .help(isConnecting ? "Connecting to \(device.name)…" : "Connect to \(device.name)")
+            .accessibilityElement(children: .contain)
+            .accessibilityAction { if !isConnecting { onConnect() } }
+    }
+
+    private var rowContent: some View {
         HStack(spacing: DesignTokens.Spacing.sm) {
             // DeviceBadge in unselected state — matches DeviceRow's leading
             // element so the name column stays aligned across paired and
@@ -62,8 +78,6 @@ struct PairedDeviceRow: View {
                 )
             }
         }
-        .frame(height: DesignTokens.Dimensions.rowContentHeight)
-        .hoverableRow()
     }
 }
 
