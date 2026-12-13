@@ -16,6 +16,9 @@ struct AutoEQPicker: View {
     var onCorrectionToggle: ((Bool) -> Void)?
     var preampEnabled: Bool = true
     var onPreampToggle: (() -> Void)?
+    /// Headphones with a noise control: the button shows the current mode instead of the
+    /// wand, and opens a menu of the modes with AutoEQ last.
+    var listeningMode: ListeningModeControl?
 
     @State private var isExpanded = false
     @State private var isButtonHovered = false
@@ -59,7 +62,43 @@ struct AutoEQPicker: View {
 
     // MARK: - Trigger Button
 
+    @ViewBuilder
     private var triggerButton: some View {
+        if let listeningMode {
+            listeningModeButton(listeningMode)
+        } else {
+            wandButton
+        }
+    }
+
+    private func listeningModeButton(_ control: ListeningModeControl) -> some View {
+        Button {
+            ListeningModeMenu.show(control, autoEQ: .init(
+                profileName: profileName,
+                isEnabled: isCorrectionEnabled,
+                open: {
+                    withAnimation(.snappy(duration: 0.2)) {
+                        isExpanded = true
+                    }
+                }
+            ))
+        } label: {
+            // Accent only while the AutoEQ panel is open: the mode glyph does not show
+            // whether a profile is on, the line under the name does.
+            ListeningModeGlyph(
+                mode: control.mode,
+                color: isExpanded
+                    ? DesignTokens.Colors.accentPrimary
+                    : (isButtonHovered ? DesignTokens.Colors.interactiveHover : DesignTokens.Colors.interactiveDefault)
+            )
+        }
+        .buttonStyle(.plain)
+        .onHover { isButtonHovered = $0 }
+        .listeningModeHelp(control.mode)
+        .animation(DesignTokens.Animation.hover, value: isButtonHovered)
+    }
+
+    private var wandButton: some View {
         Button {
             withAnimation(.snappy(duration: 0.2)) {
                 isExpanded.toggle()
