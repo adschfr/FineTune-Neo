@@ -3,7 +3,8 @@ import AppKit
 import IOBluetooth
 import os
 
-/// Discovers paired-but-disconnected Bluetooth audio devices and initiates connections.
+/// Discovers paired Bluetooth audio devices: the disconnected ones (to connect them) and the
+/// connected ones (to find outputs another device took over). Initiates connections.
 /// All IOBluetooth interaction is isolated here — no other file imports IOBluetooth.
 ///
 /// All IOBluetooth calls are dispatched to a dedicated serial queue (`btQueue`) to
@@ -19,6 +20,13 @@ final class BluetoothDeviceMonitor {
 
     /// Paired-but-disconnected audio BT devices, sorted by name.
     private(set) var pairedDevices: [PairedBluetoothDevice] = []
+
+    /// Addresses of connected Bluetooth audio outputs, as IOBluetooth writes them. A connected
+    /// output that Core Audio hides belongs to another device for now (AirPods on the phone).
+    private(set) var connectedAudioAddresses: Set<String> = []
+
+    /// Called when `connectedAudioAddresses` changes.
+    @ObservationIgnored var onConnectedAudioAddressesChanged: (() -> Void)?
 
     /// MAC addresses currently in-flight (spinner shown).
     private(set) var connectingIDs: Set<String> = []
@@ -105,14 +113,18 @@ final class BluetoothDeviceMonitor {
 
             guard powered else {
                 pairedDevices = []
+                setConnectedAudioAddresses([])
                 return
             }
 
             let connectingSnapshot = connectingIDs
-            let rawDevices = await Self.runOnBTQueue {
-                Self.fetchPairedAudioDevices(excludingConnectingIDs: connectingSnapshot)
+            let (rawDevices, connected) = await Self.runOnBTQueue {
+                (Self.fetchPairedAudioDevices(excludingConnectingIDs: connectingSnapshot),
+                 Self.fetchConnectedAudioAddresses())
             }
             guard !Task.isCancelled else { return }
+
+            setConnectedAudioAddresses(connected)
 
             let devices = rawDevices.map { raw in
                 PairedBluetoothDevice(
@@ -127,6 +139,12 @@ final class BluetoothDeviceMonitor {
             pairedDevices = devices
             logger.debug("Paired BT audio devices: \(devices.count)")
         }
+    }
+
+    private func setConnectedAudioAddresses(_ addresses: Set<String>) {
+        guard addresses != connectedAudioAddresses else { return }
+        connectedAudioAddresses = addresses
+        onConnectedAudioAddressesChanged?()
     }
 
     // MARK: - Connect
@@ -255,6 +273,21 @@ final class BluetoothDeviceMonitor {
         }
 
         return orderedUnique(found)
+    }
+
+    /// Runs on btQueue. Addresses of the connected paired devices that can play sound.
+    private nonisolated static func fetchConnectedAudioAddresses() -> Set<String> {
+        guard let all = IOBluetoothDevice.pairedDevices() as? [IOBluetoothDevice] else {
+            return []
+        }
+        var found = Set<String>()
+        for device in all where device.isConnected() {
+            guard let mac = device.addressString, !mac.isEmpty else { continue }
+            guard isAudioOutputClass(major: UInt32(device.deviceClassMajor), minor: UInt32(device.deviceClassMinor))
+                || device.getServiceRecord(for: a2dpSinkUUID) != nil else { continue }
+            found.insert(mac)
+        }
+        return found
     }
 
     /// True when the Class of Device names audio hardware that can play sound: major class

@@ -14,6 +14,8 @@ nonisolated struct DeviceSwitcherModel: Equatable {
         /// False for a device that cannot be chosen right now, e.g. an input the Bluetooth
         /// input guard holds back.
         var isEnabled: Bool = true
+        /// A short line under the name, e.g. for an output another device is using.
+        var detail: String? = nil
         var id: String { uid }
     }
 

@@ -45,7 +45,15 @@ final class DeviceSwitcherController: DeviceSwitcherPresenting {
         var icon: (AudioDevice) -> NSImage?
         var setOutput: (AudioDevice) -> Void
         var setInput: (AudioDevice) -> Void
+        /// Bluetooth outputs another device owns (AirPods on the phone). macOS hides them
+        /// from the output list; the switcher lists them after it, as the menu does.
+        var outputsInUseElsewhere: () -> [AudioDevice] = { [] }
+        /// Takes such an output back and makes it the default output.
+        var useOutputInUseElsewhere: (AudioDevice) -> Void = { _ in }
     }
+
+    /// Line under the name of an output another device is using.
+    static let inUseElsewhereDetail = "In use elsewhere"
 
     /// Key presses the switcher understands, apart from the shortcut itself.
     enum Key: Equatable {
@@ -68,6 +76,7 @@ final class DeviceSwitcherController: DeviceSwitcherPresenting {
     private(set) var isOpen = false
     private var outputsByUID: [String: AudioDevice] = [:]
     private var inputsByUID: [String: AudioDevice] = [:]
+    private var inUseElsewhereByUID: [String: AudioDevice] = [:]
     private var lastKnownOutputUID: String?
     private var previousOutputUID: String?
 
@@ -100,7 +109,9 @@ final class DeviceSwitcherController: DeviceSwitcherPresenting {
     private func open() {
         let outputs = source.outputs()
         let inputs = source.inputs()
-        guard !outputs.isEmpty else { return }
+        let connectedUIDs = Set(outputs.map(\.uid))
+        let inUseElsewhere = source.outputsInUseElsewhere().filter { !connectedUIDs.contains($0.uid) }
+        guard !(outputs.isEmpty && inUseElsewhere.isEmpty) else { return }
 
         let currentOutput = source.currentOutputUID()
         if let lastKnownOutputUID, lastKnownOutputUID != currentOutput {
@@ -111,8 +122,10 @@ final class DeviceSwitcherController: DeviceSwitcherPresenting {
 
         outputsByUID = Dictionary(outputs.map { ($0.uid, $0) }, uniquingKeysWith: { first, _ in first })
         inputsByUID = Dictionary(inputs.map { ($0.uid, $0) }, uniquingKeysWith: { first, _ in first })
+        inUseElsewhereByUID = Dictionary(inUseElsewhere.map { ($0.uid, $0) }, uniquingKeysWith: { first, _ in first })
         var model = DeviceSwitcherModel(
-            outputs: outputs.map { .init(uid: $0.uid, name: $0.name) },
+            outputs: outputs.map { .init(uid: $0.uid, name: $0.name) }
+                + inUseElsewhere.map { .init(uid: $0.uid, name: $0.name, detail: Self.inUseElsewhereDetail) },
             inputs: inputs.map { .init(uid: $0.uid, name: $0.name, isEnabled: source.isInputEnabled($0)) },
             currentOutputUID: currentOutput,
             currentInputUID: source.currentInputUID()
@@ -120,7 +133,7 @@ final class DeviceSwitcherController: DeviceSwitcherPresenting {
         model.selectOutputForFirstPress(previousUID: previousOutputUID)
         state.model = model
         var icons: [String: NSImage] = [:]
-        for device in outputs + inputs {
+        for device in outputs + inUseElsewhere + inputs {
             icons[device.uid] = source.icon(device)
         }
         state.icons = icons
@@ -207,10 +220,16 @@ final class DeviceSwitcherController: DeviceSwitcherPresenting {
         guard isOpen else { return }
         let model = state.model
         close()
-        if let uid = model.outputToApply, let device = outputsByUID[uid] {
-            previousOutputUID = model.currentOutputUID
-            lastKnownOutputUID = uid
-            source.setOutput(device)
+        if let uid = model.outputToApply {
+            if let device = outputsByUID[uid] {
+                previousOutputUID = model.currentOutputUID
+                lastKnownOutputUID = uid
+                source.setOutput(device)
+            } else if let device = inUseElsewhereByUID[uid] {
+                previousOutputUID = model.currentOutputUID
+                lastKnownOutputUID = uid
+                source.useOutputInUseElsewhere(device)
+            }
         }
         if let uid = model.inputToApply, let device = inputsByUID[uid] {
             source.setInput(device)
