@@ -40,6 +40,10 @@ enum DesignTokens {
         /// Quaternary text - very subtle
         static let textQuaternary = Color(nsColor: .quaternaryLabelColor)
 
+        /// The line under a row's name: brighter than tertiary text, which was hard to read
+        /// at its size
+        static let rowSubtitle = Color(nsColor: .labelColor).opacity(0.55)
+
         // MARK: Interactive
 
         /// Default interactive element color
@@ -318,6 +322,10 @@ enum DesignTokens {
 
         /// Bold variant for default device name
         static let rowNameBold = Font.system(size: 13, weight: .semibold)
+
+        /// The line under a row's name (battery, routing, AutoEQ profile)
+        static let rowSubtitleSize: CGFloat = 10
+        static let rowSubtitle = Font.system(size: rowSubtitleSize)
 
         /// Volume percentage display
         static let percentage = Font.system(size: 11, weight: .medium, design: .monospaced)
