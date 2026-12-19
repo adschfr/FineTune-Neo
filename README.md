@@ -58,7 +58,7 @@ Neo is a fork of [FineTune](https://github.com/ronitsingh10/FineTune) by Ronit S
 
 - **Per-app volume and mute.** Every app that plays sound gets a slider and a mute button in the pop-up.
 - **Boost.** 2x, 3x or 4x for apps that stay too quiet at full volume.
-- **Pinned apps.** A pinned app stays in the list while it's silent, so its volume, output and EQ are set before it plays.
+- **Pinned apps.** Right-click an app and choose **Pin App** to keep it in the list when it goes quiet. You can set its volume, output and EQ before it plays. Right-click again to unpin it.
 - **Ignored apps.** Neo leaves an ignored app alone, and it plays as if Neo weren't running. On a TV or monitor without its own volume control, that means full volume.
 - **Default volume.** The volume an app gets the first time it plays.
 - **Skip apps on calls.** While an app uses the microphone, Neo leaves it untouched, which avoids quiet call audio and echo. On outputs without their own volume control the call app is still adjusted.
@@ -83,9 +83,10 @@ Neo is a fork of [FineTune](https://github.com/ronitsingh10/FineTune) by Ronit S
 - **Names of your own.** Give an output a name in the device inspector, for example an HDMI display that macOS does not let you rename. The name applies inside Neo only.
 - **Volume control per output.** Neo uses the output's own volume control, the monitor's control over DDC, or its own software volume. If an output's slider moves but the sound stays the same, switch that output to software volume in the device inspector. Neo remembers it.
 - **Monitor speakers over DDC.** Changes the volume in the monitor itself, if the monitor supports it. If a display goes dark when Neo starts, turn this off in Settings.
+- **Audio diagnostics.** If the sound breaks up, open **Settings → Audio** and click **Run Check**. The report shows the current default output and counts recent audio log entries across all outputs. **Copy Report** leaves out the device name and log messages.
 - **Device inspector.** The info button on an output shows its connection, sample rate and ID, and lets you change the sample rate.
 - **Hidden devices.** Hide outputs and microphones you never use, in edit mode with the eye icon.
-- **Bluetooth.** Connect paired Bluetooth devices from the pop-up. **Headphones as output only** keeps the built-in microphone as input, so Bluetooth headphones keep their better playback quality.
+- **Bluetooth.** Click anywhere on a paired device’s row to connect. Right-click to hide it from **Paired**. To show it again, click the pencil and then the eye next to the device. **Headphones as output only** keeps the built-in microphone as input, so Bluetooth headphones keep their better playback quality.
 - **Microphones.** Set the input level of each microphone. **Lock Input Device** keeps macOS from switching the microphone when a device connects.
 - **System sounds.** Choose where alerts and effects play, and how loud.
 
