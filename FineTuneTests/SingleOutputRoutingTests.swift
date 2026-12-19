@@ -58,6 +58,27 @@ struct SingleOutputRoutingTests {
         return try #require(taps.last)
     }
 
+    @Test("Pinning the new default before the routing pass moves the tap")
+    func pinPendingDefault() async throws {
+        let tap = try play()
+        #expect(engine.setDefaultOutputDevice(tv.id))
+        engine.setDevice(for: app, deviceUID: tv.uid)
+        await engine.waitForRoutingPasses()
+        #expect(await waitUntil { tap.currentDeviceUIDs == [tv.uid] })
+        #expect(!engine.isFollowingDefault(for: app))
+    }
+
+    @Test("Choosing the same output again retries a failed move")
+    func retryFailedMove() async throws {
+        let tap = try play()
+        tap.switchError = FakeTapError()
+        engine.setDevice(for: app, deviceUID: tv.uid)
+        #expect(await waitUntil { tap.switchTargets.count == 1 })
+        tap.switchError = nil
+        engine.setDevice(for: app, deviceUID: tv.uid)
+        #expect(await waitUntil { tap.currentDeviceUIDs == [tv.uid] })
+    }
+
     private func makeDefault(_ device: AudioDevice) async {
         deviceVolume.defaultDeviceID = device.id
         let previousUID = deviceVolume.defaultDeviceUID

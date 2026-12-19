@@ -1183,7 +1183,8 @@ final class AudioEngine {
                 }
             }
 
-            guard appDeviceRouting[app.id] != deviceUID else { return }
+            // A queued default change can update the route before the tap moves.
+            if appDeviceRouting[app.id] == deviceUID, taps[app.id]?.currentDeviceUIDs == [deviceUID] { return }
             appDeviceRouting[app.id] = deviceUID
         } else {
             // "System Audio" selected - follow default
@@ -1197,7 +1198,7 @@ final class AudioEngine {
                 logger.warning("No default device available for \(app.name), will route when available")
                 return
             }
-            guard appDeviceRouting[app.id] != defaultUID else { return }
+            if appDeviceRouting[app.id] == defaultUID, taps[app.id]?.currentDeviceUIDs == [defaultUID] { return }
             appDeviceRouting[app.id] = defaultUID
         }
 
