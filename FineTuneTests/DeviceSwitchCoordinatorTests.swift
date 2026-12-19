@@ -1,8 +1,46 @@
 // FineTuneTests/DeviceSwitchCoordinatorTests.swift
-import XCTest
+import Testing
 @testable import FineTune
 
-nonisolated final class DeviceSwitchCoordinatorTests: XCTestCase {
+@Suite("Routing queue")
+@MainActor
+struct RoutingQueueTests {
+    @Test func onlyAdjacentWaitingDefaultPassesMerge() async {
+        let queue = RoutingQueue()
+        var moves: [String] = []
+        queue.enqueue(followsDefault: true) { moves.append("first") }
+        queue.enqueue(followsDefault: true) { Issue.record("Duplicate pass") }
+        queue.enqueue { moves.append("disconnect") }
+        queue.enqueue(followsDefault: true) {
+            moves.append("second")
+            queue.enqueue(followsDefault: true) { moves.append("during") }
+        }
+        queue.enqueue(followsDefault: true) { Issue.record("Duplicate pass") }
+        await queue.drain()
+        #expect(moves == ["first", "disconnect", "second", "during"])
+    }
+}
+
+@Suite("Tap device switches")
+@MainActor
+struct DeviceSwitchCoordinatorTests {
+    @Test func routeWaitsForFormatRebuild() async throws {
+        let tap = Tap()
+        tap.entered += 1
+        tap.tasks.append(Task { @MainActor in
+            try await tap.switches.rebuild {
+                await withCheckedContinuation { tap.gate = $0 }
+                try Task.checkCancellation()
+                tap.moves.append("format")
+            }
+        })
+        let started = await waitUntil { tap.gate != nil }
+        #expect(started)
+        await tap.request("B")
+        try await tap.finish()
+        #expect(tap.moves == ["format", "B"])
+    }
+
     private enum Pause { case fading, rebuilding, promoted }
 
     /// The first operation parks at a known phase. Requests arrive on the same actor
@@ -20,7 +58,7 @@ nonisolated final class DeviceSwitchCoordinatorTests: XCTestCase {
             tasks.append(Task { @MainActor in
                 self.entered += 1
                 try await self.switches.run(to: uid.map { [$0] }) {
-                    XCTAssertFalse(self.inFlight, "The previous task still owns the secondary tap")
+                    #expect(!self.inFlight, "The previous task still owns the secondary tap")
                     self.inFlight = true
                     defer { self.inFlight = false }
                     guard let uid else {
@@ -42,63 +80,72 @@ nonisolated final class DeviceSwitchCoordinatorTests: XCTestCase {
             })
             // The turn that raises entered also registers the request with the coordinator.
             let reached = await waitUntil { self.entered == self.tasks.count && (pause == nil || self.gate != nil) }
-            XCTAssertTrue(reached, "The request did not reach its suspension point")
+            #expect(reached, "The request did not reach its suspension point")
         }
 
         func finish() async throws {
             gate?.resume()
             gate = nil
             for task in tasks { try await task.value }
-            XCTAssertFalse(switches.isBusy, "A silent tap must be able to suspend")
+            #expect(!switches.isBusy, "A silent tap must be able to suspend")
         }
     }
 
-    @MainActor private func check(_ pause: Pause, _ later: [String], _ expected: String, _ moves: [String]) async throws {
+    private func check(_ pause: Pause, _ later: [String], _ expected: String, _ moves: [String]) async throws {
         let tap = Tap()
         await tap.request("B", pause: pause)
         for uid in later { await tap.request(uid) }
         try await tap.finish()
-        XCTAssertEqual(tap.current, expected)
-        XCTAssertEqual(tap.moves, moves)
+        #expect(tap.current == expected)
+        #expect(tap.moves == moves)
     }
 
-    @MainActor func testNormalFade() async throws { try await check(.fading, [], "B", ["B"]) }
-    @MainActor func testBackDuringFade() async throws { try await check(.fading, ["A"], "A", ["B"]) }
-    @MainActor func testBackAfterPromotion() async throws { try await check(.promoted, ["A"], "A", ["B", "A"]) }
-    @MainActor func testBackThenSameTarget() async throws { try await check(.fading, ["A", "B"], "B", ["B", "B"]) }
-    @MainActor func testReplaceFade() async throws { try await check(.fading, ["C"], "C", ["B", "C"]) }
-    @MainActor func testBackDuringRebuild() async throws { try await check(.rebuilding, ["A"], "A", ["B", "A"]) }
-    @MainActor func testWaitForRebuild() async throws { try await check(.rebuilding, ["C"], "C", ["B", "C"]) }
-    @MainActor func testSupersedeWaiter() async throws { try await check(.rebuilding, ["C", "B"], "B", ["B"]) }
-    @MainActor func testDuplicateTarget() async throws { try await check(.fading, ["B"], "B", ["B"]) }
+    @Test func normalFade() async throws { try await check(.fading, [], "B", ["B"]) }
+    @Test func backDuringFade() async throws { try await check(.fading, ["A"], "A", ["B"]) }
+    @Test func backAfterPromotion() async throws { try await check(.promoted, ["A"], "A", ["B", "A"]) }
+    @Test func backThenSameTarget() async throws { try await check(.fading, ["A", "B"], "B", ["B", "B"]) }
+    @Test func replaceFade() async throws { try await check(.fading, ["C"], "C", ["B", "C"]) }
+    @Test func backDuringRebuild() async throws { try await check(.rebuilding, ["A"], "A", ["B", "A"]) }
+    @Test func waitForRebuild() async throws { try await check(.rebuilding, ["C"], "C", ["B", "C"]) }
+    @Test func supersedeWaiter() async throws { try await check(.rebuilding, ["C", "B"], "B", ["B"]) }
+    @Test func duplicateTarget() async throws { try await check(.fading, ["B"], "B", ["B"]) }
 
-    @MainActor func testSourceRefreshUsesNewOutput() async throws {
+    @Test func sourceRefreshUsesNewOutput() async throws {
         let tap = Tap()
         await tap.request("B", pause: .fading)
         await tap.request(nil)
         try await tap.finish()
-        XCTAssertEqual(tap.moves, ["B", "refresh on B"])
+        #expect(tap.moves == ["B", "refresh on B"])
     }
 
-    @MainActor func testRefreshDoesNotReplaceNewerRouting() async throws {
+    @Test func refreshDoesNotReplaceNewerRouting() async throws {
         let tap = Tap()
         await tap.request("B", pause: .rebuilding)
         await tap.request(nil)
         await tap.request("C")
         try await tap.finish()
-        XCTAssertEqual(tap.moves, ["B", "C"])
+        #expect(tap.moves == ["B", "C"])
     }
 
-    @MainActor func testInvalidationDropsWaiters() async throws {
+    @Test func refreshFollowsWaitingRoute() async throws {
+        let tap = Tap()
+        await tap.request("B", pause: .rebuilding)
+        await tap.request("C")
+        await tap.request(nil)
+        try await tap.finish()
+        #expect(tap.moves == ["B", "C", "refresh on C"])
+    }
+
+    @Test func invalidationDropsWaiters() async throws {
         let tap = Tap()
         await tap.request("B", pause: .rebuilding)
         await tap.request("C")
         tap.switches.invalidate()
         try await tap.finish()
-        XCTAssertEqual(tap.moves, ["B"])
+        #expect(tap.moves == ["B"])
     }
 
-    @MainActor func testFailureReleasesTask() async throws {
+    @Test func failureReleasesTask() async throws {
         struct Failure: Error {}
         let switches = DeviceSwitchCoordinator()
         do {
@@ -106,8 +153,8 @@ nonisolated final class DeviceSwitchCoordinatorTests: XCTestCase {
                 try switches.beginRebuild()
                 throw Failure()
             }
-            XCTFail("Expected failure")
+            Issue.record("Expected failure")
         } catch is Failure {}
-        XCTAssertFalse(switches.isBusy)
+        #expect(!switches.isBusy)
     }
 }

@@ -5,31 +5,48 @@
 @MainActor
 final class DeviceSwitchCoordinator {
     private var revision: UInt64 = 0
-    private var active: (target: [String]?, task: Task<Void, Error>, cancellable: Bool)?
+    private var generation: UInt64 = 0
+    private final class Slot { var task: Task<Void, Error>? }
+    private var tail: Task<Void, Error>?
+    private var running: (target: [String]?, task: Task<Void, Error>, cancellable: Bool)?
 
-    var isBusy: Bool { active != nil }
+    var isBusy: Bool { tail != nil }
 
-    /// A source refresh (nil target) follows the route. It must not supersede a user choice.
     func run(to target: [String]?, _ operation: @escaping @MainActor () async throws -> Void) async throws {
-        // Even a request for the running target supersedes an older waiter.
-        if target != nil { revision &+= 1 }
-        let request = revision
-        while let previous = active {
-            if let target, previous.cancellable, previous.target != target {
-                previous.task.cancel()
+        if let target {
+            revision &+= 1
+            if let running, running.cancellable, running.target != target {
+                running.task.cancel()
             }
-            // Cancellation is cooperative. A cancelled fade may still own the secondary tap,
-            // or may already have promoted it. Recheck the actual destination after it ends.
-            _ = await previous.task.result
-            guard request == revision else { return }
         }
+        try await enqueue(target: target, revision: revision, operation)
+    }
 
+    /// A format rebuild must finish even if another output is requested.
+    func rebuild(_ operation: @escaping @MainActor () async throws -> Void) async throws {
+        try await enqueue(target: nil, revision: nil, operation)
+    }
+
+    private func enqueue(target: [String]?, revision request: UInt64?,
+                         _ operation: @escaping @MainActor () async throws -> Void) async throws {
+        // Register each waiter before yielding so a refresh cannot overtake a queued move.
+        let previous = tail
+        let slot = Slot()
+        let lifetime = generation
         let task = Task { @MainActor in
-            defer { self.active = nil }
-            try Task.checkCancellation()
+            _ = await previous?.result
+            guard lifetime == self.generation, request == nil || request == self.revision else { return }
+            guard let current = slot.task else { return }
+            self.running = (target, current, request != nil)
+            defer { self.running = nil }
             try await operation()
         }
-        active = (target, task, true)
+        tail = task
+        slot.task = task
+        defer {
+            slot.task = nil
+            if tail == task { tail = nil }
+        }
         do {
             try await task.value
         } catch is CancellationError where task.isCancelled {
@@ -40,11 +57,12 @@ final class DeviceSwitchCoordinator {
     /// A newer choice can interrupt a fade, but must wait for an aggregate rebuild.
     func beginRebuild() throws {
         try Task.checkCancellation()
-        active?.cancellable = false
+        running?.cancellable = false
     }
 
     func invalidate() {
         revision &+= 1
-        active?.task.cancel()
+        generation &+= 1
+        running?.task.cancel()
     }
 }

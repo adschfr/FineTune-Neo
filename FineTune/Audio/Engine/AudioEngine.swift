@@ -91,14 +91,8 @@ final class AudioEngine {
     private var tapRecoveryCooldownUntil: [pid_t: Date] = [:]  // Prevents tap recreation thrashing
     private var tapSilentSince: [pid_t: Date] = [:]  // When a tapped app stopped streaming
     private var tapsBeingRecreated: Set<pid_t> = []  // Dedupes recreates scheduled by syncTapsWithProcessState
-    @ObservationIgnored private var routingPassTail: Task<Void, Never>?  // Last queued device-switch pass
-    /// Completes once every device-switch pass queued so far has run (for tests).
-    func waitForRoutingPasses() async {
-        while let tail = routingPassTail {
-            await tail.value
-            if routingPassTail == tail { return }
-        }
-    }
+    private let routingQueue = RoutingQueue()
+    func waitForRoutingPasses() async { await routingQueue.drain() }
     /// How long a tapped app must stay silent before its IO proc is suspended. Long enough
     /// to ride out gaps between tracks or videos without stop/start churn.
     private let tapSuspendDelay: TimeInterval = 10
@@ -1265,7 +1259,7 @@ final class AudioEngine {
             }
         }
 
-        enqueueRoutingPass { [weak self] in await self?.updateTapForCurrentMode(for: app) }
+        routingQueue.enqueue { [weak self] in await self?.updateTapForCurrentMode(for: app) }
     }
 
     /// Gets the selected device UIDs for multi-mode
@@ -1282,7 +1276,7 @@ final class AudioEngine {
         guard previousUIDs != uids,
               getDeviceSelectionMode(for: app) == .multi else { return }
 
-        enqueueRoutingPass { [weak self] in await self?.updateTapForCurrentMode(for: app) }
+        routingQueue.enqueue { [weak self] in await self?.updateTapForCurrentMode(for: app) }
     }
 
     /// Updates tap configuration based on current mode and selected devices.
@@ -1625,20 +1619,6 @@ final class AudioEngine {
         return target.uid
     }
 
-    /// Runs device-switch passes one at a time, in the order they were requested. A pass
-    /// decides per tap when it reaches it, from the routing at that moment. Without this, a
-    /// quick disconnect and reconnect (a TV dropping off HDMI for two seconds) ran two passes
-    /// at once: the reconnect pass skipped taps the disconnect pass had not moved yet, which
-    /// the disconnect pass then moved to the fallback. They played there while the routing
-    /// showed the reconnected device.
-    private func enqueueRoutingPass(_ pass: @escaping @MainActor () async -> Void) {
-        let previous = routingPassTail
-        routingPassTail = Task { @MainActor in
-            await previous?.value
-            await pass()
-        }
-    }
-
     /// Rebuilds a tap in place whose output disconnected and is back before the tap left it.
     /// The tap was built on the instance that vanished. The app may be missing from the
     /// process list right now, and a tap recreated from that list would be dropped and let
@@ -1661,7 +1641,7 @@ final class AudioEngine {
             appDeviceRouting[pid] = targetUID
         }
         releaseBluetoothOutputs(leavingFor: targetUID)
-        enqueueRoutingPass { [weak self] in
+        routingQueue.enqueue(followsDefault: true) { [weak self] in
             await self?.switchFollowsDefaultTapsToCurrentRoute()
         }
     }
@@ -1675,7 +1655,7 @@ final class AudioEngine {
         // are silent until they have moved, so they go first.
         let pids = playingFirst(Array(taps.keys), tap: { self.taps[$0] })
         let waiting = pids.filter(tapsToResumeAfterRoute.contains)
-        for pid in waiting + pids.filter({ !waiting.contains($0) }) {
+        for pid in waiting + pids.filter({ !tapsToResumeAfterRoute.contains($0) }) {
             // An app in Multi keeps its follows-default mark and stays on its ticked
             // outputs. With none of them connected it follows.
             guard followsDefault.contains(pid), let tap = taps[pid],
@@ -1844,7 +1824,7 @@ final class AudioEngine {
 
         // Execute device switches
         if !singleModeTapsToSwitch.isEmpty || !multiModeTapsToSettle.isEmpty {
-            enqueueRoutingPass { [weak self] in
+            routingQueue.enqueue { [weak self] in
                 guard let self else { return }
                 // Handle single-mode switches — source device is dead, skip crossfade.
                 // The route is read when the pass reaches the tap: the device may be back.
@@ -1935,7 +1915,7 @@ final class AudioEngine {
         }
 
         if !tapsToSwitch.isEmpty {
-            enqueueRoutingPass { [weak self] in
+            routingQueue.enqueue { [weak self] in
                 guard let self else { return }
                 let profile = self.autoEQProfileForActivation(deviceUID: deviceUID)
                 for tap in self.playingFirst(tapsToSwitch, tap: { $0 }) {
@@ -1960,7 +1940,7 @@ final class AudioEngine {
         }
 
         if !multiModeTapsToUpdate.isEmpty {
-            enqueueRoutingPass { [weak self] in
+            routingQueue.enqueue { [weak self] in
                 for tap in multiModeTapsToUpdate {
                     // Skip apps whose tap was removed meanwhile (e.g. ignored); a replacement
                     // tap is built on the ticked outputs anyway
@@ -2392,7 +2372,7 @@ final class AudioEngine {
                         logger.notice("\(current.name) plays again before its tap has left the Bluetooth output, starting it after the move")
                         // A pass of its own, behind those already queued: it also covers a
                         // tap whose earlier move failed and that no queued pass would touch.
-                        enqueueRoutingPass { [weak self] in
+                        routingQueue.enqueue(followsDefault: true) { [weak self] in
                             await self?.switchFollowsDefaultTapsToCurrentRoute()
                         }
                     }
