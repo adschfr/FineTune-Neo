@@ -109,7 +109,7 @@ struct MenuBarPopupView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: DesignTokens.Spacing.sm) {
-            HStack(alignment: .top) {
+            HStack(alignment: .center) {
                 deviceTabsHeader
                 Spacer()
                 if isEditingDevicePriority {
@@ -120,8 +120,15 @@ struct MenuBarPopupView: View {
                     defaultDevicesStatus
                 }
                 Spacer()
-                editPriorityButton
-                settingsButton
+                HStack(spacing: 2) {
+                    HeaderButton(
+                        title: isEditingDevicePriority ? "Done reordering" : "Reorder devices",
+                        symbol: isEditingDevicePriority ? "checkmark" : "pencil",
+                        active: isEditingDevicePriority,
+                        action: toggleDevicePriorityEdit
+                    )
+                    HeaderButton(title: "Settings", symbol: "gearshape.fill", action: openSettingsWindow)
+                }
             }
             .padding(.bottom, DesignTokens.Spacing.xs)
 
@@ -262,45 +269,45 @@ struct MenuBarPopupView: View {
         }
     }
 
-    // MARK: - Edit Priority Button
+    private struct HeaderButton: View {
+        let title: String
+        let symbol: String
+        var active = false
+        let action: () -> Void
+        @State private var hovered = false
 
-    /// Edit priority button — pencil ↔ checkmark, styled to match settingsButton
-    private var editPriorityButton: some View {
-        Button(isEditingDevicePriority ? "Done reordering" : "Reorder devices",
-               systemImage: isEditingDevicePriority ? "checkmark" : "pencil") {
-            toggleDevicePriorityEdit()
+        var body: some View {
+            Button(action: action) {
+                Image(systemName: symbol)
+                    .font(.system(size: 12, weight: active ? .bold : .regular))
+                    .symbolRenderingMode(.hierarchical)
+                    .foregroundStyle(active ? DesignTokens.Colors.accentPrimary : DesignTokens.Colors.interactiveDefault)
+                    .frame(width: 28, height: 28)
+                    .background {
+                        if active {
+                            RoundedRectangle(cornerRadius: DesignTokens.Dimensions.buttonRadius)
+                                .fill(DesignTokens.Colors.glassFillStrong)
+                        }
+                    }
+                    .frame(width: headerHeight, height: headerHeight)
+                    .background {
+                        if !active {
+                            RoundedRectangle(cornerRadius: headerRadius)
+                                .fill(DesignTokens.Colors.hoverSurface.opacity(hovered ? 1 : 0.55))
+                        }
+                    }
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(title)
+            .help(title)
+            .onHover { hovered = $0 }
+            .animation(DesignTokens.Animation.hover, value: hovered)
         }
-        .labelStyle(.iconOnly)
-        .buttonStyle(.plain)
-        .font(.system(size: 12, weight: isEditingDevicePriority ? .bold : .regular))
-        .symbolRenderingMode(.hierarchical)
-        .foregroundStyle(DesignTokens.Colors.interactiveDefault)
-        .frame(
-            minWidth: DesignTokens.Dimensions.minTouchTarget,
-            minHeight: DesignTokens.Dimensions.minTouchTarget
-        )
-        .contentShape(Rectangle())
-        .animation(.spring(response: 0.3, dampingFraction: 0.75), value: isEditingDevicePriority)
-        .help(isEditingDevicePriority ? "Done reordering" : "Reorder devices")
     }
 
-    // MARK: - Settings Button
-
-    private var settingsButton: some View {
-        Button("Settings", systemImage: "gearshape.fill") {
-            openSettingsWindow()
-        }
-        .labelStyle(.iconOnly)
-        .buttonStyle(.plain)
-        .font(.system(size: 12))
-        .symbolRenderingMode(.hierarchical)
-        .foregroundStyle(DesignTokens.Colors.interactiveDefault)
-        .frame(
-            minWidth: DesignTokens.Dimensions.minTouchTarget,
-            minHeight: DesignTokens.Dimensions.minTouchTarget
-        )
-        .contentShape(Rectangle())
-    }
+    private static let headerHeight: CGFloat = 32
+    private static let headerRadius = DesignTokens.Dimensions.buttonRadius + 3
 
     /// Handles Escape key: closes EQ first, then dismisses the popup.
     /// Escape order: expanded device detail → edit mode → expanded app EQ →
@@ -446,7 +453,7 @@ struct MenuBarPopupView: View {
     /// Icon-only pill toggle for switching between Output and Input devices
     private var deviceTabsHeader: some View {
         let iconSize: CGFloat = 13
-        let buttonSize: CGFloat = 26
+        let buttonSize = Self.headerHeight - 6
 
         return HStack(spacing: 2) {
             // Output (speaker) button
@@ -497,10 +504,10 @@ struct MenuBarPopupView: View {
         }
         .padding(3)
         .background(
-            RoundedRectangle(cornerRadius: DesignTokens.Dimensions.buttonRadius + 3)
+            RoundedRectangle(cornerRadius: Self.headerRadius)
                 .fill(DesignTokens.Colors.glassFill)
                 .overlay(
-                    RoundedRectangle(cornerRadius: DesignTokens.Dimensions.buttonRadius + 3)
+                    RoundedRectangle(cornerRadius: Self.headerRadius)
                         .strokeBorder(DesignTokens.Colors.glassRowBorder, lineWidth: 0.5)
                 )
         )
