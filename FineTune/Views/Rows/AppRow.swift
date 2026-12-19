@@ -5,6 +5,7 @@ import SwiftUI
 /// Used in the Apps section
 struct AppRow: View {
     let app: AudioApp
+    let isPinned: Bool
     let volume: Float  // Linear gain 0-1 (boost applied separately)
     let audioLevel: Float
     let devices: [AudioDevice]
@@ -40,6 +41,7 @@ struct AppRow: View {
 
     init(
         app: AudioApp,
+        isPinned: Bool = false,
         volume: Float,
         audioLevel: Float = 0,
         devices: [AudioDevice],
@@ -71,6 +73,7 @@ struct AppRow: View {
         isFocused: Bool = false
     ) {
         self.app = app
+        self.isPinned = isPinned
         self.volume = volume
         self.audioLevel = audioLevel
         self.devices = devices
@@ -134,10 +137,7 @@ struct AppRow: View {
                 // system default; the same VStack-with-subtitle pattern as device
                 // rows' AutoEQ subtitle).
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(app.name)
-                        .font(DesignTokens.Typography.rowName)
-                        .lineLimit(1)
-                        .help(app.name)
+                    AppRowName(name: app.name, pinned: isPinned)
 
                     if let subtitle = DevicePicker.routingSubtitle(
                         devices: devices,
@@ -205,6 +205,27 @@ struct AppRow: View {
         .onChange(of: eqSettings) { _, newValue in
             // Sync from parent when external EQ settings change
             localEQSettings = newValue
+        }
+    }
+}
+
+struct AppRowName: View {
+    let name: String
+    let pinned: Bool
+
+    var body: some View {
+        HStack(spacing: DesignTokens.Spacing.xs) {
+            Text(name)
+                .font(DesignTokens.Typography.rowName)
+                .lineLimit(1)
+                .help(name)
+            if pinned {
+                Image(systemName: "pin.fill")
+                    .font(.system(size: 9))
+                    .foregroundStyle(DesignTokens.Colors.accentPrimary)
+                    .accessibilityLabel("Pinned")
+                    .help("Pinned")
+            }
         }
     }
 }

@@ -101,10 +101,12 @@ final class FluidMenuBarExtraWindow<Content: View>: NSPanel {
 
     /// The latest content size waiting to be applied. Several updates in one turn of the
     /// run loop resize the window once, to the last of them.
-    private var pendingContentSize: CGSize?
+    private(set) var pendingContentSize: CGSize?
 
-    private func contentSizeDidUpdate(to size: CGSize) {
-        guard PanelPlacement.isUsableContentSize(size), frame.size != size else {
+    func contentSizeDidUpdate(to size: CGSize) {
+        // An open EQ can disappear and return in the same turn when its app starts.
+        // Compare with the queued size so the last measurement can cancel a shrink.
+        guard PanelPlacement.isUsableContentSize(size), (pendingContentSize ?? frame.size) != size else {
             return
         }
 
@@ -115,6 +117,7 @@ final class FluidMenuBarExtraWindow<Content: View>: NSPanel {
         DispatchQueue.main.async { [weak self] in
             guard let self, let size = self.pendingContentSize else { return }
             self.pendingContentSize = nil
+            guard self.frame.size != size else { return }
             self.statusItem?.setWindowFrame(size: size, animate: true)
         }
     }

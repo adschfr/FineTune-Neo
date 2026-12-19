@@ -4,6 +4,7 @@
 
 import CoreGraphics
 import Foundation
+import SwiftUI
 import Testing
 @testable import FineTune
 
@@ -164,5 +165,30 @@ struct StatusItemAutosaveTests {
     func nothingToAdopt() {
         #expect(StatusItemAutosave.entriesToAdopt(from: ["volumeStep": 3]).isEmpty)
         #expect(StatusItemAutosave.entriesToAdopt(from: [:]).isEmpty)
+    }
+}
+
+@MainActor
+struct PopupResizeTests {
+    @Test("An open EQ returns to its full height in the same layout pass")
+    func pinnedAppStartsPlaying() {
+        let popup = FluidMenuBarExtraWindow(title: "EQ") { Color.clear.frame(width: 440, height: 610) }
+        popup.setFrame(CGRect(x: 0, y: 0, width: 440, height: 610), display: false)
+        let full = popup.frame.size
+        let collapsed = CGSize(width: full.width, height: full.height - 155)
+        popup.contentSizeDidUpdate(to: collapsed)
+        #expect(popup.pendingContentSize == collapsed)
+        popup.contentSizeDidUpdate(to: full)
+        #expect(popup.pendingContentSize == full)
+    }
+
+    @Test("An invalid measurement cannot replace a valid resize")
+    func lastValidSizeWins() {
+        let popup = FluidMenuBarExtraWindow(title: "EQ") { Color.clear.frame(width: 440, height: 610) }
+        let latest = CGSize(width: 440, height: 550)
+        popup.contentSizeDidUpdate(to: CGSize(width: 440, height: 490))
+        popup.contentSizeDidUpdate(to: latest)
+        popup.contentSizeDidUpdate(to: .zero)
+        #expect(popup.pendingContentSize == latest)
     }
 }

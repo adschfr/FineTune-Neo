@@ -29,6 +29,19 @@ enum DisplayableApp: Identifiable {
         return match
     }
 
+    /// Resolve before drawing the replacement row. Waiting for onChange shows
+    /// the closed EQ button for the first frame of playback.
+    func eqRow(in rows: [DisplayableApp]) -> DisplayableApp? {
+        if let same = rows.first(where: { $0.id == id }) { return same }
+        switch self {
+        case .active(let app):
+            return rows.first { $0.isPinnedInactive && $0.id == app.persistenceIdentifier }
+        case .pinnedInactive:
+            guard let started = Self.startedRow(for: id, in: rows) else { return nil }
+            return rows.first { $0.id == started }
+        }
+    }
+
     static func activeApp(withID id: String, in apps: [AudioApp]) -> AudioApp? {
         apps.first { DisplayableApp.active($0).id == id }
     }

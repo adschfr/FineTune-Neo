@@ -5,6 +5,7 @@ import SwiftUI
 /// App row that polls audio levels at regular intervals
 struct AppRowWithLevelPolling: View {
     let app: AudioApp
+    let isPinned: Bool
     let volume: Float
     let isMuted: Bool
     let devices: [AudioDevice]
@@ -43,6 +44,7 @@ struct AppRowWithLevelPolling: View {
 
     init(
         app: AudioApp,
+        isPinned: Bool = false,
         volume: Float,
         isMuted: Bool,
         devices: [AudioDevice],
@@ -75,6 +77,7 @@ struct AppRowWithLevelPolling: View {
         isFocused: Bool = false
     ) {
         self.app = app
+        self.isPinned = isPinned
         self.volume = volume
         self.isMuted = isMuted
         self.devices = devices
@@ -110,6 +113,7 @@ struct AppRowWithLevelPolling: View {
     var body: some View {
         AppRow(
             app: app,
+            isPinned: isPinned,
             volume: volume,
             audioLevel: displayLevel,
             devices: devices,

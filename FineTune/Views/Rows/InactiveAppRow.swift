@@ -119,10 +119,7 @@ struct InactiveAppRow: View {
                 // App name + optional routing subtitle (hidden when the app is on
                 // system default).
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(appInfo.displayName)
-                        .font(DesignTokens.Typography.rowName)
-                        .lineLimit(1)
-                        .help(appInfo.displayName)
+                    AppRowName(name: appInfo.displayName, pinned: true)
                         .foregroundStyle(DesignTokens.Colors.textPrimary)
 
                     if let subtitle = DevicePicker.routingSubtitle(

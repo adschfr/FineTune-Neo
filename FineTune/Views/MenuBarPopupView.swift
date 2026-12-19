@@ -39,9 +39,7 @@ struct MenuBarPopupView: View {
     /// Which device tab is selected (false = output, true = input)
     @State private var showingInputDevices = false
 
-    /// Track which app has its EQ panel expanded (only one at a time)
-    /// Uses DisplayableApp.id (String) to work with both active and inactive apps
-    @State private var expandedRowID: String?
+    @State private var expandedApp: DisplayableApp?
 
     /// Debounce EQ toggle to prevent rapid clicks during animation
     @State private var isEQAnimating = false
@@ -74,7 +72,7 @@ struct MenuBarPopupView: View {
     @State private var editableDeviceOrder: [AudioDevice] = []
 
     /// Device whose inline detail panel is expanded in edit mode (nil when
-    /// collapsed). Mirrors the `expandedRowID` pattern used for per-app EQ.
+    /// collapsed). Mirrors the `expandedApp` pattern used for per-app EQ.
     @State private var expandedDeviceUID: String?
 
     /// Hover state for support link heart animation
@@ -322,10 +320,10 @@ struct MenuBarPopupView: View {
             }
         } else if isEditingDevicePriority {
             toggleDevicePriorityEdit()
-        } else if expandedRowID != nil {
+        } else if expandedApp != nil {
             // Collapse any expanded app EQ panel
             withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) {
-                expandedRowID = nil
+                expandedApp = nil
             }
         } else {
             NSApp.keyWindow?.resignKey()
@@ -863,13 +861,7 @@ struct MenuBarPopupView: View {
                             isIgnored: false,
                             isPinned: audioEngine.isPinned(app),
                             onToggleVisibility: { audioEngine.ignoreApp(app) },
-                            onTogglePin: {
-                                if audioEngine.isPinned(app) {
-                                    audioEngine.unpinApp(app.persistenceIdentifier)
-                                } else {
-                                    audioEngine.pinApp(app)
-                                }
-                            }
+                            onTogglePin: { togglePin(displayableApp) }
                         )
                     case .pinnedInactive(let info):
                         AppEditRow(
@@ -885,9 +877,7 @@ struct MenuBarPopupView: View {
                                 )
                                 audioEngine.settingsManager.ignoreApp(info.persistenceIdentifier, info: hiddenInfo)
                             },
-                            onTogglePin: {
-                                audioEngine.unpinApp(info.persistenceIdentifier)
-                            }
+                            onTogglePin: { togglePin(displayableApp) }
                         )
                     }
                 }
@@ -921,16 +911,43 @@ struct MenuBarPopupView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
+    private func togglePin(_ row: DisplayableApp) {
+        switch row {
+        case .active(let app):
+            if audioEngine.isPinned(app) { audioEngine.unpinApp(app.persistenceIdentifier) }
+            else { audioEngine.pinApp(app) }
+        case .pinnedInactive(let info):
+            audioEngine.unpinApp(info.persistenceIdentifier)
+            if expandedApp?.id == row.id { expandedApp = nil }
+            if selectedRow == .app(persistenceID: row.id) { selectedRow = nil }
+        }
+        syncNavOrder()
+    }
+
     private func appsContent(_ rows: [DisplayableApp], scrollProxy: ScrollViewProxy) -> some View {
         let presets = audioEngine.settingsManager.getUserPresets()
+        let expandedID = expandedApp?.eqRow(in: rows)?.id
         return VStack(alignment: .leading, spacing: 0) {
             ForEach(rows) { displayableApp in
                 switch displayableApp {
                 case .active(let app):
-                    activeAppRow(app: app, displayableApp: displayableApp, userPresets: presets, scrollProxy: scrollProxy)
+                    let pinned = audioEngine.isPinned(app)
+                    activeAppRow(app: app, pinned: pinned, displayableApp: displayableApp,
+                                 expanded: expandedID == displayableApp.id, userPresets: presets, scrollProxy: scrollProxy)
+                        .contentShape(Rectangle())
+                        .contextMenu {
+                            Button(pinned ? "Unpin App" : "Pin App", systemImage: pinned ? "pin.slash" : "pin") {
+                                togglePin(displayableApp)
+                            }
+                        }
 
                 case .pinnedInactive(let info):
-                    inactiveAppRow(info: info, displayableApp: displayableApp, userPresets: presets, scrollProxy: scrollProxy)
+                    inactiveAppRow(info: info, displayableApp: displayableApp,
+                                   expanded: expandedID == displayableApp.id, userPresets: presets, scrollProxy: scrollProxy)
+                        .contentShape(Rectangle())
+                        .contextMenu {
+                            Button("Unpin App", systemImage: "pin.slash") { togglePin(displayableApp) }
+                        }
                 }
             }
         }
@@ -939,10 +956,14 @@ struct MenuBarPopupView: View {
 
     /// Row for an active app (currently producing audio)
     @ViewBuilder
-    private func activeAppRow(app: AudioApp, displayableApp: DisplayableApp, userPresets: [UserEQPreset], scrollProxy: ScrollViewProxy) -> some View {
+    private func activeAppRow(
+        app: AudioApp, pinned: Bool, displayableApp: DisplayableApp, expanded: Bool,
+        userPresets: [UserEQPreset], scrollProxy: ScrollViewProxy
+    ) -> some View {
         if let deviceUID = audioEngine.getDeviceUID(for: app) {
             AppRowWithLevelPolling(
                 app: app,
+                isPinned: pinned,
                 volume: audioEngine.getVolume(for: app),
                 isMuted: audioEngine.getMute(for: app),
                 devices: sortedDevices,
@@ -999,9 +1020,9 @@ struct MenuBarPopupView: View {
                 onRenameUserPreset: { id, newName in
                     audioEngine.settingsManager.updateUserPreset(id: id, name: newName)
                 },
-                isEQExpanded: expandedRowID == displayableApp.id,
+                isEQExpanded: expanded,
                 onEQToggle: {
-                    toggleEQ(for: displayableApp.id, scrollProxy: scrollProxy)
+                    toggleEQ(for: displayableApp, expanded: expanded, scrollProxy: scrollProxy)
                 },
                 isFocused: hasKeyboardEngaged && selectedRow == .app(persistenceID: displayableApp.id)
             )
@@ -1011,7 +1032,10 @@ struct MenuBarPopupView: View {
 
     /// Row for a pinned inactive app (not currently producing audio)
     @ViewBuilder
-    private func inactiveAppRow(info: PinnedAppInfo, displayableApp: DisplayableApp, userPresets: [UserEQPreset], scrollProxy: ScrollViewProxy) -> some View {
+    private func inactiveAppRow(
+        info: PinnedAppInfo, displayableApp: DisplayableApp, expanded: Bool,
+        userPresets: [UserEQPreset], scrollProxy: ScrollViewProxy
+    ) -> some View {
         let identifier = info.persistenceIdentifier
         InactiveAppRow(
             appInfo: info,
@@ -1067,9 +1091,9 @@ struct MenuBarPopupView: View {
             onRenameUserPreset: { id, newName in
                 audioEngine.settingsManager.updateUserPreset(id: id, name: newName)
             },
-            isEQExpanded: expandedRowID == displayableApp.id,
+            isEQExpanded: expanded,
             onEQToggle: {
-                toggleEQ(for: displayableApp.id, scrollProxy: scrollProxy)
+                toggleEQ(for: displayableApp, expanded: expanded, scrollProxy: scrollProxy)
             },
             isFocused: hasKeyboardEngaged && selectedRow == .app(persistenceID: displayableApp.id)
         )
@@ -1077,19 +1101,14 @@ struct MenuBarPopupView: View {
     }
 
     /// Toggle EQ panel for an app (shared between active and inactive rows)
-    private func toggleEQ(for appID: String, scrollProxy: ScrollViewProxy) {
+    private func toggleEQ(for app: DisplayableApp, expanded: Bool, scrollProxy: ScrollViewProxy) {
         guard !isEQAnimating else { return }
         isEQAnimating = true
 
-        let isExpanding = expandedRowID != appID
         withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) {
-            if expandedRowID == appID {
-                expandedRowID = nil
-            } else {
-                expandedRowID = appID
-            }
-            if isExpanding {
-                scrollProxy.scrollTo(PopupKeyboardNavModel.RowID.app(persistenceID: appID), anchor: .top)
+            expandedApp = expanded ? nil : app
+            if !expanded {
+                scrollProxy.scrollTo(PopupKeyboardNavModel.RowID.app(persistenceID: app.id), anchor: .top)
             }
         }
 
@@ -1271,6 +1290,10 @@ struct MenuBarPopupView: View {
     private func syncNavOrder() {
         let activeDevices = showingInputDevices ? sortedInputDevices : sortedDevices
         let rows = audioEngine.displayableApps
+        if let current = expandedApp {
+            let next = current.eqRow(in: rows)
+            if current.id != next?.id { expandedApp = next }
+        }
         if case .app(let id) = selectedRow, audioEngine.isPinned(identifier: id),
            let active = DisplayableApp.startedRow(for: id, in: rows) {
             selectedRow = .app(persistenceID: active)
@@ -1511,7 +1534,8 @@ struct MenuBarPopupView: View {
             return .handled
         case .app(let persistenceID):
             withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) {
-                expandedRowID = (expandedRowID == persistenceID) ? nil : persistenceID
+                expandedApp = expandedApp?.id == persistenceID ? nil :
+                    audioEngine.displayableApps.first { $0.id == persistenceID }
             }
             return .handled
         }
