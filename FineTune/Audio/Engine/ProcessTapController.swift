@@ -1601,12 +1601,24 @@ final class ProcessTapController: ProcessTapControlling {
 
             if inputChannels == outputChannels {
                 let sampleCount = frameCount * inputChannels
-                for frame in 0..<frameCount {
-                    currentVol += (targetVol - currentVol) * rampCoefficient
+                // Float rounding can stop the ramp just short of the target.
+                if currentVol + (targetVol - currentVol) * rampCoefficient == currentVol {
                     let gain = currentVol * crossfadeMultiplier * outputGateMultiplier
-                    let base = frame * inputChannels
-                    for ch in 0..<inputChannels {
-                        outputSamples[base + ch] = inputSamples[base + ch] * gain
+                    if gain == 1 {
+                        memmove(outputSamples, inputSamples, sampleCount * MemoryLayout<Float>.size)
+                    } else {
+                        for i in 0..<sampleCount {
+                            outputSamples[i] = inputSamples[i] * gain
+                        }
+                    }
+                } else {
+                    for frame in 0..<frameCount {
+                        currentVol += (targetVol - currentVol) * rampCoefficient
+                        let gain = currentVol * crossfadeMultiplier * outputGateMultiplier
+                        let base = frame * inputChannels
+                        for ch in 0..<inputChannels {
+                            outputSamples[base + ch] = inputSamples[base + ch] * gain
+                        }
                     }
                 }
                 if sampleCount < outputSampleCount {

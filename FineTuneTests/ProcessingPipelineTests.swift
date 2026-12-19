@@ -162,6 +162,22 @@ struct InputPeakTests {
 
 @Suite("ProcessTapController — Buffer Mapping")
 struct BufferMappingTests {
+    @Test("Constant volume preserves both multipliers and clears the unused tail")
+    func constantGain() {
+        let input = TestABL(buffers: [(channels: 2, frames: 3)])
+        let output = TestABL(buffers: [(channels: 2, frames: 4)])
+        fill(input, bufferIndex: 0, value: -0.5)
+        fill(output, bufferIndex: 0, value: 1)
+        var vol: Float = 0.5
+        processWithDefaults(input: input, output: output, targetVol: vol,
+                            crossfadeMultiplier: 0.25, outputGateMultiplier: 0.5,
+                            rampCoefficient: 0.01, currentVol: &vol)
+        let samples = output.data(at: 0)
+        for i in 0..<6 { #expect(samples[i] == -0.03125) }
+        #expect(samples[6] == 0 && samples[7] == 0)
+        #expect(vol == 0.5)
+    }
+
 
     @Test("Stereo 2ch buffer: direct 1:1 mapping preserves signal")
     func stereoDirectMapping() {
@@ -427,6 +443,21 @@ struct BufferMappingTests {
 
 @Suite("ProcessTapController — Volume Ramp")
 struct VolumeRampTests {
+    @Test("A rounded ramp keeps its exact gain until the target changes")
+    func settledRamp() {
+        let input = TestABL(buffers: [(channels: 2, frames: 512)])
+        let output = TestABL(buffers: [(channels: 2, frames: 512)])
+        fill(input, bufferIndex: 0, value: 0.5)
+        let step: Float = 1 - exp(-1 / (Float(48000) * 0.030))
+        let settled: Float = 0.9999571
+        var vol = settled
+        processWithDefaults(input: input, output: output, rampCoefficient: step, currentVol: &vol)
+        #expect(vol == settled)
+        #expect(output.data(at: 0)[1023] == settled * 0.5)
+        processWithDefaults(input: input, output: output, targetVol: 0.1, rampCoefficient: step, currentVol: &vol)
+        #expect(vol < settled && vol > 0.1)
+    }
+
 
     @Test("Ramp converges toward target from below")
     func convergenceFromBelow() {
