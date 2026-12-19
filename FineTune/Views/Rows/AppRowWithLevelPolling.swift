@@ -1,4 +1,5 @@
 // FineTune/Views/Rows/AppRowWithLevelPolling.swift
+import Combine
 import SwiftUI
 
 /// App row that polls audio levels at regular intervals
@@ -36,7 +37,9 @@ struct AppRowWithLevelPolling: View {
     let isFocused: Bool
 
     @State private var displayLevel: Float = 0
-    @State private var levelTimer: Timer?
+    private static let ticks = Timer.publish(every: DesignTokens.Timing.vuMeterUpdateInterval, on: .main, in: .default)
+        .autoconnect().eraseToAnyPublisher()
+    private static let paused = Empty<Date, Never>(completeImmediately: false).eraseToAnyPublisher()
 
     init(
         app: AudioApp,
@@ -137,40 +140,11 @@ struct AppRowWithLevelPolling: View {
             onEQToggle: onEQToggle,
             isFocused: isFocused
         )
-        .onAppear {
-            if isPopupVisible {
-                startLevelPolling()
-            }
-        }
-        .onDisappear {
-            stopLevelPolling()
+        .onReceive(isPopupVisible ? Self.ticks : Self.paused) { _ in
+            displayLevel = getAudioLevel()
         }
         .onChange(of: isPopupVisible) { _, visible in
-            if visible {
-                startLevelPolling()
-            } else {
-                stopLevelPolling()
-                displayLevel = 0  // Reset meter when hidden
-            }
+            if !visible { displayLevel = 0 }
         }
-    }
-
-    private func startLevelPolling() {
-        // Guard against duplicate timers
-        guard levelTimer == nil else { return }
-
-        levelTimer = Timer.scheduledTimer(
-            withTimeInterval: DesignTokens.Timing.vuMeterUpdateInterval,
-            repeats: true
-        ) { _ in
-            MainActor.assumeIsolated {
-                displayLevel = getAudioLevel()
-            }
-        }
-    }
-
-    private func stopLevelPolling() {
-        levelTimer?.invalidate()
-        levelTimer = nil
     }
 }

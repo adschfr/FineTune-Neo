@@ -833,10 +833,13 @@ struct MenuBarPopupView: View {
             PermissionBannerView(permission: permission)
         } else if isEditingDevicePriority {
             appEditModeContent
-        } else if audioEngine.displayableApps.isEmpty {
-            emptyStateView
         } else {
-            appsContent(scrollProxy: scrollProxy)
+            let rows = audioEngine.displayableApps
+            if rows.isEmpty {
+                emptyStateView
+            } else {
+                appsContent(rows, scrollProxy: scrollProxy)
+            }
         }
     }
 
@@ -918,10 +921,10 @@ struct MenuBarPopupView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private func appsContent(scrollProxy: ScrollViewProxy) -> some View {
+    private func appsContent(_ rows: [DisplayableApp], scrollProxy: ScrollViewProxy) -> some View {
         let presets = audioEngine.settingsManager.getUserPresets()
         return VStack(alignment: .leading, spacing: 0) {
-            ForEach(audioEngine.displayableApps) { displayableApp in
+            ForEach(rows) { displayableApp in
                 switch displayableApp {
                 case .active(let app):
                     activeAppRow(app: app, displayableApp: displayableApp, userPresets: presets, scrollProxy: scrollProxy)
