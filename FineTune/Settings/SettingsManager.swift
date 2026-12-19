@@ -216,6 +216,7 @@ final class SettingsManager {
         var inputDevicePriority: [String] = []
 
         // Hidden devices (UIDs of devices suppressed from the main view)
+        var hiddenPairedDevices: Set<String> = []
         var hiddenOutputDeviceUIDs: Set<String> = []
         var hiddenInputDeviceUIDs: Set<String> = []
 
@@ -272,6 +273,7 @@ final class SettingsManager {
             deviceCustomNames = try c.decodeIfPresent([String: String].self, forKey: .deviceCustomNames) ?? [:]
             outputDevicePriority = try c.decodeIfPresent([String].self, forKey: .outputDevicePriority) ?? []
             inputDevicePriority = try c.decodeIfPresent([String].self, forKey: .inputDevicePriority) ?? []
+            hiddenPairedDevices = try c.decodeIfPresent(Set<String>.self, forKey: .hiddenPairedDevices) ?? []
             hiddenOutputDeviceUIDs = try c.decodeIfPresent(Set<String>.self, forKey: .hiddenOutputDeviceUIDs) ?? []
             hiddenInputDeviceUIDs = try c.decodeIfPresent(Set<String>.self, forKey: .hiddenInputDeviceUIDs) ?? []
             deviceAutoEQ = try c.decodeIfPresent([String: AutoEQSelection].self, forKey: .deviceAutoEQ) ?? [:]
@@ -634,6 +636,16 @@ final class SettingsManager {
 
     // MARK: - Hidden Devices
 
+    var hiddenPairedDevices: Set<String> { settings.hiddenPairedDevices }
+
+    func togglePairedDeviceVisibility(_ device: PairedBluetoothDevice) {
+        let key = device.visibilityKey
+        if !settings.hiddenPairedDevices.insert(key).inserted {
+            settings.hiddenPairedDevices.remove(key)
+        }
+        scheduleSave()
+    }
+
     /// Hides an output device from the main view. Has no effect when the device is the current default.
     func hideOutputDevice(uid: String) {
         settings.hiddenOutputDeviceUIDs.insert(uid)
@@ -947,6 +959,7 @@ final class SettingsManager {
         settings.deviceCustomNames.removeAll()
         settings.outputDevicePriority.removeAll()
         settings.inputDevicePriority.removeAll()
+        settings.hiddenPairedDevices.removeAll()
         settings.hiddenOutputDeviceUIDs.removeAll()
         settings.hiddenInputDeviceUIDs.removeAll()
         settings.autoEQPreampEnabled = true

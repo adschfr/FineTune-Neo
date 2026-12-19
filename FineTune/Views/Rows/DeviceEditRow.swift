@@ -2,6 +2,31 @@
 import SwiftUI
 import AppKit
 
+struct DeviceVisibilityButton: View {
+    let isHidden: Bool
+    var isDefault = false
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: isHidden ? "eye.slash" : "eye")
+                .font(.system(size: 11))
+                .foregroundStyle(
+                    isDefault
+                        ? DesignTokens.Colors.textTertiary.opacity(0.4)
+                        : (isHidden ? DesignTokens.Colors.mutedIndicator : DesignTokens.Colors.textTertiary)
+                )
+                .contentTransition(.symbolEffect(.replace))
+                .frame(
+                    minWidth: DesignTokens.Dimensions.minTouchTarget,
+                    minHeight: DesignTokens.Dimensions.minTouchTarget
+                )
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+}
+
 /// Priority-edit-mode row with drag handle, priority number, icon+name,
 /// DEFAULT badge, hide toggle, and an info/close button that expands the
 /// Device Inspector pane. Icon opens the icon picker; name+badge is the
@@ -144,30 +169,13 @@ struct DeviceEditRow<ExpandedContent: View>: View {
     /// Eye / eye-slash toggle. Disabled for the current default device —
     /// it stays visible while it's the default.
     private var hideToggleButton: some View {
-        Button {
-            onToggleHidden()
-        } label: {
-            Image(systemName: isHidden ? "eye.slash" : "eye")
-                .font(.system(size: 11))
-                .foregroundStyle(
-                    isDefault
-                        ? DesignTokens.Colors.textTertiary.opacity(0.4)
-                        : (isHidden ? DesignTokens.Colors.mutedIndicator : DesignTokens.Colors.textTertiary)
-                )
-                .contentTransition(.symbolEffect(.replace))
-                .frame(
-                    minWidth: DesignTokens.Dimensions.minTouchTarget,
-                    minHeight: DesignTokens.Dimensions.minTouchTarget
-                )
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .disabled(isDefault)
-        .help(isDefault
-            ? "Cannot hide the default device"
-            : (isHidden ? "Show in main view" : "Hide from main view")
-        )
-        .accessibilityLabel(isHidden ? "Show in main view" : "Hide from main view")
+        DeviceVisibilityButton(isHidden: isHidden, isDefault: isDefault, action: onToggleHidden)
+            .disabled(isDefault)
+            .help(isDefault
+                ? "Cannot hide the default device"
+                : (isHidden ? "Show in main view" : "Hide from main view")
+            )
+            .accessibilityLabel(isHidden ? "Show in main view" : "Hide from main view")
     }
 
     private var infoButton: some View {

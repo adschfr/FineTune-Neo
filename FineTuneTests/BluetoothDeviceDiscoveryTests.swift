@@ -3,6 +3,7 @@
 // Which paired Bluetooth devices appear as connectable outputs. Only the pure parts are
 // tested: nothing here may touch IOBluetooth, which would ask for the Bluetooth permission.
 
+import Foundation
 import Testing
 @testable import FineTune
 
@@ -34,6 +35,32 @@ struct BluetoothDeviceDiscoveryTests {
         #expect(paired.candidate(in: [opaque, other], previous: []) { _ in true } == nil)
         #expect(paired.candidate(in: [other], previous: []) { _ in true } == nil)
         #expect(paired.candidate(in: [opaque, exact], previous: []) { _ in true } == exact)
+    }
+
+    @Test("Paired visibility survives a restart and does not hide a connected output")
+    @MainActor func pairedVisibility() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let a = PairedBluetoothDevice(id: "02-00-00-00-00-AB", name: "Player", icon: nil)
+        let renamed = PairedBluetoothDevice(id: "02:00:00:00:00:ab", name: "Renamed", icon: nil)
+        let b = PairedBluetoothDevice(id: "02-00-00-00-00-AC", name: "Player", icon: nil)
+        let settings = SettingsManager(directory: directory)
+        settings.togglePairedDeviceVisibility(a)
+        settings.flushSync()
+        let next = SettingsManager(directory: directory)
+        let hidden = next.hiddenPairedDevices
+        #expect(PairedBluetoothDevice.listed([a, b], outputs: [], hidden: hidden, editing: false) == [b])
+        #expect(PairedBluetoothDevice.listed([renamed, b], outputs: [], hidden: hidden, editing: false) == [b])
+        #expect(PairedBluetoothDevice.listed([a, b], outputs: [], hidden: hidden, editing: true) == [a, b])
+        let output = AudioDevice(id: 1, uid: a.id + ":output", name: a.name, icon: nil, supportsAutoEQ: false)
+        #expect(PairedBluetoothDevice.listed([a, b], outputs: [output], hidden: hidden, editing: true) == [b])
+        #expect(!next.isOutputDeviceHidden(output.uid))
+        next.togglePairedDeviceVisibility(renamed)
+        #expect(next.hiddenPairedDevices.isEmpty)
+        next.togglePairedDeviceVisibility(b)
+        next.resetAllSettings()
+        #expect(next.hiddenPairedDevices.isEmpty)
+        next.flushSync()
     }
 
     // MARK: - Class of Device

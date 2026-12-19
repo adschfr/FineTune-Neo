@@ -21,6 +21,15 @@ struct PairedBluetoothDevice: Identifiable, Hashable {
         return mac(uid.lowercased().hasSuffix(suffix) ? String(uid.dropLast(suffix.count)) : uid)
     }
 
+    var visibilityKey: String { Self.mac(id) ?? id }
+
+    static func listed(_ paired: [Self], outputs: [AudioDevice], hidden: Set<String>, editing: Bool) -> [Self] {
+        let connected = Set(outputs.compactMap { outputAddress($0.uid) })
+        return paired.filter {
+            !connected.contains($0.visibilityKey) && (editing || !hidden.contains($0.visibilityKey))
+        }
+    }
+
     nonisolated static func matches(_ address: String, outputUID: String) -> Bool {
         guard let value = mac(address) else { return false }
         return outputAddress(outputUID) == value

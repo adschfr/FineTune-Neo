@@ -524,35 +524,7 @@ struct MenuBarPopupView: View {
                     editableDeviceRow(device: device, index: index, defaultDeviceID: defaultDeviceID)
                 }
 
-                // Paired Bluetooth devices (output tab only)
-                if !showingInputDevices {
-                    if !isBluetoothOn {
-                        Text("Turn on Bluetooth to connect devices")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                            .padding(.top, DesignTokens.Spacing.xs)
-                    } else {
-                        // Filter out any device already in the output list (handles
-                        // IOBluetooth/CoreAudio timing desync where both report the device).
-                        let filteredPaired = pairedDevices.filter { paired in
-                            !editableDeviceOrder.contains { PairedBluetoothDevice.matches(paired.id, outputUID: $0.uid) }
-                        }
-                        if !filteredPaired.isEmpty {
-                            SectionHeader(title: "Paired")
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .padding(.top, DesignTokens.Spacing.xs)
-
-                            ForEach(filteredPaired) { device in
-                                PairedDeviceRow(
-                                    device: device,
-                                    isConnecting: audioEngine.bluetoothDeviceMonitor.connectingIDs.contains(device.id),
-                                    errorMessage: audioEngine.bluetoothDeviceMonitor.connectionErrors[device.id],
-                                    onConnect: { connectAndSelect(device) }
-                                )
-                            }
-                        }
-                    }
-                }
+                if !showingInputDevices { pairedSection }
             } else if showingInputDevices {
                 ForEach(sortedInputDevices) { device in
                     InputDeviceRow(
@@ -638,31 +610,39 @@ struct MenuBarPopupView: View {
                     .id(PopupKeyboardNavModel.RowID.device(uid: device.uid))
                 }
 
-                if !isBluetoothOn {
-                    Text("Turn on Bluetooth to connect devices")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .padding(.top, DesignTokens.Spacing.xs)
-                } else {
-                    let filteredPaired = pairedDevices.filter { paired in
-                        !sortedDevices.contains { PairedBluetoothDevice.matches(paired.id, outputUID: $0.uid) }
-                    }
-                    if !filteredPaired.isEmpty {
-                        SectionHeader(title: "Paired")
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(.top, DesignTokens.Spacing.xs)
+                pairedSection
+            }
+        }
+    }
 
-                        ForEach(filteredPaired) { device in
-                            PairedDeviceRow(
-                                device: device,
-                                isConnecting: audioEngine.bluetoothDeviceMonitor.connectingIDs.contains(device.id),
-                                errorMessage: audioEngine.bluetoothDeviceMonitor.connectionErrors[device.id],
-                                onConnect: { connectAndSelect(device) }
-                            )
-                        }
-                    }
+    @ViewBuilder
+    private var pairedSection: some View {
+        if !isBluetoothOn {
+            Text("Turn on Bluetooth to connect devices")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .padding(.top, DesignTokens.Spacing.xs)
+        } else {
+            let settings = audioEngine.settingsManager
+            let hidden = settings.hiddenPairedDevices
+            let listed = PairedBluetoothDevice.listed(pairedDevices, outputs: audioEngine.outputDevices,
+                                                      hidden: hidden, editing: isEditingDevicePriority)
+            if !listed.isEmpty {
+                SectionHeader(title: "Paired")
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.top, DesignTokens.Spacing.xs)
+
+                ForEach(listed) { device in
+                    PairedDeviceRow(
+                        device: device,
+                        isConnecting: audioEngine.bluetoothDeviceMonitor.connectingIDs.contains(device.id),
+                        errorMessage: audioEngine.bluetoothDeviceMonitor.connectionErrors[device.id],
+                        onConnect: { connectAndSelect(device) },
+                        editing: isEditingDevicePriority,
+                        hidden: hidden.contains(device.visibilityKey),
+                        toggleVisibility: { settings.togglePairedDeviceVisibility(device) }
+                    )
                 }
-
             }
         }
     }
