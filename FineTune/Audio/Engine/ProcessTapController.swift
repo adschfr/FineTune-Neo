@@ -191,10 +191,10 @@ final class ProcessTapController: ProcessTapControlling {
         return deltaNanos >= (minActiveSeconds * 1_000_000_000.0)
     }
 
-    func hasOutputSampleRateMismatch() -> Bool {
+    func hasOutputSampleRateMismatch(rates: inout OutputRateSnapshot) -> Bool {
         guard activated, let primaryUID = currentDeviceUIDs.first,
               let outputDeviceID = audioDeviceID(for: primaryUID) else { return false }
-        guard let outputRate = try? outputDeviceID.readNominalSampleRate(), outputRate > 0 else { return false }
+        guard let outputRate = rates.rate(for: outputDeviceID) else { return false }
         guard let aggregateRate = try? primaryResources.aggregateDeviceID.readNominalSampleRate(),
               aggregateRate > 0 else { return false }
         return abs(outputRate - aggregateRate) > 0.5

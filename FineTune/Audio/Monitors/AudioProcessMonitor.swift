@@ -95,7 +95,7 @@ final class AudioProcessMonitor: AudioProcessMonitoring {
     private var monitoredProcesses: Set<AudioObjectID> = []
 
     /// Per-process properties observed for changes. All funnel into refresh():
-    /// IsRunning drives app-list membership, IsRunningInput drives call
+    /// IsRunningOutput drives app-list membership, IsRunningInput drives call
     /// passthrough (apps capturing input are left untapped; see AudioEngine).
     /// Output-scope Devices is the signal that playback started or stopped: on macOS 27.2
     /// a process that is already running posts no IsRunning or IsRunningOutput change when
@@ -103,6 +103,7 @@ final class AudioProcessMonitor: AudioProcessMonitoring {
     /// milliseconds. Without it a suspended tap resumed only on the 10 s periodic refresh.
     nonisolated static let processListenerProperties: [(selector: AudioObjectPropertySelector, scope: AudioObjectPropertyScope)] = [
         (kAudioProcessPropertyIsRunning, kAudioObjectPropertyScopeGlobal),
+        (kAudioProcessPropertyIsRunningOutput, kAudioObjectPropertyScopeGlobal),
         (kAudioProcessPropertyIsRunningInput, kAudioObjectPropertyScopeGlobal),
         (kAudioProcessPropertyDevices, kAudioObjectPropertyScopeOutput),
     ]
@@ -346,7 +347,7 @@ final class AudioProcessMonitor: AudioProcessMonitoring {
             // Only fire callback if the app list actually changed (avoids churn from periodic refresh).
             // Must snapshot the previous fingerprint set — recomputing hasRunningProcess from the
             // old activeApps list would read the CURRENT isRunning state, making old == new always.
-            let newSet = Set(sorted.map { AppFingerprint(pid: $0.id, objectIDs: $0.processObjectIDs, hasRunningProcess: $0.processObjectIDs.contains { $0.readProcessIsRunning() }, isRunningInput: $0.isRunningInput) })
+            let newSet = Set(sorted.map { AppFingerprint(pid: $0.id, objectIDs: $0.processObjectIDs, hasRunningProcess: $0.processObjectIDs.contains { $0.readProcessIsPlaying() }, isRunningInput: $0.isRunningInput) })
 
             activeApps = sorted
             if previousFingerprints != newSet {

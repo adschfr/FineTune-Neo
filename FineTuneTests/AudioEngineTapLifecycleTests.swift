@@ -23,6 +23,7 @@ private final class TestClock {
 @MainActor
 private final class RunningProcesses {
     var ids: Set<AudioObjectID> = []
+    var reads = 0
 }
 
 /// Which fake outputs count as Bluetooth.
@@ -108,7 +109,7 @@ private func makeFixture(
         deviceVolumeMonitor: deviceVolume,
         tapFactory: { app, uids, _ in try taps.make(app: app, deviceUIDs: uids) },
         isAlive: { _ in true },
-        isProcessRunning: { running.ids.contains($0) },
+        isProcessRunning: { running.reads += 1; return running.ids.contains($0) },
         currentDate: { clock.now },
         staleCleanupDebounce: staleCleanupDebounce,
         staleTapGracePeriod: staleTapGracePeriod,
@@ -172,6 +173,30 @@ private func stayIdle(_ fix: Fixture, _ app: AudioApp, for seconds: TimeInterval
 @Suite("AudioEngine tap lifecycle: suspend, resume, process updates, recreate")
 @MainActor
 struct AudioEngineTapLifecycleTests {
+    @Test("An app change reads each playing process once")
+    func playbackReads() throws {
+        let fix = makeFixture()
+        let (one, _, two, _) = try startTwoApps(fix)
+        fix.running.reads = 0
+        fix.publish([one, two])
+        #expect(fix.running.reads == 2)
+    }
+
+    @Test("Rate checks share one device read and retry failed reads")
+    func outputRateReads() {
+        var rates = OutputRateSnapshot()
+        var reads = 0
+        func read(_ id: AudioDeviceID) -> Double? {
+            reads += 1
+            return reads == 1 ? nil : 48000
+        }
+        #expect(rates.rate(for: 1, read: read) == nil)
+        #expect(rates.rate(for: 1, read: read) == 48000)
+        #expect(rates.rate(for: 1, read: read) == 48000)
+        #expect(rates.rate(for: 2, read: read) == 48000)
+        #expect(reads == 3)
+    }
+
 
     @Test("A playing app gets one tap on the default output")
     func playingAppIsTapped() throws {

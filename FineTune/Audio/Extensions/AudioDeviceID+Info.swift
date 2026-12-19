@@ -38,8 +38,9 @@ nonisolated extension AudioObjectID {
         try read(kAudioProcessPropertyPID, defaultValue: pid_t(0))
     }
 
-    func readProcessIsRunning() -> Bool {
-        (try? readBool(kAudioProcessPropertyIsRunning)) ?? false
+    func readProcessIsPlaying() -> Bool {
+        if let playing = try? readBool(kAudioProcessPropertyIsRunningOutput) { return playing }
+        return (try? readBool(kAudioProcessPropertyIsRunning)) ?? false
     }
 
     /// True while the process has an active input (microphone) IOProc.

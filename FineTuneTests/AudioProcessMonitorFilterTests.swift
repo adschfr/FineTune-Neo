@@ -69,5 +69,6 @@ struct AudioProcessMonitorListenerTests {
         #expect(properties.contains { $0.selector == kAudioProcessPropertyDevices && $0.scope == kAudioObjectPropertyScopeOutput })
         #expect(properties.contains { $0.selector == kAudioProcessPropertyIsRunning })
         #expect(properties.contains { $0.selector == kAudioProcessPropertyIsRunningInput })
+        #expect(properties.contains { $0.selector == kAudioProcessPropertyIsRunningOutput })
     }
 }

@@ -35,7 +35,7 @@ protocol ProcessTapControlling: AnyObject, Sendable {
     func updateDevices(to newDeviceUIDs: [String], preferredTapSourceDeviceUID: String?, sourceDeviceDead: Bool, destinationVolume: Float?, autoEQProfile: AutoEQProfile?) async throws
     func hasRecentAudioCallback(within seconds: Double) -> Bool
     func isHealthCheckEligible(minActiveSeconds: Double) -> Bool
-    func hasOutputSampleRateMismatch() -> Bool
+    func hasOutputSampleRateMismatch(rates: inout OutputRateSnapshot) -> Bool
     func prepareForOutputFormatChange()
     func cancelOutputFormatChangePreparation()
 
@@ -85,7 +85,7 @@ extension ProcessTapControlling {
     func resume() throws {}
     func updateProcesses(for newApp: AudioApp) -> Bool { true }
 
-    func hasOutputSampleRateMismatch() -> Bool { false }
+    func hasOutputSampleRateMismatch(rates: inout OutputRateSnapshot) -> Bool { false }
 
     func prepareForOutputFormatChange() {}
 

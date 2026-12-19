@@ -277,7 +277,7 @@ final class AudioEngine {
         self.autoEQProfileManager = autoEQProfileManager
         self.volumeState = VolumeState(settingsManager: manager)
         self.isAliveCheck = isAlive ?? { $0.isDeviceAlive() }
-        self.isProcessRunning = isProcessRunning ?? { $0.readProcessIsRunning() }
+        self.isProcessRunning = isProcessRunning ?? { $0.readProcessIsPlaying() }
         self.currentDate = currentDate ?? { Date() }
         self.processOutputDeviceUIDs = processOutputDeviceUIDs ?? { app in
             Set(app.processObjectIDs
@@ -461,10 +461,12 @@ final class AudioEngine {
 
         processMonitor.onAppsChanged = { [weak self] apps in
             // First, so a suspended tap resumes before anything slower runs
-            self?.syncTapsWithProcessState()
-            self?.releaseCallPassthroughTaps()
-            self?.applyPersistedSettings()
-            self?.scheduleStaleCleanup()
+            guard let self else { return }
+            let playing = self.apps
+            self.syncTapsWithProcessState(playing: Set(playing.map(\.id)))
+            self.releaseCallPassthroughTaps()
+            self.applyPersistedSettings(to: playing)
+            self.scheduleStaleCleanup()
         }
 
         // Priority order closures — only for concrete AudioDeviceMonitor
@@ -972,10 +974,9 @@ final class AudioEngine {
     }
 
     func isAudibleNow(bundleID: String) -> Bool {
-        guard let app = apps.first(where: { $0.bundleID == bundleID }) else {
-            return false
+        processMonitor.activeApps.contains {
+            $0.bundleID == bundleID && $0.processObjectIDs.contains(where: isProcessRunning)
         }
-        return app.processObjectIDs.contains(where: isProcessRunning)
     }
 
     func setMute(for app: AudioApp, to muted: Bool) {
@@ -1387,6 +1388,11 @@ final class AudioEngine {
     }
 
     func applyPersistedSettings() {
+        guard permission.status == .authorized else { return }
+        applyPersistedSettings(to: apps)
+    }
+
+    private func applyPersistedSettings(to apps: [AudioApp]) {
         guard permission.status == .authorized else { return }
 
         // Warm the AutoEQ cache for every (app, device) selection so that subsequent
@@ -2347,7 +2353,7 @@ final class AudioEngine {
     /// - a streaming app's suspended tap is resumed;
     /// - a tap whose app has been silent for `tapSuspendDelay` is suspended.
     /// Called on every app-list change and from the health monitor loop.
-    private func syncTapsWithProcessState() {
+    private func syncTapsWithProcessState(playing: Set<pid_t>) {
         let now = currentDate()
         let presentApps = Dictionary(processMonitor.activeApps.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
 
@@ -2360,7 +2366,7 @@ final class AudioEngine {
                 continue
             }
 
-            if current.processObjectIDs.contains(where: isProcessRunning) {
+            if playing.contains(pid) {
                 tapSilentSince.removeValue(forKey: pid)
                 guard tap.isSuspended else { continue }
                 // When the default leaves AirPods, apps that follow it reopen their own
@@ -2450,7 +2456,12 @@ final class AudioEngine {
                 guard !Task.isCancelled, let self else { return }
 
                 // Safety net for missed isRunning notifications, and drives suspension timing
-                self.syncTapsWithProcessState()
+                let playing = Set(self.processMonitor.activeApps.compactMap { app -> pid_t? in
+                    guard self.taps[app.id] != nil else { return nil }
+                    return app.processObjectIDs.contains(where: self.isProcessRunning) ? app.id : nil
+                })
+                self.syncTapsWithProcessState(playing: playing)
+                var rates = OutputRateSnapshot()
 
                 let now = self.currentDate()
 
@@ -2474,9 +2485,7 @@ final class AudioEngine {
                     // Only health-check apps that are actively streaming (isRunning=true).
                     // Paused apps can still be present in activeApps for proactive tap setup,
                     // but no callbacks while paused is normal — not a health signal.
-                    let isActivelyStreaming = self.apps.first { $0.id == pid }?
-                        .processObjectIDs.contains(where: self.isProcessRunning) ?? false
-                    guard isActivelyStreaming else {
+                    guard self.taps[pid] === tap, playing.contains(pid) else {
                         consecutiveMisses[pid] = 0
                         consecutiveRateMismatches[pid] = 0
                         continue
@@ -2485,13 +2494,15 @@ final class AudioEngine {
                     // Skip rate-mismatch recovery while a format change is already in flight for this device.
                     if let uid = tap.currentDeviceUID, self.outputFormats.contains(uid) {
                         consecutiveRateMismatches[pid] = 0
-                    } else if tap.hasOutputSampleRateMismatch() {
+                    } else if tap.hasOutputSampleRateMismatch(rates: &rates) {
                         let mismatches = (consecutiveRateMismatches[pid] ?? 0) + 1
                         consecutiveRateMismatches[pid] = mismatches
                         if mismatches >= 2, let uid = tap.currentDeviceUID {
                             self.logger.warning("Tap for PID \(pid) output rate mismatch (\(mismatches) checks), recreating aggregate")
                             consecutiveRateMismatches[pid] = 0
                             await self.handleOutputDeviceFormatChanged(uid: uid)
+                            rates = OutputRateSnapshot()
+                            continue
                         }
                     } else {
                         consecutiveRateMismatches[pid] = 0
@@ -2507,7 +2518,9 @@ final class AudioEngine {
                             consecutiveMisses[pid] = 0
                             // A new tap on an output that does not run would be as silent
                             // as this one. Leave the output instead.
-                            if await self.leaveOutputIfStalled(tapOf: pid) { continue }
+                            let left = await self.leaveOutputIfStalled(tapOf: pid)
+                            rates = OutputRateSnapshot()
+                            guard !left, self.taps[pid] === tap else { continue }
                             self.logger.warning("Tap for PID \(pid) unresponsive (\(misses) misses), recreating")
                             await self.recreateTap(for: pid)
                         }
