@@ -10,6 +10,15 @@ import Foundation
 
 @Suite("Taking over the data of FineTune Fork")
 struct ForkDataAdoptionTests {
+    @Test("Development builds keep their settings separate")
+    func separateDirectories() {
+        #if DEBUG
+        #expect(AppDataDirectory.name != "FineTune Neo")
+        #else
+        #expect(AppDataDirectory.name == "FineTune Neo")
+        #endif
+    }
+
 
     /// A stand-in for `~/Library/Application Support` and a defaults suite, removed afterwards.
     private nonisolated final class Sandbox {

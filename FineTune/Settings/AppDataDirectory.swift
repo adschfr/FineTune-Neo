@@ -8,7 +8,12 @@ import os
 /// `~/Library/Application Support/FineTune`, the folder of the original FineTune. With
 /// both apps installed, each read and overwrote the other's settings.
 nonisolated enum AppDataDirectory {
+    // The development bundle has its own login item and must not reconcile the release settings.
+    #if DEBUG
+    static let name = "FineTune Neo Dev"
+    #else
     static let name = "FineTune Neo"
+    #endif
 
     static var url: URL {
         applicationSupport.appendingPathComponent(name)
