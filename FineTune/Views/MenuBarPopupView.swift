@@ -1267,9 +1267,14 @@ struct MenuBarPopupView: View {
 
     private func syncNavOrder() {
         let activeDevices = showingInputDevices ? sortedInputDevices : sortedDevices
+        let rows = audioEngine.displayableApps
+        if case .app(let id) = selectedRow, audioEngine.isPinned(identifier: id),
+           let active = DisplayableApp.startedRow(for: id, in: rows) {
+            selectedRow = .app(persistenceID: active)
+        }
         navModel.syncOrder(
             activeDevices: activeDevices,
-            appPersistenceIDs: audioEngine.displayableApps.map(\.id),
+            appPersistenceIDs: rows.map(\.id),
             isEditingPriority: isEditingDevicePriority
         )
     }
@@ -1400,7 +1405,7 @@ struct MenuBarPopupView: View {
                 )
                 return .handled
             }
-            guard audioEngine.isPinned(identifier: persistenceID) else { return .ignored }
+            guard audioEngine.displayableApps.contains(where: { $0.isPinnedInactive && $0.id == persistenceID }) else { return .handled }
             applyAppVolumeStep(
                 currentGain: audioEngine.getVolumeForInactive(identifier: persistenceID),
                 currentMute: audioEngine.getMuteForInactive(identifier: persistenceID),
@@ -1462,7 +1467,7 @@ struct MenuBarPopupView: View {
                 audioEngine.toggleMute(for: app)
                 return .handled
             }
-            guard audioEngine.isPinned(identifier: persistenceID) else { return .ignored }
+            guard audioEngine.displayableApps.contains(where: { $0.isPinnedInactive && $0.id == persistenceID }) else { return .handled }
             let current = audioEngine.getMuteForInactive(identifier: persistenceID)
             audioEngine.setMuteForInactive(identifier: persistenceID, to: !current)
             return .handled

@@ -18,6 +18,17 @@ enum DisplayableApp: Identifiable {
         }
     }
 
+    /// An inactive pin has no PID. Only transfer focus to an unambiguous instance.
+    static func startedRow(for identifier: String, in rows: [DisplayableApp]) -> String? {
+        var match: String?
+        for row in rows {
+            guard case .active(let app) = row, app.persistenceIdentifier == identifier else { continue }
+            guard match == nil else { return nil }
+            match = row.id
+        }
+        return match
+    }
+
     static func activeApp(withID id: String, in apps: [AudioApp]) -> AudioApp? {
         apps.first { DisplayableApp.active($0).id == id }
     }
