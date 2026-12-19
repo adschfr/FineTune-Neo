@@ -48,6 +48,22 @@ nonisolated enum TransportType: Sendable, Hashable, CustomStringConvertible {
         }
     }
 
+    var displayLabel: String {
+        switch self {
+        case .builtIn:     return "Built-in"
+        case .usb:         return "USB"
+        case .bluetooth:   return "Bluetooth"
+        case .bluetoothLE: return "Bluetooth LE"
+        case .airPlay:     return "AirPlay"
+        case .hdmi:        return "HDMI"
+        case .virtual:     return "Virtual"
+        case .displayPort: return "DisplayPort"
+        case .thunderbolt: return "Thunderbolt"
+        case .aggregate:   return "Aggregate"
+        case .unknown:     return "Unknown"
+        }
+    }
+
     /// Default SF Symbol for this transport type.
     /// Used as fallback when device-specific icon unavailable.
     var defaultIconSymbol: String {

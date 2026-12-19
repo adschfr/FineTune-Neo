@@ -186,22 +186,3 @@ final class DeviceInspectorViewModel {
         }
     }
 }
-
-// MARK: - TransportType human label
-
-extension TransportType {
-    /// Capitalized label used in the inspector info grid. Distinct from the
-    /// lowercased `description` which is used in the existing header row.
-    var displayLabel: String {
-        switch self {
-        case .builtIn:     return "Built-in"
-        case .usb:         return "USB"
-        case .bluetooth:   return "Bluetooth"
-        case .bluetoothLE: return "Bluetooth LE"
-        case .airPlay:     return "AirPlay"
-        case .hdmi:        return "HDMI"
-        case .virtual:     return "Virtual"
-        default:           return "Other"
-        }
-    }
-}

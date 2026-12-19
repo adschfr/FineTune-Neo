@@ -28,6 +28,7 @@ struct AudioTab: View {
                 bluetoothProtectionSection
                 volumeSection
                 devicesSection
+                AudioDiagnosticsSection()
             }
             .padding(.horizontal, 20)
             .padding(.vertical, 20)
