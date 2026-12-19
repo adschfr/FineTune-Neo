@@ -20,6 +20,7 @@ final class DDCController {
     private var services: [AudioDeviceID: DDCService] = [:]
     private var deviceUIDs: [AudioDeviceID: String] = [:]  // For persistence keying
     private var debounceTimers: [AudioDeviceID: DispatchWorkItem] = [:]
+    private var probeRevision = 0
     private var probeWorkItem: DispatchWorkItem?
     private var displayChangeObserver: NSObjectProtocol?
 
@@ -44,8 +45,9 @@ final class DDCController {
     // MARK: - Lifecycle
 
     func start() {
-        probe()
+        guard displayChangeObserver == nil else { return }
         setupDisplayChangeObserver()
+        probe()
     }
 
     func stop() {
@@ -57,6 +59,16 @@ final class DDCController {
         probeWorkItem = nil
         for (_, item) in debounceTimers { item.cancel() }
         debounceTimers.removeAll()
+        probeRevision &+= 1
+        clearDevices()
+    }
+
+    private func clearDevices() {
+        services.removeAll()
+        deviceUIDs.removeAll()
+        cachedVolumes.removeAll()
+        ddcBackedDevices.removeAll()
+        onProbeCompleted?()
     }
 
     // MARK: - Public API
@@ -128,6 +140,9 @@ final class DDCController {
 
     /// Probes for DDC-capable displays on a background queue, then matches to CoreAudio devices.
     private func probe() {
+        guard displayChangeObserver != nil else { return }
+        probeRevision &+= 1
+        let revision = probeRevision
         // Cancel pending debounced DDC writes — services will be replaced by re-probe
         for (_, item) in debounceTimers { item.cancel() }
         debounceTimers.removeAll()
@@ -144,9 +159,8 @@ final class DDCController {
             logger.info("DDC probe: found \(discovered.count) DCPAVServiceProxy entries")
             guard !discovered.isEmpty else {
                 Task { @MainActor [weak self] in
-                    self?.ddcBackedDevices = []
-                    self?.services = [:]
-                    self?.onProbeCompleted?()
+                    guard let self, self.probeRevision == revision else { return }
+                    self.clearDevices()
                 }
                 return
             }
@@ -183,9 +197,8 @@ final class DDCController {
                 logger.info("DDC probe: no audio-capable displays found")
                 // Entries that failed supportsAudioVolume() were already released above
                 Task { @MainActor [weak self] in
-                    self?.ddcBackedDevices = []
-                    self?.services = [:]
-                    self?.onProbeCompleted?()
+                    guard let self, self.probeRevision == revision else { return }
+                    self.clearDevices()
                 }
                 return
             }
@@ -200,71 +213,21 @@ final class DDCController {
             var matched: [AudioDeviceID: DDCService] = [:]
             var matchedUIDs: [AudioDeviceID: String] = [:]
             var volumes: [AudioDeviceID: Int] = [:]
-            var matchedDDCIndices = Set<Int>()
-
-            // 4a. First pass: match by display name (fuzzy: case-insensitive, trimmed, substring)
-            for caDevice in coreAudioDevices {
-                for (i, ddcDisplay) in audioCapable.enumerated() where !matchedDDCIndices.contains(i) {
-                    if Self.namesMatch(caDevice.name, ddcDisplay.displayName) {
-                        matched[caDevice.id] = ddcDisplay.service
-                        matchedUIDs[caDevice.id] = caDevice.uid
-                        matchedDDCIndices.insert(i)
-
-                        if let vol = try? ddcDisplay.service.getAudioVolume() {
-                            volumes[caDevice.id] = vol.current
-                        }
-
-                        logger.info("Matched CoreAudio '\(caDevice.name)' → DDC '\(ddcDisplay.displayName)' (by name)")
-                        break
+            let pairs = DisplayAudioMatcher.matches(
+                outputs: coreAudioDevices.map { ($0.uid, $0.name, $0.transport) },
+                displays: audioCapable.map { display in
+                    let prefix = display.edid.map {
+                        String(format: "%04x%04x", $0.vendorID, UInt16(truncatingIfNeeded: $0.productID).byteSwapped)
                     }
+                    return (prefix, display.displayName)
                 }
-            }
-
-            // 4b. Second pass: match by I2C EDID vendor+product prefix embedded in the CoreAudio UID.
-            //     On Apple Silicon, CoreAudio UIDs for HDMI/DP monitors encode the EDID vendor and
-            //     product IDs as the first 8 hex characters: "{vendor:04x}{product:04x}-..."
-            //     Example: "1E6D5077-0000-0000-071F-..." → vendor=0x1E6D, product=0x5077.
-            //     Reading the same values from the monitor via I2C gives a guaranteed 1:1 mapping.
-            for (i, ddcDisplay) in audioCapable.enumerated() where !matchedDDCIndices.contains(i) {
-                guard let edid = ddcDisplay.edid else { continue }
-
-                for caDevice in coreAudioDevices where !matched.keys.contains(caDevice.id) {
-                    if Self.edidMatchesUID(edid, uid: caDevice.uid) {
-                        matched[caDevice.id] = ddcDisplay.service
-                        matchedUIDs[caDevice.id] = caDevice.uid
-                        matchedDDCIndices.insert(i)
-
-                        if let vol = try? ddcDisplay.service.getAudioVolume() {
-                            volumes[caDevice.id] = vol.current
-                        }
-
-                        logger.info("Matched CoreAudio '\(caDevice.name)' → DDC '\(ddcDisplay.displayName)' (by I2C EDID uid prefix v\(edid.vendorID) p\(edid.productID))")
-                        break
-                    }
-                }
-            }
-
-            // 4c. Third pass: transport fallback for any remaining unmatched entries
-            //     (HDMI, DisplayPort, Thunderbolt — these are monitor connections)
-            let displayTransports: Set<TransportType> = [.hdmi, .displayPort, .thunderbolt]
-            let unmatchedDisplayDevices = coreAudioDevices.filter { ca in
-                !matched.keys.contains(ca.id) && displayTransports.contains(ca.transport)
-            }
-            let unmatchedDDC = audioCapable.enumerated().filter { !matchedDDCIndices.contains($0.offset) }
-
-            for (i, ddcDisplay) in unmatchedDDC {
-                for caDevice in unmatchedDisplayDevices where !matched.keys.contains(caDevice.id) {
-                    matched[caDevice.id] = ddcDisplay.service
-                    matchedUIDs[caDevice.id] = caDevice.uid
-                    matchedDDCIndices.insert(i)
-
-                    if let vol = try? ddcDisplay.service.getAudioVolume() {
-                        volumes[caDevice.id] = vol.current
-                    }
-
-                    logger.info("Matched CoreAudio '\(caDevice.name)' → DDC '\(ddcDisplay.displayName)' (by transport fallback: \(caDevice.transport))")
-                    break
-                }
+            )
+            for (output, display) in pairs {
+                let device = coreAudioDevices[output]
+                let service = audioCapable[display].service
+                matched[device.id] = service
+                matchedUIDs[device.id] = device.uid
+                volumes[device.id] = try? service.getAudioVolume().current
             }
 
             // Release IOKit entries
@@ -277,7 +240,8 @@ final class DDCController {
             let matchedUIDsSnapshot = matchedUIDs
             let volumesSnapshot = volumes
             Task { @MainActor [weak self] in
-                guard let self else { return }
+                guard let self, self.probeRevision == revision else { return }
+                self.cachedVolumes.removeAll()
                 self.services = matchedSnapshot
                 self.deviceUIDs = matchedUIDsSnapshot
                 self.ddcBackedDevices = Set(matchedSnapshot.keys)
@@ -332,31 +296,6 @@ final class DDCController {
             results.append(CoreAudioDeviceInfo(id: deviceID, uid: uid, name: name, transport: deviceID.readTransportType()))
         }
         return results
-    }
-
-    // MARK: - Matching Helpers
-
-    /// Returns true if the EDID vendor+product IDs match the prefix encoded in a CoreAudio UID.
-    /// On Apple Silicon, HDMI/DP UIDs have the format "{vendor:04x}{product:04x}-..." (case-insensitive).
-    /// The vendor (bytes 8-9) is big-endian in EDID and matches directly.
-    /// The product (bytes 10-11) is little-endian in EDID but the UID encodes the raw bytes
-    /// big-endian ({byte10:02x}{byte11:02x}), so we swap before comparing.
-    private nonisolated static func edidMatchesUID(_ edid: DisplayEDID, uid: String) -> Bool {
-        let productSwapped = ((edid.productID & 0xFF) << 8) | ((edid.productID >> 8) & 0xFF)
-        let prefix = String(format: "%04x%04x", edid.vendorID, productSwapped)
-        return uid.lowercased().hasPrefix(prefix)
-    }
-
-    /// Fuzzy name matching: case-insensitive, trimmed, with substring fallback.
-    /// CoreAudio device names and IOKit display names both come from EDID but may
-    /// differ in casing, whitespace, or truncation.
-    private nonisolated static func namesMatch(_ a: String, _ b: String) -> Bool {
-        let normA = a.trimmingCharacters(in: .whitespaces).lowercased()
-        let normB = b.trimmingCharacters(in: .whitespaces).lowercased()
-        if normA == normB { return true }
-        // Substring fallback: one contains the other
-        if normA.contains(normB) || normB.contains(normA) { return true }
-        return false
     }
 
     // MARK: - Display Name from IOKit

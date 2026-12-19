@@ -162,6 +162,11 @@ final class DeviceVolumeMonitor: DeviceVolumeProviding {
         guard deviceID.isValid else { return .software }
         if let uid = deviceMonitor.device(for: deviceID)?.uid,
            let override = settingsManager.getDeviceVolumeTierOverride(for: uid) {
+            #if !APP_STORE
+            if override == .ddc, ddcController?.isDDCBacked(deviceID) != true {
+                return autoDetectBackend(for: deviceID)
+            }
+            #endif
             return override
         }
         return autoDetectBackend(for: deviceID)
