@@ -12,6 +12,19 @@ import Testing
 @MainActor
 struct SettingsManagerSoftwareVolumeTests {
 
+    @Test("An immediate flush supersedes earlier pending changes")
+    func flushKeepsLatestLevel() async throws {
+        let directory = try makeDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let manager = SettingsManager(directory: directory)
+        manager.setSoftwareDeviceVolume(for: "tv", to: 0.9)
+        try await Task.sleep(for: .milliseconds(510))
+        manager.setSoftwareDeviceVolume(for: "tv", to: 0.2)
+        manager.flushSync()
+        let saved = SettingsManager(directory: directory)
+        #expect(saved.getSoftwareDeviceVolume(for: "tv") == 0.2)
+    }
+
     private func makeDirectory() throws -> URL {
         let directory = FileManager.default.temporaryDirectory
             .appendingPathComponent("FineTuneTests-\(UUID().uuidString)")
@@ -55,6 +68,24 @@ struct SettingsManagerSoftwareVolumeTests {
         #expect(manager.getSoftwareDeviceVolume(for: "uid-ok") == 0.3)
         #expect(manager.getSoftwareDeviceSavedVolume(for: "uid-loud") == 1.0)
         #expect(manager.getSoftwareDeviceSavedVolume(for: "uid-ok") == 0.6)
+    }
+
+    @Test("A downgrade saves separately and leaves the newer settings intact", arguments: [false, true])
+    func newerSettings(incompatible: Bool) throws {
+        let directory = try makeDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let url = directory.appendingPathComponent("settings.json")
+        let volumes = incompatible ? "false" : #"{"tv":0.2}"#
+        let data = Data(#"{"version":999,"newField":true,"softwareDeviceVolumes":\#(volumes)}"#.utf8)
+        try data.write(to: url)
+        let manager = SettingsManager(directory: directory)
+        if !incompatible { #expect(manager.getSoftwareDeviceVolume(for: "tv") == 0.2) }
+        manager.setSoftwareDeviceVolume(for: "tv", to: 0.4)
+        manager.flushSync()
+        let reloaded = SettingsManager(directory: directory)
+        #expect(reloaded.getSoftwareDeviceVolume(for: "tv") == 0.4)
+        reloaded.flushSync()
+        #expect(try Data(contentsOf: url) == data)
     }
 
     @Test("An unreadable settings file is kept as settings.backup.json")

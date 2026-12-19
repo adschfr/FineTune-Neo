@@ -169,7 +169,10 @@ struct NoLaunchAtLogin: LaunchAtLoginControlling {
 final class SettingsManager {
     private var settings: Settings
     private var saveTask: Task<Void, Never>?
-    private let settingsURL: URL
+    // A final flush must follow every write that has already left the debounce task.
+    private let writes = DispatchQueue(label: "FineTune.Settings", qos: .utility)
+    private var settingsURL: URL
+    private var canSave = true
     private let launchAtLogin: any LaunchAtLoginControlling
     private let logger = Logger(subsystem: Bundle.main.bundleIdentifier ?? "FineTune", category: "SettingsManager")
 
@@ -964,16 +967,38 @@ final class SettingsManager {
         guard FileManager.default.fileExists(atPath: settingsURL.path) else { return }
 
         do {
-            let data = try Data(contentsOf: settingsURL)
-            settings = try JSONDecoder().decode(Settings.self, from: data)
+            var data = try Data(contentsOf: settingsURL)
+            // A downgrade must leave newer fields intact, even if they no longer decode.
+            struct Header: Decodable { let version: Int }
+            let decoder = JSONDecoder()
+            if let header = try? decoder.decode(Header.self, from: data), header.version > settings.version {
+                let supported = settings.version
+                settingsURL = settingsURL.deletingLastPathComponent().appendingPathComponent("settings.v\(supported).json")
+                logger.warning("Newer settings format \(header.version). Using \(self.settingsURL.lastPathComponent) instead.")
+                if FileManager.default.fileExists(atPath: settingsURL.path) {
+                    data = try Data(contentsOf: settingsURL)
+                } else {
+                    if var compatible = try? decoder.decode(Settings.self, from: data) {
+                        compatible.version = supported
+                        compatible.launchAtLoginChecked = true
+                        settings = compatible
+                    }
+                    return
+                }
+            }
+            settings = try decoder.decode(Settings.self, from: data)
             logger.debug("Loaded settings with \(self.settings.appVolumes.count) volumes, \(self.settings.appDeviceRouting.count) device routings, \(self.settings.appMutes.count) mutes, \(self.settings.appEQSettings.count) EQ settings")
         } catch {
             logger.error("Failed to load settings: \(error.localizedDescription)")
             // Backup corrupted file before resetting
             let backupURL = settingsURL.deletingPathExtension().appendingPathExtension("backup.json")
-            try? FileManager.default.removeItem(at: backupURL)  // Remove old backup if exists
-            try? FileManager.default.copyItem(at: settingsURL, to: backupURL)
-            logger.warning("Backed up corrupted settings to \(backupURL.lastPathComponent)")
+            do {
+                try Data(contentsOf: settingsURL).write(to: backupURL, options: .atomic)
+                logger.warning("Backed up corrupted settings to \(backupURL.lastPathComponent)")
+            } catch {
+                canSave = false
+                logger.error("Failed to back up settings: \(error.localizedDescription)")
+            }
             settings = Settings()
         }
     }
@@ -983,18 +1008,7 @@ final class SettingsManager {
         saveTask = Task {
             try? await Task.sleep(for: .milliseconds(500))
             guard !Task.isCancelled else { return }
-            let snapshot = settings
-            let url = settingsURL
-            let data = try? JSONEncoder().encode(snapshot)
-            guard let data else { return }
-            Task.detached(priority: .utility) {
-                do {
-                    try Self.writeData(data, to: url)
-                } catch {
-                    // Avoid actor hops/logging on audio-critical paths; failures are
-                    // non-fatal and will retry on the next settings mutation.
-                }
-            }
+            writeToDisk(wait: false)
         }
     }
 
@@ -1003,17 +1017,24 @@ final class SettingsManager {
     func flushSync() {
         saveTask?.cancel()
         saveTask = nil
-        writeToDisk()
+        writeToDisk(wait: true)
     }
 
-    private func writeToDisk() {
+    private func writeToDisk(wait: Bool) {
+        guard canSave else { return }
         do {
             let data = try JSONEncoder().encode(settings)
-            try Self.writeData(data, to: settingsURL)
-
-            logger.debug("Saved settings")
+            let write: @Sendable () -> Void = { [settingsURL, logger] in
+                do {
+                    try Self.writeData(data, to: settingsURL)
+                } catch {
+                    logger.error("Failed to save settings: \(error.localizedDescription)")
+                }
+            }
+            if wait { writes.sync(execute: write) }
+            else { writes.async(execute: write) }
         } catch {
-            logger.error("Failed to save settings: \(error.localizedDescription)")
+            logger.error("Failed to encode settings: \(error.localizedDescription)")
         }
     }
 
