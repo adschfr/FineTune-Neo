@@ -40,6 +40,7 @@ struct DeviceEditRow<ExpandedContent: View>: View {
     let deviceCount: Int
     let isExpanded: Bool
     let isHidden: Bool
+    let priorityDrag: AnyGesture<DragGesture.Value>
     let onReorder: (Int) -> Void
     let onToggleExpand: () -> Void
     let onToggleHidden: () -> Void
@@ -83,7 +84,9 @@ struct DeviceEditRow<ExpandedContent: View>: View {
             Image(systemName: "line.3.horizontal")
                 .font(.system(size: 12, weight: .medium))
                 .foregroundStyle(DesignTokens.Colors.textTertiary)
-                .frame(width: 16)
+                .frame(width: 16, height: DesignTokens.Dimensions.rowContentHeight)
+                .contentShape(Rectangle())
+                .gesture(priorityDrag)
 
             EditablePriority(
                 index: priorityIndex,
@@ -114,7 +117,7 @@ struct DeviceEditRow<ExpandedContent: View>: View {
                 Spacer()
             }
             .contentShape(Rectangle())
-            .onTapGesture { onToggleExpand() }
+            .gesture(priorityDrag.exclusively(before: TapGesture().onEnded { onToggleExpand() }))
             .accessibilityAddTraits(.isButton)
             .accessibilityLabel(isExpanded ? "Collapse device details" : "Expand device details")
 
@@ -366,6 +369,7 @@ struct DeviceEditRowTapCarveoutPreview: View {
                     deviceCount: 3,
                     isExpanded: expandedUID == MockData.sampleDevices[0].uid,
                     isHidden: false,
+                    priorityDrag: AnyGesture(DragGesture()),
                     onReorder: { newIndex in
                         lastEvent = "Reorder to \(newIndex + 1)"
                     },

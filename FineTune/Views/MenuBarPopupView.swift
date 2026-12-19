@@ -70,6 +70,11 @@ struct MenuBarPopupView: View {
 
     /// Editable copy of device order for drag-and-drop reordering
     @State private var editableDeviceOrder: [AudioDevice] = []
+    @State private var priorityDrag = DevicePriorityDrag.idle
+    @GestureState private var draggingPriority = false
+    @State private var priorityHeights: [String: CGFloat] = [:]
+    @State private var priorityBounds = CGRect.zero
+    @State private var priorityPopupBounds = CGRect.zero
 
     /// Device whose inline detail panel is expanded in edit mode (nil when
     /// collapsed). Mirrors the `expandedApp` pattern used for per-app EQ.
@@ -148,6 +153,7 @@ struct MenuBarPopupView: View {
         }
         .padding(popupDimensions.contentPadding)
         .frame(width: popupDimensions.width)
+        .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { priorityPopupBounds = $0 }
         .background(
             WindowAppearanceBridge(appearance: audioEngine.settingsManager.appSettings.appearance.nsAppearance)
                 .frame(width: 0, height: 0)
@@ -192,6 +198,9 @@ struct MenuBarPopupView: View {
         }
         .onChange(of: audioEngine.apps) { _, _ in
             syncNavOrder()
+        }
+        .onChange(of: draggingPriority) { _, dragging in
+            if !dragging { priorityDrag = .idle }
         }
         .onChange(of: isEditingDevicePriority) { _, editing in
             if editing {
@@ -315,6 +324,10 @@ struct MenuBarPopupView: View {
     /// `isEditingDevicePriority` so Escape collapses the row first rather than
     /// tearing down edit mode entirely.
     private func handleEscape() {
+        if draggingPriority {
+            priorityDrag = .cancelled
+            return
+        }
         // The hidden Escape keyboardShortcut button can win over `.onKeyPress`, so an
         // in-progress keyboard entry is cancelled here too.
         if textEntry.buffer != nil {
@@ -527,9 +540,29 @@ struct MenuBarPopupView: View {
                 let defaultDeviceID = showingInputDevices
                     ? deviceVolumeMonitor.defaultInputDeviceID
                     : deviceVolumeMonitor.defaultDeviceID
-                ForEach(Array(editableDeviceOrder.enumerated()), id: \.element.uid) { index, device in
-                    editableDeviceRow(device: device, index: index, defaultDeviceID: defaultDeviceID)
+                VStack(spacing: 0) {
+                    ForEach(Array(editableDeviceOrder.enumerated()), id: \.element.uid) { index, device in
+                        let placement = priorityDrag.placement(at: index)
+                        let slide = priorityDrag.target != nil && !placement.lifted
+                        editableDeviceRow(device: device, index: placement.priority, defaultDeviceID: defaultDeviceID)
+                            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: {
+                                priorityHeights[device.uid] = $0
+                            }
+                            .background {
+                                if placement.lifted {
+                                    RoundedRectangle(cornerRadius: DesignTokens.Dimensions.rowRadius)
+                                        .fill(Color(nsColor: .windowBackgroundColor.withAlphaComponent(1)))
+                                        .shadow(color: .black.opacity(0.24), radius: 5, y: 2)
+                                }
+                            }
+                            .scaleEffect(placement.lifted ? 1.01 : 1)
+                            .zIndex(placement.lifted ? 1 : 0)
+                            .animation(slide ? .easeInOut(duration: 0.14) : nil) { content in
+                                content.offset(y: placement.offset)
+                            }
+                    }
                 }
+                .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { priorityBounds = $0 }
 
                 if !showingInputDevices { pairedSection }
             } else if showingInputDevices {
@@ -706,16 +739,11 @@ struct MenuBarPopupView: View {
             deviceCount: editableDeviceOrder.count,
             isExpanded: expandedDeviceUID == device.uid,
             isHidden: isDeviceHidden,
-            onReorder: { newIndex in
-                guard let fromIndex = editableDeviceOrder.firstIndex(where: { $0.uid == device.uid }) else { return }
-                guard newIndex != fromIndex, newIndex >= 0, newIndex < editableDeviceOrder.count else { return }
+            priorityDrag: priorityGesture(for: device.uid),
+            onReorder: { target in
                 withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) {
-                    editableDeviceOrder.move(
-                        fromOffsets: IndexSet(integer: fromIndex),
-                        toOffset: newIndex > fromIndex ? newIndex + 1 : newIndex
-                    )
+                    moveDevice(device.uid, to: target)
                 }
-                persistEditableOrder()
             },
             onToggleExpand: {
                 // Input devices have no per-device detail to show —
@@ -757,23 +785,38 @@ struct MenuBarPopupView: View {
                 }
             }
         )
-        .draggable(device.uid) {
-            Text(device.name)
-                .padding(.horizontal, 8)
-                .padding(.vertical, 4)
-                .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 6))
+    }
+
+    private func priorityGesture(for uid: String) -> AnyGesture<DragGesture.Value> {
+        func updated(_ value: DragGesture.Value) -> DevicePriorityDrag {
+            priorityDrag.updated(
+                uid: uid, location: value.location, translation: value.translation.height,
+                devices: editableDeviceOrder, heights: priorityHeights,
+                list: priorityBounds, popup: priorityPopupBounds
+            )
         }
-        .dropDestination(for: String.self) { droppedUIDs, _ in
-            guard let droppedUID = droppedUIDs.first,
-                  let fromIndex = editableDeviceOrder.firstIndex(where: { $0.uid == droppedUID }),
-                  let toIndex = editableDeviceOrder.firstIndex(where: { $0.uid == device.uid }),
-                  fromIndex != toIndex else { return false }
-            withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) {
-                editableDeviceOrder.move(fromOffsets: IndexSet(integer: fromIndex), toOffset: toIndex > fromIndex ? toIndex + 1 : toIndex)
-            }
-            persistEditableOrder()
-            return true
-        }
+
+        return AnyGesture(
+            DragGesture(minimumDistance: 4, coordinateSpace: .global)
+                .updating($draggingPriority) { _, dragging, _ in dragging = true }
+                .onChanged { priorityDrag = updated($0) }
+                .onEnded { value in
+                    // Commit the gap and clear the offsets in the same layout pass.
+                    if let target = updated(value).target { moveDevice(uid, to: target) }
+                    priorityDrag = .idle
+                }
+        )
+    }
+
+    private func moveDevice(_ uid: String, to target: Int) {
+        guard isEditingDevicePriority, editableDeviceOrder.indices.contains(target),
+              let source = editableDeviceOrder.firstIndex(where: { $0.uid == uid }),
+              source != target else { return }
+        editableDeviceOrder.move(
+            fromOffsets: IndexSet(integer: source),
+            toOffset: target > source ? target + 1 : target
+        )
+        persistEditableOrder()
     }
 
     @ViewBuilder
@@ -1140,6 +1183,8 @@ struct MenuBarPopupView: View {
     /// expanded device detail only lives inside edit mode, so it collapses with it.
     private func exitEditModeSaving() {
         guard isEditingDevicePriority else { return }
+        priorityDrag = .idle
+        priorityHeights.removeAll()
         persistEditableOrder()
         isEditingDevicePriority = false
         expandedDeviceUID = nil
@@ -1154,6 +1199,11 @@ struct MenuBarPopupView: View {
     /// Existing devices are refreshed (CoreAudio may reassign AudioDeviceIDs), removed devices are
     /// dropped, and reconnecting devices are inserted at their saved priority position.
     private func mergeDeviceChanges(from latest: [AudioDevice]) {
+        let connected = Set(latest.map(\.uid))
+        if connected != Set(editableDeviceOrder.map(\.uid)) {
+            if draggingPriority { priorityDrag = .cancelled }
+            priorityHeights = priorityHeights.filter { connected.contains($0.key) }
+        }
         let latestByUID = Dictionary(latest.map { ($0.uid, $0) }, uniquingKeysWith: { _, new in new })
         let priorityOrder = wasEditingInputDevices
             ? audioEngine.settingsManager.inputDevicePriorityOrder
