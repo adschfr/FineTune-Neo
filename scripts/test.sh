@@ -48,18 +48,29 @@ SUMMARY="$TEST_DIR/summary.json"
 if xcrun xcresulttool get test-results summary --path "$RESULT" > "$SUMMARY" 2>/dev/null; then
     field() { plutil -extract "$1" raw -o - "$SUMMARY" 2>/dev/null; }
     echo "==> $(field result): $(field passedTests) passed, $(field failedTests) failed, $(field skippedTests) skipped, $(field expectedFailures) known issues of $(field totalTestCount)"
-    if [ $STATUS -eq 0 ] && [ "$(field totalTestCount)" = "0" ]; then
-        echo "No tests matched the selection."
-        STATUS=1
+    if [ "$STATUS" -eq 0 ]; then
+        COUNT="$(field totalTestCount)"
+        if [ "$COUNT" = 0 ]; then
+            echo "No tests matched the selection."
+            STATUS=1
+        elif ! [[ "$COUNT" =~ ^[1-9][0-9]*$ ]]; then
+            echo "Could not read the test count."
+            STATUS=1
+        fi
     fi
+else
+    echo "Could not read the test results."
+    STATUS=1
 fi
 
 # A unit test run must never make macOS ask the user for a permission.
-PROMPTS="$(/usr/bin/log show --start "$START" --style compact \
-    --predicate 'process == "tccd" AND eventMessage CONTAINS "AUTHREQ_PROMPTING" AND eventMessage CONTAINS "FineTuneNeo.dev"' 2>/dev/null \
-    | grep -o 'service=kTCCService[A-Za-z]*' | sort -u | tr '\n' ' ')"
-if [ -n "$PROMPTS" ]; then
-    echo "Tests made macOS show permission prompts: $PROMPTS"
+if ! PROMPTS="$(/usr/bin/log show --start "$START" --style ndjson \
+    --predicate 'process == "tccd" AND eventMessage CONTAINS "AUTHREQ_PROMPTING" AND eventMessage CONTAINS "FineTuneNeo.dev"')"; then
+    echo "Could not check the system log for permission prompts."
+    STATUS=1
+elif [[ "$PROMPTS" == *AUTHREQ_PROMPTING* ]]; then
+    SERVICES="$(printf '%s\n' "$PROMPTS" | grep -o 'service=kTCCService[A-Za-z]*' | sort -u | tr '\n' ' ')"
+    echo "Tests made macOS show permission prompts: $SERVICES"
     STATUS=1
 fi
 
