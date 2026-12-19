@@ -1390,15 +1390,7 @@ final class ProcessTapController: ProcessTapControlling {
 
         let (newTapDesc, tapID) = try createProcessTap(preferredDeviceUID: preferredTapSourceDeviceUID)
         newResources.tapDescription = newTapDesc
-        // SAFETY: _forceSilence must be true before reaching here (set by performDestructiveDeviceSwitch).
-        // The old IO proc is still running until primaryResources.destroy() below, but both
-        // _forceSilence (primary role zeros output) and the stale callbackID (after reassignment
-        // below, old callback no longer matches _primaryCallbackID → zeros output) prevent races
-        // with processMappedBuffers().
         let preferred = preferredStereoChannels(for: outputUIDs.first)
-        _primaryPreferredStereoLeftChannel = preferred.left
-        _primaryPreferredStereoRightChannel = preferred.right
-
         newResources.tapID = tapID
 
         // Build multi-device aggregate description using helper
@@ -1424,7 +1416,6 @@ final class ProcessTapController: ProcessTapControlling {
         }
 
         nextCallbackID += 1
-        _primaryCallbackID = nextCallbackID
         let switchCallbackID = nextCallbackID
         err = AudioDeviceCreateIOProcIDWithBlock(&newResources.deviceProcID, newResources.aggregateDeviceID, queue) { @Sendable [weak self] _, inInputData, _, outOutputData, _ in
             guard let self else {
@@ -1452,8 +1443,11 @@ final class ProcessTapController: ProcessTapControlling {
             }
         }
 
-        // Destroy old resources, adopt new
+        // Until start succeeds, the new callback returns silence and the old one keeps its identity.
         primaryResources.destroy()
+        _primaryPreferredStereoLeftChannel = preferred.left
+        _primaryPreferredStereoRightChannel = preferred.right
+        _primaryCallbackID = switchCallbackID
         primaryResources = newResources
         targetDeviceUIDs = outputUIDs
         currentDeviceUIDs = outputUIDs
@@ -1722,12 +1716,23 @@ final class ProcessTapController: ProcessTapControlling {
         to outputBufferList: UnsafeMutablePointer<AudioBufferList>,
         callbackID: UInt32
     ) {
+        let isPrimary = (callbackID == _primaryCallbackID)
+        let isSecondary = !isPrimary && (callbackID == _secondaryCallbackID)
+
+        let outputBuffers = UnsafeMutableAudioBufferListPointer(outputBufferList)
+
+        // Stale callback from a previous generation (e.g., old promoted tap after
+        // a second crossfade reassigned _primaryCallbackID) — zero output safely.
+        guard isPrimary || isSecondary else {
+            for buf in outputBuffers {
+                if let data = buf.mData { memset(data, 0, Int(buf.mDataByteSize)) }
+            }
+            return
+        }
+
         let renderHostTime = mach_absolute_time()
         let previousRenderHostTime = _lastRenderHostTime
         _lastRenderHostTime = renderHostTime
-
-        let isPrimary = (callbackID == _primaryCallbackID)
-        let isSecondary = !isPrimary && (callbackID == _secondaryCallbackID)
 
         // Re-arm the soft-start gate on a real resume (large callback gap) or unmute edge,
         // not on input silence — that gated every short sound after a brief pause.
@@ -1739,17 +1744,6 @@ final class ProcessTapController: ProcessTapControlling {
                 _outputGateProgress = 0
             }
             _outputGateWasMuted = _isMuted
-        }
-
-        let outputBuffers = UnsafeMutableAudioBufferListPointer(outputBufferList)
-
-        // Stale callback from a previous generation (e.g., old promoted tap after
-        // a second crossfade reassigned _primaryCallbackID) — zero output safely.
-        guard isPrimary || isSecondary else {
-            for buf in outputBuffers {
-                if let data = buf.mData { memset(data, 0, Int(buf.mDataByteSize)) }
-            }
-            return
         }
 
         // SAFETY: Mutable cast required by UnsafeMutableAudioBufferListPointer API,
