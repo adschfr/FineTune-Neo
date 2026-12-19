@@ -8,6 +8,17 @@ struct AutoEQSearchResult {
     let totalCount: Int
 }
 
+@MainActor
+protocol AutoEQFetching: AnyObject {
+    var catalog: [AutoEQCatalogEntry] { get }
+    var catalogState: AutoEQFetcher.FetchState { get }
+    var onCatalogChange: (@MainActor () -> Void)? { get set }
+    func loadCatalog() async
+    func fetchProfile(for entry: AutoEQCatalogEntry) async throws -> AutoEQProfile
+}
+
+extension AutoEQFetcher: AutoEQFetching {}
+
 /// Manages the catalog of AutoEQ headphone correction profiles.
 /// Search operates on lightweight catalog entries; full profiles are resolved on demand.
 @Observable
@@ -16,7 +27,9 @@ final class AutoEQProfileManager {
     /// Fully-loaded profiles (imported + previously fetched).
     private(set) var profiles: [String: AutoEQProfile] = [:]
 
-    private let fetcher: AutoEQFetcher
+    private let fetcher: any AutoEQFetching
+    @ObservationIgnored private var initialCatalog: Task<Void, Never>?
+    @ObservationIgnored private var pending: [String: Task<AutoEQProfile?, Never>] = [:]
     private let logger = Logger(subsystem: Bundle.main.bundleIdentifier ?? "com.finetuneapp.FineTune", category: "AutoEQProfileManager")
     private let loader: AutoEQProfileLoader
 
@@ -27,7 +40,7 @@ final class AutoEQProfileManager {
     private var normalizedNames: [String] = []
 
     /// `loadCatalog: false` skips the catalog cache and the GitHub download (tests).
-    init(loader: AutoEQProfileLoader = AutoEQProfileLoader(), fetcher: AutoEQFetcher? = nil, loadCatalog: Bool = true) {
+    init(loader: AutoEQProfileLoader = AutoEQProfileLoader(), fetcher: (any AutoEQFetching)? = nil, loadCatalog: Bool = true) {
         self.loader = loader
         self.fetcher = fetcher ?? AutoEQFetcher()
 
@@ -38,12 +51,12 @@ final class AutoEQProfileManager {
         }
         self.fetcher.onCatalogChange = { [weak self] in self?.rebuildSearchIndex() }
 
+        if !imported.isEmpty || !self.fetcher.catalog.isEmpty { rebuildSearchIndex() }
         guard loadCatalog else { return }
 
         // Load catalog from cache/GitHub
-        Task { @MainActor in
-            await self.fetcher.loadCatalog()
-            self.rebuildSearchIndex()
+        initialCatalog = Task { @MainActor [fetcher = self.fetcher] in
+            await fetcher.loadCatalog()
         }
     }
 
@@ -82,31 +95,28 @@ final class AutoEQProfileManager {
         // Already loaded (imported or previously fetched)
         if let existing = profiles[id] { return existing }
 
-        // Find catalog entry for this ID
-        guard let entry = fetcher.catalog.first(where: { $0.id == id }) else { return nil }
-
-        do {
-            let profile = try await fetcher.fetchProfile(for: entry)
-            profiles[id] = profile
-            return profile
-        } catch {
-            logger.error("Failed to resolve profile \(id): \(error.localizedDescription)")
-            return nil
-        }
+        if fetcher.catalog.isEmpty { await initialCatalog?.value }
+        guard let entry = catalogEntry(for: id) else { return nil }
+        return await resolveProfile(for: entry)
     }
 
-    /// Resolve a profile from a catalog entry.
+    /// The startup prefetch and several apps can ask for the same profile at once.
     func resolveProfile(for entry: AutoEQCatalogEntry) async -> AutoEQProfile? {
         if let existing = profiles[entry.id] { return existing }
-
-        do {
-            let profile = try await fetcher.fetchProfile(for: entry)
-            profiles[entry.id] = profile
-            return profile
-        } catch {
-            logger.error("Failed to fetch profile \(entry.name): \(error.localizedDescription)")
-            return nil
+        if let request = pending[entry.id] { return await request.value }
+        let request = Task<AutoEQProfile?, Never> { @MainActor in
+            defer { self.pending[entry.id] = nil }
+            do {
+                let profile = try await self.fetcher.fetchProfile(for: entry)
+                self.profiles[entry.id] = profile
+                return profile
+            } catch {
+                self.logger.error("Failed to fetch profile \(entry.name): \(error.localizedDescription)")
+                return nil
+            }
         }
+        pending[entry.id] = request
+        return await request.value
     }
 
     /// Look up a profile by ID (only returns already-loaded profiles).
