@@ -198,6 +198,65 @@ struct AudioEngineTapLifecycleTests {
     }
 
 
+    @Test("An idle tap stops after one interval while another app keeps playing")
+    func earlyStopWithPlayingNeighbour() throws {
+        let fix = makeFixture()
+        let (one, tap, two, live) = try startTwoApps(fix)
+        fix.running.ids.subtract(one.processObjectIDs)
+        fix.publish([one, two])
+        fix.clock.advance(1)
+        fix.publish([one, two])
+        #expect(!tap.isSuspended)
+        fix.clock.advance(1)
+        fix.publish([one, two])
+        #expect(tap.isSuspended)
+        #expect(!live.isSuspended)
+        fix.running.ids.formUnion(one.processObjectIDs)
+        fix.publish([one, two])
+        #expect(tap.resumeCount == 1)
+    }
+
+    @Test("Two pauses within one interval end the output session together")
+    func groupSilentStops() throws {
+        let fix = makeFixture()
+        let (one, a, two, b) = try startTwoApps(fix)
+        fix.running.ids.subtract(one.processObjectIDs)
+        fix.publish([one, two])
+        fix.clock.advance(1)
+        fix.running.ids = []
+        fix.publish([one, two])
+        fix.clock.advance(9)
+        fix.publish([one, two])
+        #expect(!a.isSuspended && !b.isSuspended)
+        fix.clock.advance(1)
+        fix.publish([one, two])
+        #expect(a.isSuspended && b.isSuspended)
+    }
+
+    @Test("A vanished process stops using the output before stale cleanup")
+    func missingAppJoinsIdleGroup() throws {
+        let fix = makeFixture()
+        let (_, gone, two, paused) = try startTwoApps(fix)
+        fix.running.ids = []
+        fix.publish([two])
+        fix.clock.advance(10)
+        fix.publish([two])
+        #expect(gone.isSuspended && paused.isSuspended)
+        #expect(!gone.isInvalidated)
+    }
+
+    @Test("A missing running flag alone cannot interrupt an audible tap")
+    func activeAudioSurvivesFalseIdle() throws {
+        let fix = makeFixture()
+        let (one, tap, two, _) = try startTwoApps(fix)
+        fix.running.ids.subtract(one.processObjectIDs)
+        tap.audioLevel = 0.3
+        fix.publish([one, two])
+        fix.clock.advance(3)
+        fix.publish([one, two])
+        #expect(!tap.isSuspended)
+    }
+
     @Test("A playing app gets one tap on the default output")
     func playingAppIsTapped() throws {
         let fix = makeFixture()
@@ -836,6 +895,17 @@ struct AudioEngineTapLifecycleTests {
 
         #expect(await waitUntil { controlTap.isInvalidated })
         #expect(!silentTap.isInvalidated)
+        #expect(silentTap.isSuspended)
+    }
+
+    @Test("Removing a stale tap leaves its playing neighbour alone")
+    func staleCleanupPreservesPlayback() async throws {
+        let fix = makeFixture(staleCleanupDebounce: .milliseconds(5), staleTapGracePeriod: .milliseconds(20))
+        let (live, playing, gone, stale) = try startTwoApps(fix)
+        fix.running.ids.subtract(gone.processObjectIDs)
+        fix.publish([live])
+        #expect(await waitUntil { stale.isInvalidated })
+        #expect(playing.suspendCount == 0)
     }
 
     @Test("A tap is removed once its app has no Core Audio process object left")

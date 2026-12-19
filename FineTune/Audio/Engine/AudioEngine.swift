@@ -93,9 +93,6 @@ final class AudioEngine {
     private var tapsBeingRecreated: Set<pid_t> = []  // Dedupes recreates scheduled by syncTapsWithProcessState
     private let routingQueue = RoutingQueue()
     func waitForRoutingPasses() async { await routingQueue.drain() }
-    /// How long a tapped app must stay silent before its IO proc is suspended. Long enough
-    /// to ride out gaps between tracks or videos without stop/start churn.
-    private let tapSuspendDelay: TimeInterval = 10
     private let outputFormats = OutputFormatCoordinator()
     private let logger = Logger(subsystem: Bundle.main.bundleIdentifier ?? "FineTune", category: "AudioEngine")
     private let deviceNotifier: DeviceChangeNotifier
@@ -1751,7 +1748,7 @@ final class AudioEngine {
     }
 
     /// Suspends a tap ahead of a device switch when its app already stopped playing but the
-    /// `tapSuspendDelay` has not run out yet. A suspended tap moves without IO on either
+    /// the usual pause delay has not run out yet. A suspended tap moves without IO on either
     /// device. A running one keeps the device it leaves busy for the length of the switch,
     /// and when that device is a pair of AirPods another device has just taken over, macOS
     /// takes them back for the Mac (adschfr/FineTune-Neo#1).
@@ -2327,7 +2324,9 @@ final class AudioEngine {
                     return
                 }
 
-                // Now safe to cleanup
+                if self.taps[pid]?.isSuspended == false, self.taps.count > 1 {
+                    self.suspendIdleTaps(playing: Set(self.apps.map(\.id)), now: self.currentDate(), removing: pid)
+                }
                 if let tap = self.taps.removeValue(forKey: pid) {
                     tap.invalidate()
                     self.logger.debug("Cleaned up stale tap for PID \(pid)")
@@ -2351,15 +2350,18 @@ final class AudioEngine {
     /// - a changed set of process objects (e.g. a browser started a new audio helper) is
     ///   pushed into the tap, falling back to a full recreate;
     /// - a streaming app's suspended tap is resumed;
-    /// - a tap whose app has been silent for `tapSuspendDelay` is suspended.
+    /// - silent taps stop together once playback ends.
     /// Called on every app-list change and from the health monitor loop.
     private func syncTapsWithProcessState(playing: Set<pid_t>) {
         let now = currentDate()
         let presentApps = Dictionary(processMonitor.activeApps.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
 
         for (pid, tap) in taps {
-            guard let current = presentApps[pid] else { continue }  // Stale — cleanupStaleTaps handles it
             guard !tapsBeingRecreated.contains(pid) else { continue }
+            guard let current = presentApps[pid] else {
+                if tapSilentSince[pid] == nil { tapSilentSince[pid] = now }
+                continue
+            }
 
             if current.processObjectIDs != tap.app.processObjectIDs, !tap.updateProcesses(for: current) {
                 scheduleTapRecreation(for: pid)
@@ -2393,17 +2395,31 @@ final class AudioEngine {
                     logger.error("Failed to resume tap for \(current.name): \(error.localizedDescription), recreating")
                     scheduleTapRecreation(for: pid)
                 }
-            } else if let since = tapSilentSince[pid] {
-                if !tap.isSuspended, now.timeIntervalSince(since) >= tapSuspendDelay {
-                    tap.suspend()
-                }
-            } else {
+            } else if tapSilentSince[pid] == nil {
                 tapSilentSince[pid] = now
             }
         }
 
         tapSilentSince = tapSilentSince.filter { taps[$0.key] != nil }
+        suspendIdleTaps(playing: playing, now: now)
         ensureHealthMonitorRunning()
+    }
+
+    private func suspendIdleTaps(playing: Set<pid_t>, now: Date, removing: pid_t? = nil) {
+        guard !tapSilentSince.isEmpty else { return }
+        var running = Set<pid_t>()
+        var active = playing
+        for (pid, tap) in taps where !tap.isSuspended {
+            guard !tapsBeingRecreated.contains(pid) else { return }
+            running.insert(pid)
+            if tap.audioLevel > Self.audibleLevel && tap.hasRecentAudioCallback(within: 0.5) {
+                active.insert(pid)
+            }
+        }
+        let targets = SilentTapPolicy.targets(
+            running: running, playing: active, silentSince: tapSilentSince, now: now, removing: removing
+        )
+        for pid in targets { taps[pid]?.suspend() }
     }
 
     private func scheduleTapRecreation(for pid: pid_t) {
