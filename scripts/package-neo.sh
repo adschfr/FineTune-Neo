@@ -42,7 +42,16 @@ if [ -z "${DEVELOPER_DIR:-}" ] && [ -d /Applications/Xcode.app ]; then
     export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
 fi
 
-if [ -n "$(git -C "$PROJECT_DIR" status --porcelain --untracked-files=no)" ]; then
+# Xcode also includes untracked files from the synchronized app folder.
+UNTRACKED="$(git -C "$PROJECT_DIR" ls-files --others -- FineTune/ ':(exclude)**/.DS_Store')"
+if [ -n "$UNTRACKED" ]; then
+    echo "Untracked files in the app folder:" >&2
+    printf '%s\n' "$UNTRACKED" >&2
+    exit 1
+fi
+
+TRACKED="$(git -C "$PROJECT_DIR" status --porcelain --untracked-files=no)"
+if [ -n "$TRACKED" ]; then
     echo "Uncommitted changes in tracked files; a release must match a commit." >&2
     exit 1
 fi
@@ -72,7 +81,7 @@ xcodebuild -project "$PROJECT_DIR/FineTune.xcodeproj" \
 
 STAGE="$(mktemp -d)"
 trap 'rm -rf "$STAGE"' EXIT
-ditto "$DERIVED_DIR/Build/Products/Release/FineTune.app" "$STAGE/$APP_NAME.app"
+ditto --norsrc "$DERIVED_DIR/Build/Products/Release/FineTune.app" "$STAGE/$APP_NAME.app"
 ln -s /Applications "$STAGE/Applications"
 
 echo "==> Signing with the $RELEASE_IDENTITY certificate..."

@@ -82,7 +82,7 @@ done
 
 echo "==> Installing to $DEST..."
 rm -rf "$DEST"
-ditto "$BUILD_DIR/Build/Products/Release/FineTune.app" "$DEST"
+ditto --norsrc "$BUILD_DIR/Build/Products/Release/FineTune.app" "$DEST"
 if [ "$RESIGN" = yes ]; then
     sign_with_release_identity "$DEST"
 fi
