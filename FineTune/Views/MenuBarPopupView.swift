@@ -60,11 +60,9 @@ struct MenuBarPopupView: View {
     /// Whether Bluetooth hardware is powered on
     @State private var isBluetoothOn = false
 
-    /// Paired device names awaiting their matching CoreAudio output after connect.
-    @State private var pendingBluetoothOutputs: [String: String] = [:]
-
-    /// Cleanup tasks for Bluetooth connections that never surface in CoreAudio.
-    @State private var pendingBluetoothTimeouts: [String: Task<Void, Never>] = [:]
+    // Only the most recent connection request may change the default output.
+    @State private var pendingBluetoothOutput: PairedBluetoothDevice?
+    @State private var pendingBluetoothTimeout: Task<Void, Never>?
 
     /// Whether edit mode is active (affects both device priority and app visibility)
     @State private var isEditingDevicePriority = false
@@ -165,13 +163,13 @@ struct MenuBarPopupView: View {
             // before the popup is actually shown, and setting isVisible here
             // would suppress the HUD on the first media key at cold launch.
         }
-        .onChange(of: audioEngine.outputDevices) { _, newDevices in
+        .onChange(of: audioEngine.outputDevices) { oldDevices, newDevices in
             if isEditingDevicePriority && !wasEditingInputDevices {
                 mergeDeviceChanges(from: audioEngine.outputDevices)
             }
             updateSortedDevices()
             syncNavOrder()
-            selectPendingBluetoothOutput(from: newDevices)
+            selectPendingBluetoothOutput(from: newDevices, previous: oldDevices)
         }
         .onChange(of: audioEngine.inputDevices) { _, _ in
             if isEditingDevicePriority && wasEditingInputDevices {
@@ -538,8 +536,9 @@ struct MenuBarPopupView: View {
                     } else {
                         // Filter out any device already in the output list (handles
                         // IOBluetooth/CoreAudio timing desync where both report the device).
-                        let connectedNames = Set(editableDeviceOrder.map(\.systemName))
-                        let filteredPaired = pairedDevices.filter { !connectedNames.contains($0.name) }
+                        let filteredPaired = pairedDevices.filter { paired in
+                            !editableDeviceOrder.contains { PairedBluetoothDevice.matches(paired.id, outputUID: $0.uid) }
+                        }
                         if !filteredPaired.isEmpty {
                             SectionHeader(title: "Paired")
                                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -647,8 +646,9 @@ struct MenuBarPopupView: View {
                         .foregroundStyle(.secondary)
                         .padding(.top, DesignTokens.Spacing.xs)
                 } else {
-                    let connectedNames = Set(sortedDevices.map(\.systemName))
-                    let filteredPaired = pairedDevices.filter { !connectedNames.contains($0.name) }
+                    let filteredPaired = pairedDevices.filter { paired in
+                        !sortedDevices.contains { PairedBluetoothDevice.matches(paired.id, outputUID: $0.uid) }
+                    }
                     if !filteredPaired.isEmpty {
                         SectionHeader(title: "Paired")
                             .frame(maxWidth: .infinity, alignment: .leading)
@@ -670,26 +670,33 @@ struct MenuBarPopupView: View {
     }
 
     private func connectAndSelect(_ device: PairedBluetoothDevice) {
-        pendingBluetoothOutputs[device.id] = device.name
-        pendingBluetoothTimeouts[device.id]?.cancel()
-        pendingBluetoothTimeouts[device.id] = Task {
+        pendingBluetoothOutput = device
+        pendingBluetoothTimeout?.cancel()
+        pendingBluetoothTimeout = Task {
             try? await Task.sleep(for: .seconds(12))
             guard !Task.isCancelled else { return }
-            pendingBluetoothOutputs.removeValue(forKey: device.id)
-            pendingBluetoothTimeouts.removeValue(forKey: device.id)
+            pendingBluetoothOutput = nil
+            pendingBluetoothTimeout = nil
         }
         audioEngine.bluetoothDeviceMonitor.connect(device: device)
     }
 
-    private func selectPendingBluetoothOutput(from devices: [AudioDevice]) {
-        guard let match = devices.first(where: { pendingBluetoothOutputs.values.contains($0.systemName) }),
-              let pending = pendingBluetoothOutputs.first(where: { $0.value == match.systemName })
-        else { return }
+    private func selectPendingBluetoothOutput(from devices: [AudioDevice], previous: [AudioDevice]) {
+        guard let pending = pendingBluetoothOutput,
+              let match = pending.candidate(in: devices, previous: previous, isBluetooth: { $0.id.isBluetoothDevice() }),
+              let request = pendingBluetoothTimeout else { return }
 
-        pendingBluetoothTimeouts[pending.key]?.cancel()
-        pendingBluetoothTimeouts.removeValue(forKey: pending.key)
-        pendingBluetoothOutputs.removeValue(forKey: pending.key)
-        audioEngine.setDefaultOutputDevice(match.id)
+        Task { @MainActor in
+            if !PairedBluetoothDevice.matches(pending.id, outputUID: match.uid) {
+                guard await audioEngine.bluetoothDeviceMonitor.confirmsConnection(address: pending.id, name: pending.name) else { return }
+            }
+            guard pendingBluetoothTimeout == request,
+                  let current = audioEngine.outputDevices.first(where: { $0.uid == match.uid }) else { return }
+            request.cancel()
+            pendingBluetoothTimeout = nil
+            pendingBluetoothOutput = nil
+            audioEngine.setDefaultOutputDevice(current.id)
+        }
     }
 
     /// Builds a single row for the priority-edit list. Extracted from

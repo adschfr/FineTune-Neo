@@ -193,6 +193,14 @@ final class BluetoothDeviceMonitor {
         }
     }
 
+    func confirmsConnection(address: String, name: String) async -> Bool {
+        await Self.runOnBTQueue {
+            guard let all = IOBluetoothDevice.pairedDevices() as? [IOBluetoothDevice] else { return false }
+            let named = all.filter { $0.name == name }
+            return named.count == 1 && named[0].addressString == address && named[0].isConnected()
+        }
+    }
+
     // MARK: - IOBluetooth Queue Helper
 
     /// Runs a closure on the dedicated Bluetooth serial queue and returns the result.

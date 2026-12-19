@@ -10,6 +10,32 @@ import Testing
 struct BluetoothDeviceDiscoveryTests {
     private typealias Device = BluetoothDeviceMonitor.RawPairedDevice
 
+    @Test("Pairing matches a Bluetooth output by address")
+    func outputIdentity() {
+        let address = "02:00:00:00:00:ab"
+        #expect(PairedBluetoothDevice.matches(address, outputUID: "02-00-00-00-00-AB:output"))
+        #expect(!PairedBluetoothDevice.matches(address, outputUID: "02-00-00-00-00-AA:output"))
+        #expect(!PairedBluetoothDevice.matches(address, outputUID: "02-00-00-00-00-AB:input"))
+        #expect(!PairedBluetoothDevice.matches("", outputUID: ":output"))
+    }
+
+    @Test("An opaque Bluetooth output must be new and unambiguous")
+    @MainActor func opaqueOutput() {
+        let paired = PairedBluetoothDevice(id: "02:00:00:00:00:ab", name: "Headphones", icon: nil)
+        func output(_ uid: String) -> AudioDevice {
+            AudioDevice(id: 1, uid: uid, name: paired.name, icon: nil, supportsAutoEQ: false, customName: "Desk")
+        }
+        let opaque = output("opaque")
+        let other = output("02:00:00:00:00:ac:output")
+        let exact = output(paired.id)
+        #expect(paired.candidate(in: [opaque], previous: []) { _ in true } == opaque)
+        #expect(paired.candidate(in: [opaque], previous: [opaque]) { _ in true } == nil)
+        #expect(paired.candidate(in: [opaque], previous: []) { _ in false } == nil)
+        #expect(paired.candidate(in: [opaque, other], previous: []) { _ in true } == nil)
+        #expect(paired.candidate(in: [other], previous: []) { _ in true } == nil)
+        #expect(paired.candidate(in: [opaque, exact], previous: []) { _ in true } == exact)
+    }
+
     // MARK: - Class of Device
 
     @Test("Audio hardware with a speaker is recognized from its device class", arguments: [
