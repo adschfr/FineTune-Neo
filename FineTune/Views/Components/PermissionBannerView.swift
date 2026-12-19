@@ -12,7 +12,9 @@ struct PermissionBannerView: View {
                     .font(.title)
                     .foregroundStyle(DesignTokens.Colors.textTertiary)
 
-                Text("Audio capture access required")
+                Text(permission.status == .unavailable
+                     ? "Neo can’t check audio capture access on this system."
+                     : "Audio capture access required")
                     .font(.callout)
                     .foregroundStyle(DesignTokens.Colors.textSecondary)
 
@@ -32,7 +34,11 @@ struct PermissionBannerView: View {
 
     @ViewBuilder
     private var actionButton: some View {
-        if permission.status == .denied {
+        if permission.status == .unavailable {
+            Button("Check Again") { permission.refreshStatus() }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+        } else if permission.status == .denied {
             Button("Open System Settings") {
                 openSystemAudioSettings()
             }

@@ -3,6 +3,10 @@ import Foundation
 import AppKit
 import os
 
+#if !ENABLE_TCC_SPI && !DEBUG
+#error("Release builds need ENABLE_TCC_SPI. Without it the capture permission is always unavailable.")
+#endif
+
 private let logger = Logger(subsystem: Bundle.main.bundleIdentifier ?? "com.finetuneapp.FineTune", category: "Permission")
 
 // MARK: - Permission Status
@@ -11,6 +15,16 @@ enum AudioCapturePermissionStatus {
     case unknown
     case authorized
     case denied
+    case unavailable
+
+    init(preflight: Int?, canRequest: Bool) {
+        switch preflight {
+        case 0: self = .authorized
+        case 1: self = .denied
+        case nil: self = .unavailable
+        default: self = canRequest ? .unknown : .unavailable
+        }
+    }
 }
 
 // MARK: - AudioRecordingPermission
@@ -29,18 +43,11 @@ final class AudioRecordingPermission {
     /// Check current TCC status without prompting.
     func refreshStatus() {
         #if ENABLE_TCC_SPI
-        let result = Self.preflight()
-        switch result {
-        case 0:
-            status = .authorized
-        case 1:
-            status = .denied
-        default:
-            status = .unknown
-        }
-        logger.debug("Audio capture permission preflight: \(result) → \(String(describing: self.status))")
+        let result = Self.preflightSPI?(Self.tccServiceAudioCapture, nil)
+        status = AudioCapturePermissionStatus(preflight: result, canRequest: Self.requestSPI != nil)
+        logger.debug("Audio capture permission: \(String(describing: self.status))")
         #else
-        status = .authorized
+        status = .unavailable
         #endif
     }
 
@@ -48,8 +55,8 @@ final class AudioRecordingPermission {
     /// Subsequent calls are no-ops at the OS level.
     func request() {
         #if ENABLE_TCC_SPI
-        guard status != .authorized else { return }
-        Self.requestAccess { [weak self] granted in
+        guard status == .unknown, let request = Self.requestSPI else { return }
+        request(Self.tccServiceAudioCapture, nil) { [weak self] granted in
             Task { @MainActor in
                 guard let self else { return }
                 self.status = granted ? .authorized : .denied
@@ -96,23 +103,5 @@ final class AudioRecordingPermission {
               let sym = dlsym(handle, "TCCAccessRequest") else { return nil }
         return unsafeBitCast(sym, to: RequestFunc.self)
     }()
-
-    /// Returns: 0 = authorized, 1 = denied, -1 = SPI unavailable
-    private static func preflight() -> Int {
-        guard let spi = preflightSPI else {
-            logger.warning("TCC preflight SPI unavailable")
-            return -1
-        }
-        return spi(tccServiceAudioCapture, nil)
-    }
-
-    private static func requestAccess(completion: @escaping (Bool) -> Void) {
-        guard let spi = requestSPI else {
-            logger.warning("TCC request SPI unavailable")
-            completion(false)
-            return
-        }
-        spi(tccServiceAudioCapture, nil, completion)
-    }
     #endif
 }
