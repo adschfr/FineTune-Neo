@@ -7,6 +7,31 @@ import Testing
 /// covers bit-depth changes the nominal-rate listener misses.
 @Suite("Output format change detection")
 struct OutputFormatChangeTests {
+    @Test("A channel change at the same sample rate needs a rebuild")
+    func channelChange() {
+        let stereo = OutputFormatFingerprint(sampleRate: 48000, formatID: kAudioFormatLinearPCM, bitsPerChannel: 32, channelsPerFrame: 2)
+        var mono = stereo
+        mono.channelsPerFrame = 1
+        #expect(OutputFormatFingerprint.isMeaningfulChange(old: stereo, new: mono))
+    }
+
+    @Test("Overlapping format changes coalesce and a false alarm releases silence after the rebuild")
+    @MainActor func overlappingRebuilds() async {
+        let formats = OutputFormatCoordinator()
+        var events: [String] = []
+        await formats.run("a") {
+            events.append("rebuild")
+            guard events.count == 1 else { return }
+            for _ in 0..<3 {
+                await formats.run("a") { events.append("nested") } release: { events.append("early") }
+            }
+            formats.unchanged("a") { events.append("early") }
+            await formats.run("b") { events.append("b") } release: {}
+        } release: { events.append("release") }
+        #expect(events == ["rebuild", "b", "rebuild", "release"])
+        #expect(!formats.contains("a"))
+    }
+
 
     @Test("Fires on any change to a different valid rate")
     func firesOnChange() {

@@ -438,7 +438,15 @@ final class ProcessTapController: ProcessTapControlling {
     /// IOProc, which can't be reconfigured live. `performFormatChangeSwitch` force-silences first
     /// (cutting rate-mismatched garbage) before the rebuild for a brief clean dip rather than crackle.
     func recreateForOutputRateChange() async throws {
-        guard activated, let primaryUID = currentDeviceUIDs.first else { return }
+        let outputs = currentDeviceUIDs
+        try await switches.rebuild { [self] in
+            guard activated, currentDeviceUIDs == outputs else { return }
+            try await rebuildCurrentOutput()
+        }
+    }
+
+    private func rebuildCurrentOutput() async throws {
+        guard let primaryUID = currentDeviceUIDs.first else { return }
         guard primaryResources.tapDescription != nil else { throw CrossfadeError.noTapDescription }
         logger.info("[RATE] \(self.app.name): recreating aggregate at new rate\(self.isSuspended ? " (suspended)" : "")")
         if isSuspended {

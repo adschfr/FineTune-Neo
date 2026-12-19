@@ -96,8 +96,7 @@ final class AudioEngine {
     /// How long a tapped app must stay silent before its IO proc is suspended. Long enough
     /// to ride out gaps between tracks or videos without stop/start churn.
     private let tapSuspendDelay: TimeInterval = 10
-    /// UIDs currently undergoing format-change recreation; suppresses false-alarm un-silence and health-monitor re-entry.
-    private var outputFormatChangeInFlight: Set<String> = []
+    private let outputFormats = OutputFormatCoordinator()
     private let logger = Logger(subsystem: Bundle.main.bundleIdentifier ?? "FineTune", category: "AudioEngine")
     private let deviceNotifier: DeviceChangeNotifier
 
@@ -483,10 +482,13 @@ final class AudioEngine {
                 self?.settingsManager.getDeviceCustomName(for: uid)
             }
             realMonitor.onOutputDeviceFormatChanging = { [weak self] uid in
+                self?.outputFormats.preparing(uid)
                 self?.prepareTapsForOutputFormatChange(uid: uid)
             }
             realMonitor.onOutputDeviceFormatUnchanged = { [weak self] uid in
-                self?.cancelTapsOutputFormatChangePreparation(uid: uid)
+                self?.outputFormats.unchanged(uid) {
+                    self?.cancelTapsOutputFormatChangePreparation(uid: uid)
+                }
             }
             realMonitor.onOutputDeviceFormatChanged = { [weak self] uid in
                 Task { @MainActor [weak self] in
@@ -2480,7 +2482,7 @@ final class AudioEngine {
                     }
 
                     // Skip rate-mismatch recovery while a format change is already in flight for this device.
-                    if let uid = tap.currentDeviceUID, self.outputFormatChangeInFlight.contains(uid) {
+                    if let uid = tap.currentDeviceUID, self.outputFormats.contains(uid) {
                         consecutiveRateMismatches[pid] = 0
                     } else if tap.hasOutputSampleRateMismatch() {
                         let mismatches = (consecutiveRateMismatches[pid] ?? 0) + 1
@@ -2671,7 +2673,6 @@ final class AudioEngine {
     }
 
     private func cancelTapsOutputFormatChangePreparation(uid: String) {
-        guard !outputFormatChangeInFlight.contains(uid) else { return }
         for tap in taps.values where tap.currentDeviceUIDs.contains(uid) {
             tap.cancelOutputFormatChangePreparation()
         }
@@ -2680,10 +2681,14 @@ final class AudioEngine {
     /// Recreates the aggregate at the device's new rate/format for every affected tap so each IOProc
     /// re-rates to match. Falls back to a full tap recreate if in-controller recreation throws.
     private func handleOutputDeviceFormatChanged(uid: String) async {
-        guard !outputFormatChangeInFlight.contains(uid) else { return }
-        outputFormatChangeInFlight.insert(uid)
-        defer { outputFormatChangeInFlight.remove(uid) }
+        await outputFormats.run(uid) {
+            await rebuildTaps(on: uid)
+        } release: {
+            cancelTapsOutputFormatChangePreparation(uid: uid)
+        }
+    }
 
+    private func rebuildTaps(on uid: String) async {
         if settingsManager.appSettings.bluetoothInputProtection,
            let deviceID = deviceMonitor.device(for: uid)?.id,
            [.bluetooth, .bluetoothLE].contains(deviceID.readTransportType()),
@@ -2697,10 +2702,13 @@ final class AudioEngine {
         logger.info("[RATE] Output device \(uid, privacy: .public) format changed — recreating affected taps (clean dip)")
         let affected = taps.filter { $0.value.currentDeviceUIDs.contains(uid) }
         for (pid, tap) in affected {
+            guard taps[pid] === tap, tap.currentDeviceUIDs.contains(uid) else { continue }
             do {
                 try await tap.recreateForOutputRateChange()
+                guard taps[pid] === tap else { continue }
                 tapRecoveryCooldownUntil[pid] = currentDate().addingTimeInterval(20)
             } catch {
+                guard taps[pid] === tap else { continue }
                 logger.error("[RATE] Recreate failed for PID \(pid): \(error.localizedDescription) — falling back to full recreate")
                 await recreateTap(for: pid)
             }

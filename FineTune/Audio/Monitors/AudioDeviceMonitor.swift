@@ -555,7 +555,9 @@ final class AudioDeviceMonitor: AudioDeviceProviding {
     }
 
     private func checkFormatChange(forDeviceID deviceID: AudioDeviceID, uid: String) async {
-        guard await waitForStableOutputFormat(deviceID: deviceID) else {
+        let settled = await waitForStableOutputFormat(deviceID: deviceID)
+        guard !Task.isCancelled else { return }
+        guard settled else {
             onOutputDeviceFormatUnchanged?(uid)
             return
         }
@@ -590,6 +592,7 @@ final class AudioDeviceMonitor: AudioDeviceProviding {
         var lastRate: Double = 0
         var stableReads = 0
         for _ in 0..<8 {
+            guard !Task.isCancelled else { return false }
             let rate = (try? deviceID.readNominalSampleRate()) ?? 0
             guard rate > 0 else {
                 stableReads = 0
