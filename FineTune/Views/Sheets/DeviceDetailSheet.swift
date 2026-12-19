@@ -164,7 +164,7 @@ struct DeviceDetailSheet: View {
         Binding(
             get: { currentOverride == .some(.software) },
             set: { newValue in
-                Self.logger.debug("Toggle flipped: uid=\(device.uid, privacy: .public) useSoftware=\(newValue, privacy: .public)")
+                Self.logger.debug("Toggle flipped: uid=\(device.uid, privacy: .private(mask: .hash)) useSoftware=\(newValue, privacy: .public)")
                 onOverrideChange(newValue ? .some(.software) : nil)
             }
         )

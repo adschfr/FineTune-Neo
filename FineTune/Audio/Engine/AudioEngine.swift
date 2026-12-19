@@ -2583,7 +2583,7 @@ final class AudioEngine {
         // The probe took a moment: the device may have gone or been judged meanwhile.
         guard deviceMonitor.device(for: uid) != nil else { return true }
 
-        logger.error("Output \(device.name) (\(uid, privacy: .public)) accepts IO but delivers no audio cycles, treating it as disconnected")
+        logger.error("Output \(device.name) (\(uid, privacy: .private(mask: .hash))) accepts IO but delivers no audio cycles, treating it as disconnected")
         stalledOutputNames[uid] = device.name
         deviceMonitor.setOutputStalled(uid, true)
         startStallRecovery()
@@ -2603,7 +2603,7 @@ final class AudioEngine {
                 for uid in self.deviceMonitor.stalledOutputUIDs {
                     guard let device = self.deviceMonitor.stalledOutput(for: uid) else { continue }
                     if await self.probeOutputClock(device.id) == .running {
-                        self.logger.notice("Output \(device.name) (\(uid, privacy: .public)) delivers audio again")
+                        self.logger.notice("Output \(device.name) (\(uid, privacy: .private(mask: .hash))) delivers audio again")
                         self.deviceMonitor.setOutputStalled(uid, false)
                     }
                 }
@@ -2713,7 +2713,7 @@ final class AudioEngine {
             enforceBluetoothInputProtection()
         }
 
-        logger.info("[RATE] Output device \(uid, privacy: .public) format changed — recreating affected taps (clean dip)")
+        logger.info("[RATE] Output device \(uid, privacy: .private(mask: .hash)) format changed — recreating affected taps (clean dip)")
         let affected = taps.filter { $0.value.currentDeviceUIDs.contains(uid) }
         for (pid, tap) in affected {
             guard taps[pid] === tap, tap.currentDeviceUIDs.contains(uid) else { continue }

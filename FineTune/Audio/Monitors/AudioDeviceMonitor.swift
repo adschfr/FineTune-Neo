@@ -584,7 +584,7 @@ final class AudioDeviceMonitor: AudioDeviceProviding {
             lastKnownSampleRates[deviceID] = newRate
         }
 
-        logger.info("[FORMAT] Output device \(uid, privacy: .public) format stabilized")
+        logger.info("[FORMAT] Output device \(uid, privacy: .private(mask: .hash)) format stabilized")
         onOutputDeviceFormatChanged?(uid)
     }
 

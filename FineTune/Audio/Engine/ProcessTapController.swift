@@ -385,7 +385,7 @@ final class ProcessTapController: ProcessTapControlling {
         )
 
         if plan.subDeviceUIDs != outputUIDs {
-            logger.info("Flattened output \(outputUIDs, privacy: .public) → sub-devices \(plan.subDeviceUIDs, privacy: .public) (stacked=\(plan.isStacked))")
+            logger.info("Flattened output \(outputUIDs, privacy: .private(mask: .hash)) → sub-devices \(plan.subDeviceUIDs, privacy: .private(mask: .hash)) (stacked=\(plan.isStacked))")
         }
 
         // Build sub-device list - first device is clock source
@@ -616,15 +616,15 @@ final class ProcessTapController: ProcessTapControlling {
                 var tapID: AudioObjectID = .unknown
                 let err = AudioHardwareCreateProcessTap(streamTap, &tapID)
                 if err == noErr {
-                    logger.notice("Created stream-specific tap for device \(deviceUID, privacy: .public) (stream \(outputStream))")
+                    logger.notice("Created stream-specific tap for device \(deviceUID, privacy: .private(mask: .hash)) (stream \(outputStream))")
                     maybeLogEQBypass(for: tapID)
                     return (streamTap, tapID)
                 }
 
                 lastError = err
-                logger.warning("Stream-specific tap creation failed for device \(deviceUID, privacy: .public) stream \(outputStream): \(err). Falling back to stereo mixdown.")
+                logger.warning("Stream-specific tap creation failed for device \(deviceUID, privacy: .private(mask: .hash)) stream \(outputStream): \(err). Falling back to stereo mixdown.")
             } else {
-                logger.warning("Could not resolve an output stream index for device \(deviceUID, privacy: .public). Falling back to stereo mixdown.")
+                logger.warning("Could not resolve an output stream index for device \(deviceUID, privacy: .private(mask: .hash)). Falling back to stereo mixdown.")
             }
         }
 
@@ -774,7 +774,7 @@ final class ProcessTapController: ProcessTapControlling {
         currentDeviceUIDs = targetDeviceUIDs
 
         activated = true
-        logger.notice("Tap activated for \(self.app.name) on \(self.targetDeviceUIDs, privacy: .public), volume \(self._volume), muted \(self._isMuted)")
+        logger.notice("Tap activated for \(self.app.name) on \(self.targetDeviceUIDs, privacy: .private(mask: .hash)), volume \(self._volume), muted \(self._isMuted)")
     }
 
     /// Switch to a single device (convenience for backward compatibility).
@@ -821,10 +821,11 @@ final class ProcessTapController: ProcessTapControlling {
         let changesOutput = devices != currentDeviceUIDs
         guard changesOutput || source != preferredTapSourceDeviceUID else { return }
 
+        let transport = deviceMonitor?.device(for: primary)?.id.readTransportType() ?? .unknown
         let oldSource = preferredTapSourceDeviceUID
         let startTime = CFAbsoluteTimeGetCurrent()
         if changesOutput {
-            logger.notice("[UPDATE] Switching \(self.app.name) to \(devices, privacy: .public)\(sourceDeviceDead ? " (source dead)" : "")\(self.isSuspended ? " (suspended)" : "")")
+            logger.notice("[UPDATE] Switching \(self.app.name) to \(devices, privacy: .private(mask: .hash)) primary=\(transport.description, privacy: .public)\(sourceDeviceDead ? " (source dead)" : "")\(self.isSuspended ? " (suspended)" : "")")
         } else {
             logger.info("[REFRESH] Tap source changing for \(self.app.name): \(oldSource ?? "mixdown") → \(source ?? "mixdown")\(self.isSuspended ? " (suspended)" : "")")
         }
@@ -838,15 +839,15 @@ final class ProcessTapController: ProcessTapControlling {
             }
             if mode != .destructive {
                 do {
-                    try await performCrossfadeSwitch(to: primary, allDeviceUIDs: devices, autoEQProfile: autoEQProfile,
+                    try await performCrossfadeSwitch(to: devices, transport: transport, autoEQProfile: autoEQProfile,
                                                      sourceSilent: changesOutput && mode == .direct,
                                                      destinationVolume: destinationVolume)
                     break move
                 } catch is CancellationError {
-                    logger.info("[UPDATE] Crossfade cancelled by a newer switch or invalidate()")
+                    logger.info("[\(changesOutput ? "UPDATE" : "REFRESH", privacy: .public)] Crossfade cancelled by a newer switch or invalidate()")
                     throw CancellationError()
                 } catch {
-                    logger.warning("[UPDATE] Crossfade failed: \(error.localizedDescription, privacy: .public), using fallback")
+                    logger.warning("[\(changesOutput ? "UPDATE" : "REFRESH", privacy: .public)] Crossfade failed: \(error.localizedDescription), using fallback")
                 }
             }
 
@@ -1034,18 +1035,8 @@ final class ProcessTapController: ProcessTapControlling {
     ///   (A suspended tap does not come here, see `rebuildSuspended`.)
     /// - Parameter destinationVolume: tap gain on the new device. The secondary tap starts
     ///   at it and holds it, while the primary keeps the gain of the device it still plays to.
-    private func performCrossfadeSwitch(to primaryDeviceUID: String, allDeviceUIDs: [String]? = nil, autoEQProfile: AutoEQProfile? = nil, sourceSilent: Bool = false, destinationVolume: Float? = nil) async throws {
-        let deviceUIDs = allDeviceUIDs ?? [primaryDeviceUID]
-        logger.info("[CROSSFADE] Step 1: Reading device volumes for compensation")
-
-        var isBluetoothDestination = false
-        if let destDevice = deviceMonitor?.device(for: primaryDeviceUID) {
-            let transport = destDevice.id.readTransportType()
-            isBluetoothDestination = (transport == .bluetooth || transport == .bluetoothLE)
-            logger.debug("[CROSSFADE] Destination device: BT=\(isBluetoothDestination)")
-        }
-
-        logger.info("[CROSSFADE] Step 2: Preparing crossfade state")
+    private func performCrossfadeSwitch(to deviceUIDs: [String], transport: TransportType, autoEQProfile: AutoEQProfile? = nil, sourceSilent: Bool = false, destinationVolume: Float? = nil) async throws {
+        let isBluetoothDestination = transport == .bluetooth || transport == .bluetoothLE
 
         // Enter warmingUp phase before tap creation so audio callbacks see correct state.
         // totalSamples is set inside createSecondaryTap after reading sample rate.
@@ -1378,7 +1369,7 @@ final class ProcessTapController: ProcessTapControlling {
         if let autoEQProfile {
             autoEQProcessor?.updateProfile(autoEQProfile)
         }
-        logger.notice("[SWITCH-STOPPED] \(self.app.name) rebuilt on \(deviceUIDs, privacy: .public), IO stays stopped")
+        logger.notice("[SWITCH-STOPPED] \(self.app.name) rebuilt on \(deviceUIDs, privacy: .private(mask: .hash)), IO stays stopped")
     }
 
     /// - Parameter startIO: false builds tap, aggregate and IO proc without starting the
