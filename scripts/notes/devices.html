@@ -1,0 +1,67 @@
+<svg style="position:absolute;width:0;height:0" aria-hidden="true"><defs>
+<path id="sound" d="M2 10H6L11 5v14l-5-5H2Zm13-1a5 5 0 0 1 0 6m3-9a9 9 0 0 1 0 12"/>
+<path id="mic" d="M9 5a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0Zm-3 6a6 6 0 1 0 12 0m-6 6v5m-4 0h8"/>
+<path id="done" d="m4 12 5 5 11-11" stroke-width="2.8"/>
+<g id="gear"><circle cx="12" cy="12" r="6" stroke-width="4"/><path stroke-width="3.5" d="M12 3v2m0 14v2M3 12h2m14 0h2M5.5 5.5 7 7m10 10 1.5 1.5M5.5 18.5 7 17M17 7l1.5-1.5"/></g>
+<path id="grip" d="M3 8h18M3 12h18M3 16h18"/>
+<g id="eye"><path d="M1 12Q12-4 23 12 12 28 1 12Z"/><circle cx="12" cy="12" r="2.7"/></g>
+<g id="info"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v6m-2 0h4m-4-6h2m0-4v.5"/></g>
+<path id="headphones" d="M3 16v-4a9 9 0 1 1 18 0v4M3 14q0-2 4-2v9q-4 0-4-2Zm18 0q0-2-4-2v9q4 0 4-2Z"/>
+<path id="display" d="M2 4h20v13H2ZM12 17v3m-4 0h8"/>
+<path id="laptop" d="M4 5h16v12H4ZM1 19h22"/>
+</defs></svg>
+
+<div role="group" aria-label="Compare reordering devices" class="group">
+<input id="old" type="radio" name="version">
+<input id="new" type="radio" name="version" checked>
+<div class="option"><label for="old">Before</label><label for="new">Now</label></div>
+<span class="note oldnote">Only the name moved.</span>
+<span class="note newnote">The whole row follows the pointer.</span>
+<div class="stage" aria-hidden="true">
+<svg class="terrain" preserveAspectRatio="none" viewBox="0 0 800 340">
+<defs>
+<linearGradient id="sunset" x1="0" x2="1" y1=".1" y2=".9"><stop stop-color="#ffcd75"/><stop offset=".58" stop-color="#fe9941"/><stop offset="1" stop-color="#be4821"/></linearGradient>
+<linearGradient id="dune"><stop stop-color="#9d371e"/><stop offset=".48" stop-color="#e96b26"/><stop offset=".9" stop-color="#ffbb52"/><stop offset="1" stop-color="#ffe29a"/></linearGradient>
+<linearGradient id="light" x1="0" y1="0" x2=".8" y2="1"><stop stop-color="#fff5c8"/><stop offset=".55" stop-color="#ffb745"/><stop offset="1" stop-color="#f27f24"/></linearGradient>
+</defs>
+<path d="M0 0h800v340H0z" fill="url(#sunset)"/>
+<path d="M0 20C190 245 335-85 800 29V0H0Z" fill="url(#light)"/>
+<path d="M0 87C231 276 265 319 800 27V340H0Z" fill="url(#dune)"/>
+<path d="M0 238C246 1 419 457 800 98V340H0Z" fill="url(#light)"/>
+<path d="M0 310C190 42 585 523 800 144V340H0Z" fill="url(#sunset)"/>
+<g fill="none" stroke="#fff4d3" stroke-width=".8" opacity=".42">
+<path d="M-20 210 C205 -50 488 552 825 28"/>
+<path d="M-20 222 C205 -32 488 544 825 38"/>
+<path d="M-20 234 C205 -14 488 536 825 48"/>
+<path d="M-20 246 C205 4 488 528 825 58"/>
+<path d="M-20 258 C205 22 488 520 825 68"/>
+<path d="M-20 270 C205 40 488 512 825 78"/>
+<path d="M-20 282 C205 58 488 504 825 88"/>
+<path d="M-20 294 C205 76 488 496 825 98"/>
+<path d="M-20 306 C205 94 488 488 825 108"/>
+<path d="M-20 318 C205 112 488 480 825 118"/>
+<path d="M-20 330 C205 130 488 472 825 128"/>
+<path d="M-20 342 C205 148 488 464 825 138"/>
+</g>
+</svg>
+<div class="pop">
+<div class="device-head"><span><svg class="sound selected" aria-hidden="true" viewBox="0 0 24 24"><use href="#sound"/></svg>
+  <svg class="mic" aria-hidden="true" viewBox="0 0 24 24"><use href="#mic"/></svg></span>Drag or type a number to set priority<span><svg class="done" aria-hidden="true" viewBox="0 0 24 24"><use href="#done"/></svg>
+  <svg class="gear" aria-hidden="true" viewBox="0 0 24 24"><use href="#gear"/></svg></span></div>
+<div class="row shift">
+  <svg class="grip" aria-hidden="true" viewBox="0 0 24 24"><use href="#grip"/></svg><b>2</b><em>1</em>
+  <svg class="display" aria-hidden="true" viewBox="0 0 24 24"><use href="#display"/></svg>Studio Display<small>DEFAULT</small><svg class="eye" aria-hidden="true" viewBox="0 0 24 24"><use href="#eye"/></svg>
+  <svg class="info" aria-hidden="true" viewBox="0 0 24 24"><use href="#info"/></svg></div>
+<div class="row shift">
+  <svg class="grip" aria-hidden="true" viewBox="0 0 24 24"><use href="#grip"/></svg><b>3</b><em>2</em>
+  <svg class="laptop" aria-hidden="true" viewBox="0 0 24 24"><use href="#laptop"/></svg>MacBook Speakers<svg class="eye" aria-hidden="true" viewBox="0 0 24 24"><use href="#eye"/></svg>
+  <svg class="info" aria-hidden="true" viewBox="0 0 24 24"><use href="#info"/></svg></div>
+<div class="row moving">
+  <svg class="grip" aria-hidden="true" viewBox="0 0 24 24"><use href="#grip"/></svg><b>1</b><em>3</em>
+  <svg class="headphones" aria-hidden="true" viewBox="0 0 24 24"><use href="#headphones"/></svg>Headphones<svg class="eye" aria-hidden="true" viewBox="0 0 24 24"><use href="#eye"/></svg>
+  <svg class="info" aria-hidden="true" viewBox="0 0 24 24"><use href="#info"/></svg></div>
+
+<div class="ghost">Headphones</div>
+<svg class="hand" viewBox="0 0 24 26"><path d="M4 15 1 10Q.5 6 4 8l2 2V3q2-3 3.6 0v5-2q2-3 3.7 0v2-1q2-3 3.6.1V9q1.7-2 3.1.3v6c0 3-3 4-3 8H8c0-4-3-5-4-8Z"/></svg>
+</div></div>
+</div>

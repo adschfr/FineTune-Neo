@@ -1,22 +1,30 @@
 #!/bin/bash
 set -euo pipefail
 
-# Prints the release notes of a version as one HTML page for Sparkle's update window:
-# that version's section of CHANGELOG.md, then the sections of the versions before it.
-# Usage: ./scripts/release-notes.sh <version> [previous versions, default 3] > notes.html
-#
-# Handles the Markdown that CHANGELOG.md uses: "## version (date)", "### heading",
-# "- item", paragraphs, **bold**, [links](url) and `code`. Lines with pictures are left
-# out, and the page has no scripts, fonts or other resources: the update window is for
-# reading, not for loading from the network.
-
+# ./scripts/release-notes.sh <version> [previous versions] [sparkle|web]
+# Use Unreleased for a local preview. Regenerate changelog.html in gh-pages
+# with the dated version and the web target when preparing the release.
+# In CHANGELOG.md, ### is a category, #### its headline and ##### extra details.
+# Only the newest version gets illustrations. Archives keep their text and links.
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_DIR="$(dirname "$SCRIPT_DIR")"
-VERSION="${1:?Usage: release-notes.sh <version> [previous versions]}"
+VERSION="${1:?Usage: release-notes.sh <version> [previous versions] [sparkle|web]}"
 PREVIOUS="${2:-3}"
+TARGET="${3:-sparkle}"
+NOTES="$SCRIPT_DIR/notes"
 REPO_URL="https://github.com/adschfr/FineTune-Neo"
+NOTES_VERSION="$VERSION"
+if [[ "$VERSION" == Unreleased ]]; then
+    NOTES_VERSION="$(tr -d '[:space:]' < "$PROJECT_DIR/VERSION")"
+fi
+[[ "$TARGET" == sparkle || "$TARGET" == web ]] || { echo "Unknown format: $TARGET" >&2; exit 1; }
+[[ "$NOTES_VERSION" =~ ^[0-9]+[.][0-9]+[.][0-9]+(-fork[.][0-9]+)?$ && "$PREVIOUS" =~ ^[0-9]+$ ]] || {
+    echo "Invalid version or count: $NOTES_VERSION $PREVIOUS" >&2; exit 1; }
 
-BODY="$(awk -v version="$VERSION" -v previous="$PREVIOUS" -v files="$REPO_URL/blob/main/" '
+BODY="$(awk -v version="$VERSION" -v display="$NOTES_VERSION" -v previous="$PREVIOUS" \
+    -v target="$TARGET" \
+    -v assets="$NOTES" -v files="$REPO_URL/blob/main/" '
+    BEGIN { web = (target == "web") }
     function escape(s) {
         gsub(/&/, "\\&amp;", s); gsub(/</, "\\&lt;", s); gsub(/>/, "\\&gt;", s)
         return s
@@ -69,22 +77,97 @@ BODY="$(awk -v version="$VERSION" -v previous="$PREVIOUS" -v files="$REPO_URL/bl
         in_list = 0
     }
 
+    function asset(name,   path,line,result) {
+        path = assets "/" name
+        while ((result = getline line < path) > 0) print line
+        close(path)
+        if (result < 0) {
+            print "Cannot read " path > "/dev/stderr"
+            exit 1
+        }
+    }
+    function flush_heading() {
+        if (pending) print "<h2>" escape(category) "</h2>"
+        pending = 0
+    }
+    function finish_topic() {
+        flush_heading()
+        end_block()
+        if (expanded) print "</details>"
+        if (category != "") print "</section>"
+        expanded = 0
+        category = ""
+    }
+    function finish_version() {
+        finish_topic()
+        if (older) print "</details>"
+    }
     /^## / {
-        if (printing) { end_block(); print "</section>" }
+        if (printing) finish_version()
         if ($2 == version) found = 1
         else if (found) older++
         printing = found && older <= previous
-        if (printing) {
-            level = older ? "h2" : "h1"
-            date = $3
-            gsub(/[()]/, "", date)
-            print "<section>"
-            print "<header><" level ">" escape($2) "</" level ">" (date == "" ? "" : "<time>" escape(date) "</time>") "</header>"
+        if (!printing) next
+        date = $3
+        gsub(/[()]/, "", date)
+        stamp = date == "" ? "" : "<time>" escape(date) "</time>"
+        if (older) {
+            print "<details class=\"past\"><summary>" escape($2) " " stamp "</summary>"
+        } else {
+            print "<header><h1>" escape(display) "</h1>"
+            if (stamp != "") print stamp
+            count = split("10 20 12 35 50 21 59 96 55 33 66 95 54 30 17 45 31 15 8 19 9", heights, " ")
+            print "<div aria-hidden=\"true\" class=\"bars\">"
+            for (i = 1; i <= count; i++) printf "<i style=\"height:%d%%\"></i>", heights[i]
+            print "</div>"
+            print "</header>"
         }
         next
     }
     !printing || /<picture>|<img / { next }
-    /^### / { end_block(); print "<h3>" inline(substr($0, 5)) "</h3>"; next }
+    /^### / {
+        finish_topic()
+        name = substr($0, 5)
+        if (!older && name ~ /^(Added|Improved|Fixed|Performance)$/) {
+            pending = 1
+            category = name
+            print "<section id=\"" tolower(name) "\">"
+        } else print "<h3>" inline(name) "</h3>"
+        next
+    }
+    /^#### / {
+        end_block()
+        if (expanded) print "</details>"
+        expanded = 0
+        if (pending) {
+            print "<h2><span class=\"tag " tolower(category) "\">" escape(category) "</span>" inline(substr($0, 6)) "</h2>"
+            pending = 0
+        } else print "<h4>" inline(substr($0, 6)) "</h4>"
+        next
+    }
+    NF { flush_heading() }
+    /^##### / {
+        end_block()
+        if (expanded) print "</details>"
+        print (web && !older && category != "Added" ? "<details open>" : "<details>") "<summary>" inline(substr($0, 7)) "</summary>"
+        expanded = 1
+        next
+    }
+    /^---$/ { finish_topic(); print "<hr>"; next }
+    /^<!-- / {
+        end_block()
+        if (older) next
+        if ($2 == "device-order") asset("devices.html")
+        if ($2 == "audio-report" && web)
+            print "<img class=\"report\" src=\"audio-report-" display ".png\" alt=\"Example report showing Bluetooth headphones at 48 kHz and recent audio overloads.\">"
+        if ($2 == "meter-timers") {
+            if (web) {
+                print "<label class=\"scale\"><span><output>6</output> visible meters</span><input type=\"range\" min=\"2\" max=\"12\" value=\"6\"></label>"
+            }
+            print "<div class=\"timers\">Before <b><i></i><i></i><i></i><i></i><i></i><i></i></b> → Now <b><i></i></b></div>"
+        }
+        next
+    }
     /^- / {
         end_paragraph()
         end_item()
@@ -96,7 +179,7 @@ BODY="$(awk -v version="$VERSION" -v previous="$PREVIOUS" -v files="$REPO_URL/bl
     /^[ \t]*$/ { end_block(); next }
     item != "" && /^[ \t]/ { sub(/^[ \t]+/, ""); item = item " " $0; next }
     { if (in_list) end_block(); paragraph = (paragraph == "" ? "" : paragraph " ") $0 }
-    END { if (printing) { end_block(); print "</section>" } }
+    END { if (printing) finish_version() }
 ' "$PROJECT_DIR/CHANGELOG.md")"
 
 if [ -z "$BODY" ]; then
@@ -105,51 +188,29 @@ if [ -z "$BODY" ]; then
 fi
 
 cat <<HTML
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>FineTune Neo $VERSION</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FineTune Neo $NOTES_VERSION · Changelog</title>
 <style>
-:root {
-  color-scheme: light dark;
-  --paper: oklch(0.975 0.006 95);
-  --ink: oklch(0.22 0.012 270);
-  --ink-2: oklch(0.36 0.012 270);
-  --muted: oklch(0.46 0.012 270);
-  --rule: oklch(0.86 0.008 95);
-}
-@media (prefers-color-scheme: dark) {
-  :root {
-    --paper: oklch(0.19 0.008 270);
-    --ink: oklch(0.95 0.008 95);
-    --ink-2: oklch(0.86 0.008 95);
-    --muted: oklch(0.72 0.008 95);
-    --rule: oklch(0.33 0.008 270);
-  }
-}
-html { background: var(--paper); }
-body { margin: 0; padding: 20px 24px 24px; max-width: 640px; color: var(--ink-2); font: 13px/1.5 -apple-system, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
-section + section, footer { margin-top: 28px; padding-top: 20px; border-top: 1px solid var(--rule); }
-header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
-h1, h2, h3 { margin: 0; color: var(--ink); font-weight: 600; }
-h1 { font-size: 24px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.1; }
-h2 { font-size: 17px; letter-spacing: -0.01em; }
-h3 { margin-top: 20px; font-size: 15px; }
-time, footer { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
-p { margin: 8px 0 0; }
-ul { margin: 8px 0 0; padding: 0; list-style: none; }
-li { padding: 10px 0; border-top: 1px solid var(--rule); }
-strong { font-weight: 600; color: var(--ink); }
-.title { display: block; }
-code { font: 0.92em ui-monospace, Menlo, monospace; }
-/* Sparkle's own sheet colours links in dark mode; these selectors outrank it. */
-a:link, a:visited, a:link:active { color: inherit; text-decoration-thickness: 1px; text-underline-offset: 0.18em; }
-</style>
-</head>
-<body>
+HTML
+cat "$NOTES/notes.css"
+if [[ "$TARGET" == web ]]; then cat "$NOTES/web.css"; fi
+echo '</style></head><body>'
+if [[ "$TARGET" == web ]]; then
+    echo '<div class="brand"><a href="index.html"><img src="icon.png" alt="">FineTune Neo</a> Changelog <a href="https://github.com/adschfr/FineTune-Neo">GitHub ↗</a></div>'
+fi
+cat <<HTML
+<main>
 $BODY
 <footer><a href="$REPO_URL/blob/main/CHANGELOG.md">Full changelog on GitHub</a></footer>
-</body>
-</html>
+</main>
 HTML
+if [[ "$TARGET" == web ]]; then
+    echo '<script>'
+    cat "$NOTES/web.js"
+    echo '</script>'
+fi
+echo '</body></html>'

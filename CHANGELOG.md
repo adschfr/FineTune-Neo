@@ -4,36 +4,80 @@ FineTune Neo versions follow YEAR.MONTH.N: the year and month of the release, th
 
 ## Unreleased
 
-You can finally drag a device by its name. I’ve also added a way to check for audio problems even if the sound is fine again by the time you open Settings.
+You can now drag a device by its name. I’ve also added a way to check for audio problems even if the sound is fine again by the time you open Settings.
 
-### In the menu bar
+### Added
 
-- Click the pencil and drag a device by its name or handle. The other devices move out of the way. Press Escape to cancel, or type a number to put a device in a specific spot.
-- Right-click an app and choose **Pin App** to keep it in the list when it goes quiet. The pin stays visible during playback, and an open EQ stays open when you pause and resume.
-- Click anywhere on a paired Bluetooth device’s row to connect. Right-click to hide it from **Paired**. To bring it back, click the pencil, then the eye next to its name.
-- Apps that only use the microphone no longer show up as playing in the app list or in Shortcuts.
+#### Audio diagnostics
 
-### If the sound breaks up
+Open **Settings → Audio → Run Check** to see your current output, its sample rate and any audio overloads macOS logged in the last five minutes.
 
-Open **Settings → Audio → Run Check**. You’ll see your current output, its sample rate and any audio overloads macOS logged across all outputs in the last five minutes.
+##### Report details and audio access
 
-**Copy Report** leaves out device names and raw log messages. Neo doesn’t record any audio for this check.
+The counts cover all outputs. **Copy Report** leaves out device names and raw log messages. Neo doesn’t record any audio for this check.
 
-### Performance
+<!-- audio-report -->
 
-- The level meters now share one timer while the popup is open. The refresh rate is still 30 times a second.
-- Neo reuses playback and sample rate checks within each pass.
-- If two apps request the same AutoEQ profile at once, they share one download.
+If Neo can’t tell whether it has permission to capture system audio, you can now click **Check Again**.
 
-### Audio fixes
+### Improved
 
-- A failed output switch could leave an app silent on its previous output. Neo now waits for the new output to start before letting go of the old one.
+#### Reordering devices
+
+Click the pencil and drag a device by its name or handle. The other rows move aside as you drag. Press **Escape** to cancel, or type a number to put a device in a specific spot.
+
+<!-- device-order -->
+
+The pencil and gear now line up with the speaker and microphone switch. Both buttons have a larger clickable area that highlights on hover.
+
+##### Apps and Bluetooth devices
+
+Right-click an app and choose **Pin App** to keep it in the list. Its pin stays visible during playback.
+
+If you’ve selected a pinned app with the keyboard, it keeps focus when playback starts, as long as only one instance is running.
+
+When you pause one app while another keeps playing, Neo releases the paused app’s audio connection sooner.
+
+Click anywhere on a paired device’s row to connect. Right-click to hide it from **Paired**. To bring it back, click the pencil and then the eye next to its name.
+
+### Fixed
+
+#### Audio after switching outputs
+
+A failed output switch could leave an app silent. Neo now keeps the previous output active until the new one starts.
+
+##### More fixes
+
+- If an output switch fails, select the same output again to retry.
 - Fixed a case where an app went quiet after two quick audio format changes, for example when switching to the AirPods microphone.
-- If you pick an output while Neo is still switching devices, it now follows your latest choice.
+- If you pick an output while Neo is still switching devices, it follows your latest choice.
+- A pinned app’s EQ stays open when you pause and resume playback.
+- Apps that only use the microphone no longer count as playing in the app list or in Shortcuts.
 - When several apps go quiet, Neo releases their audio connections together. This may help if your AirPods switch back to your Mac while nothing’s playing.
 - Neo checks Bluetooth addresses when connecting so it can tell devices with the same name apart.
 - With multiple displays, Neo uses software volume if it can’t tell which display belongs to an audio output.
 - You can search imported AutoEQ profiles even when the online catalog is unavailable.
+- Neo now waits for the catalog to load before applying your saved AutoEQ profile at startup.
+- Fixed a case where quitting Neo could undo your last change to a setting.
+
+Neo also masks device IDs in more logs, preserves settings files from newer versions, detects changes in channel count and keeps the popup at the right height when the EQ is open.
+
+### Performance
+
+#### One timer for all the meters
+
+With six level meters visible, Neo used to run six timers. Now they share one, still set to refresh 30 times a second.
+
+<!-- meter-timers -->
+
+##### Less repeated work
+
+- Neo reuses playback and sample rate checks within each pass.
+- If two apps request the same AutoEQ profile at once, they share one download.
+- Once the volume settles, Neo can calculate the gain once per audio block instead of once per frame.
+- The popup now builds the app list once per refresh instead of twice.
+
+---
 
 Thanks to [@oenderg](https://github.com/oenderg) for investigating the AirPods and microphone issues and suggesting several of the Bluetooth changes.
 

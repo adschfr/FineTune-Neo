@@ -24,6 +24,10 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_DIR="$(dirname "$SCRIPT_DIR")"
 source "$SCRIPT_DIR/signing.sh"
 VERSION="${1:-$(tr -d '[:space:]' < "$PROJECT_DIR/VERSION")}"
+if ! grep -qE "^## ${VERSION//./[.]} \([0-9]{4}-[0-9]{2}-[0-9]{2}\)$" "$PROJECT_DIR/CHANGELOG.md"; then
+    echo "CHANGELOG.md needs a section \"## $VERSION (YYYY-MM-DD)\" before packaging." >&2
+    exit 1
+fi
 DERIVED_DIR="$PROJECT_DIR/build/release-derived"
 OUT_DIR="$PROJECT_DIR/build/release"
 APP_NAME="FineTune Neo"
