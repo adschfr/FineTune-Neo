@@ -4,7 +4,7 @@ FineTune Neo versions follow YEAR.MONTH.N: the year and month of the release, th
 
 ## Unreleased
 
-You can now drag a device by its name. I’ve also added a way to check for audio problems even if the sound is fine again by the time you open Settings.
+You can now drag a device by its name. I’ve also added a way to check for audio problems even if the sound is fine again by the time you open Settings. If you heard the volume feedback sound twice on your MacBook speakers after updating to macOS 27.3, that’s fixed too.
 
 ### Added
 

@@ -37,6 +37,7 @@ final class MediaKeyMonitor {
 
     private var tap: CFMachPort?
     private var runLoopSource: CFRunLoopSource?
+    private var heldVolumeKeys: Set<Int> = []
 
     /// Second `.tapDisabledBy*` inside the watchdog window marks the feature offline.
     private var disableWatchdogTask: Task<Void, Never>?
@@ -190,6 +191,7 @@ final class MediaKeyMonitor {
     }
 
     private func handleSuspend() {
+        heldVolumeKeys.removeAll()
         guard let tap else { return }
         CGEvent.tapEnable(tap: tap, enable: false)
         logger.info("Media key tap disabled for sleep / session resign")
@@ -218,6 +220,7 @@ final class MediaKeyMonitor {
 
     /// Tears down the tap + runloop source. Must be called before dealloc.
     func stop() {
+        heldVolumeKeys.removeAll()
         disableWatchdogTask?.cancel()
         disableWatchdogTask = nil
         watchdogOpen = false
@@ -364,6 +367,7 @@ final class MediaKeyMonitor {
 
     /// Kernel disabled the tap. One-shot re-enable; second disable inside 5s marks offline.
     func handleTapDisabled() {
+        heldVolumeKeys.removeAll()
         // Runtime Accessibility revocation — tear down and let the permission card surface.
         // `isOffline` stays false here; it's reserved for kernel-stall ("Retry") scenarios.
         if !accessibility.isTrusted {
@@ -405,14 +409,26 @@ final class MediaKeyMonitor {
     // MARK: - Callback bridge
 
     /// Returns `true` if the caller should swallow the event.
-    fileprivate func processSystemDefined(_ cgEvent: CGEvent) -> Bool {
+    func processSystemDefined(_ cgEvent: CGEvent) -> Bool {
         // Pass through if disabled mid-race; never silently eat another app's media keys.
-        guard settingsManager.appSettings.mediaKeyControlEnabled else { return false }
+        guard settingsManager.appSettings.mediaKeyControlEnabled else {
+            heldVolumeKeys.removeAll()
+            return false
+        }
         guard let nsEvent = NSEvent(cgEvent: cgEvent) else { return false }
         // Subtype 8 is the media-key channel; aux-button / brightness are pass-through.
         guard nsEvent.subtype.rawValue == 8 else { return false }
         let data1 = nsEvent.data1
+        let keyType = (data1 >> 16) & 0xFFFF
+        // Control Center can play a second feedback sound on key-up alone.
+        if data1 & 0xFF00 == 0x0B00 {
+            return heldVolumeKeys.remove(keyType) != nil
+        }
         guard let mediaEvent = decoder.decode(data1: data1) else { return false }
+        switch mediaEvent {
+        case .volumeUp, .volumeDown: heldVolumeKeys.insert(keyType)
+        case .muteToggle: break
+        }
 
         hudController.swallowObserved()
         handle(

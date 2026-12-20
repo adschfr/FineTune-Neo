@@ -5,6 +5,7 @@
 // Strategy: call handleCore directly, injecting closure stubs. No real CoreAudio is touched.
 
 import Testing
+import AppKit
 import Foundation
 import AudioToolbox
 import CoreGraphics
@@ -35,7 +36,8 @@ final class SpyMediaKeyHUD: MediaKeyHUDPresenting {
         showCallCount += 1
     }
 
-    func swallowObserved() {}
+    private(set) var actionCount = 0
+    func swallowObserved() { actionCount += 1 }
 }
 
 // MARK: - Test suite
@@ -116,7 +118,7 @@ struct MediaKeyMonitorHandlerTests {
         let spy = SpyMediaKeyHUD()
 
         let monitor = MediaKeyMonitor(
-            decoder: StubMediaKeyDecoder(),
+            decoder: IOKitMediaKeyDecoder(),
             audioEngine: engine,
             settingsManager: settings,
             accessibility: MockAccessibilityTrustProviding(isTrusted: true),
@@ -126,6 +128,47 @@ struct MediaKeyMonitorHandlerTests {
         )
         monitor.makeEventTap = { _, _ in nil }  // never install a real HID tap in tests
         return (monitor, spy)
+    }
+
+    private func mediaKey(_ data1: Int) throws -> CGEvent {
+        let event = NSEvent.otherEvent(
+            with: .systemDefined, location: .zero, modifierFlags: [], timestamp: 0,
+            windowNumber: 0, context: nil, subtype: 8, data1: data1, data2: -1
+        )
+        return try #require(event?.cgEvent)
+    }
+
+    @Test("Volume releases are swallowed once without another action")
+    func volumeReleases() throws {
+        let (monitor, spy) = makeMonitorWithSpyHUD()
+        let louder = try mediaKey(0x00000B00)
+        let quieter = try mediaKey(0x00010B00)
+        #expect(!monitor.processSystemDefined(louder))
+        #expect(try monitor.processSystemDefined(mediaKey(0x00000A00)))
+        #expect(try monitor.processSystemDefined(mediaKey(0x00000A01)))
+        #expect(!monitor.processSystemDefined(quieter))
+        #expect(try monitor.processSystemDefined(mediaKey(0x00010A00)))
+        #expect(monitor.processSystemDefined(louder))
+        #expect(!monitor.processSystemDefined(louder))
+        #expect(monitor.processSystemDefined(quieter))
+        #expect(spy.actionCount == 3)
+    }
+
+    @Test("Unrelated releases and releases after a tap interruption pass through")
+    func unrelatedReleases() throws {
+        let (monitor, _) = makeMonitorWithSpyHUD()
+        #expect(try monitor.processSystemDefined(mediaKey(0x00070A00)))
+        #expect(try !monitor.processSystemDefined(mediaKey(0x00070B00)))
+        #expect(try monitor.processSystemDefined(mediaKey(0x00010A00)))
+        #expect(try !monitor.processSystemDefined(mediaKey(0x00020B00)))
+        #expect(try !monitor.processSystemDefined(mediaKey(0x00010000)))
+        #expect(try monitor.processSystemDefined(mediaKey(0x00010B00)))
+        #expect(try monitor.processSystemDefined(mediaKey(0x00010A00)))
+        monitor.handleTapDisabled()
+        #expect(try !monitor.processSystemDefined(mediaKey(0x00010B00)))
+        #expect(try monitor.processSystemDefined(mediaKey(0x00010A00)))
+        monitor.stop()
+        #expect(try !monitor.processSystemDefined(mediaKey(0x00010B00)))
     }
 
     // MARK: - Volume step arithmetic
