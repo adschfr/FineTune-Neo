@@ -120,6 +120,8 @@ picture { display: block; }
 
 footer { margin-top: var(--space-2xl); font-size: var(--text-sm); color: var(--color-muted); }
 .foot { padding-block: var(--space-xl) var(--space-2xl); border-top: var(--rule-hair) solid var(--color-rule); }
+.bar nav { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px 16px; }
+@media (max-width: 32rem) { .bar nav a:last-child { display: none; } }
 footer ul { display: flex; flex-wrap: wrap; gap: var(--space-sm) var(--space-lg); margin-bottom: var(--space-md); }
 footer a { color: var(--color-ink-2); }
 
@@ -135,7 +137,7 @@ footer a { color: var(--color-ink-2); }
 <body>
 <header class="container bar">
   <a class="brand" href="./"><img src="icon.png" width="32" height="32" alt="">FineTune Neo</a>
-  <nav><a href="https://github.com/adschfr/FineTune-Neo">Source on GitHub</a></nav>
+  <nav><a href="changelog.html">Changelog</a> <a href="https://github.com/adschfr/FineTune-Neo">Source on GitHub</a></nav>
 </header>
 
 <main class="container">
@@ -198,7 +200,7 @@ footer a { color: var(--color-ink-2); }
         <source media="(prefers-color-scheme: dark)" srcset="stalled-notice-dark.png">
         <img class="wide" src="stalled-notice-light.png" width="1056" height="252" alt="Notice in FineTune Neo: Living Room TV is not playing sound">
       </picture>
-      <p>The full list is in <a href="https://github.com/adschfr/FineTune-Neo/blob/main/FORK.md">FORK.md</a>, the changes per release in the <a href="https://github.com/adschfr/FineTune-Neo/blob/main/CHANGELOG.md">changelog</a>.</p>
+      <p>The full list is in <a href="https://github.com/adschfr/FineTune-Neo/blob/main/FORK.md">FORK.md</a>, the changes per release in the <a href="changelog.html">changelog</a>.</p>
     </div>
   </section>
 
@@ -219,7 +221,7 @@ footer a { color: var(--color-ink-2); }
   <div class="foot">
   <ul>
     <li><a href="https://github.com/adschfr/FineTune-Neo">Source on GitHub</a></li>
-    <li><a href="https://github.com/adschfr/FineTune-Neo/blob/main/CHANGELOG.md">Changelog</a></li>
+    <li><a href="changelog.html">Changelog</a></li>
     <li><a href="https://github.com/adschfr/FineTune-Neo/issues">Report a problem</a></li>
     <li><a href="https://ko-fi.com/adschfr">Ko-fi</a></li>
   </ul>

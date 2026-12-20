@@ -1,0 +1,441 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FineTune Neo 2026.12.3 · Changelog</title>
+<style>
+*{box-sizing:border-box}
+:root { color-scheme:light dark; --paper:#fbfaf7; --text:#404045; --ink:#19191d; --line:#dfded9; --muted:#63636a; --shade:#ebeae6; --chip:#fff; --green:#107044; --blue:#1257ae; --amber:#9a4806; --purple:#743dad; --accent:#e99017}
+@media (prefers-color-scheme: dark) {
+  :root { --paper:#19191c; --text:#dbdbdf; --ink:#fafafa; --line:#39393d; --muted:#b3b3ba; --shade:#2b2b30; --chip:#525257; --green:#74e3ad; --blue:#85bdff; --amber:#ffb468; --purple:#cca3ff; --accent:#ffb74b}
+}
+hr { border: 0; border-top: 1px solid var(--line); margin-block: 14px; }
+hr + p { color: var(--muted); font-size: .94em; }
+a { color: inherit; }
+html:root { background: var(--paper); }
+html body { font: 13px/1.48 -apple-system,system-ui,sans-serif; color: var(--text); margin: auto; padding: 17px 21px 24px; max-width: 640px; -webkit-font-smoothing: antialiased; }
+h1, h2, h3, h4, p, ul { margin: 0; }
+h1, summary, strong, h2, h3, h4 { color: var(--ink); }
+strong { font-weight: 610; }
+header, .bars, .timers, .device-head, .row { display: flex; align-items: center; }
+header { justify-content: space-between; gap: 8px; }
+h1 { font-size: 25px; line-height: 1.2; font-weight: 720; letter-spacing: -.9px; }
+header time { margin-left: auto; }
+header .bars { height: 28px; gap: 2.5px; }
+.bars i { width: 3.5px; border-radius: 4px; background: var(--accent); }
+p { margin-top: 7px; text-wrap: pretty; }
+section { border-top: 1px solid var(--line); margin-top: 14px; padding-top: 13px; }
+h2 { display: flex; align-items: center; font-size: 15px; line-height: 1.3; letter-spacing: -.35px; gap: 9px; font-weight: 660; }
+.tag { font-size: 11px; font-weight: 670; padding: 3px 8px; line-height: 1.3; border-radius: 6px; letter-spacing: .04px; background: color-mix(in srgb,currentColor 12%,transparent); flex: none; }
+main a:not([class]):link, main a:not([class]):visited { color: inherit; text-underline-offset: 2px; }
+.added { color: var(--green); }
+.improved { color: var(--blue); }
+.fixed { color: var(--amber); }
+.performance { color: var(--purple); }
+summary { font-size: 12px; cursor: pointer; font-weight: 565; }
+details { margin-top: 8px; }
+details[open] summary { margin-bottom: 5px; }
+ul { padding-left: 17px; }
+li+li { margin-top: 6px; }
+li::marker { color: var(--muted); }
+.group { position: relative; margin: 10px 0 0; }
+.option { display: inline-flex; position: relative; padding: 2px; background: var(--shade); border-radius: 8px; gap: 1px; }
+label { cursor: pointer; padding: 3px 13px; border-radius: 6px; font-size: 11.5px; font-weight: 560; color: var(--muted); }
+.group input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+#old:checked~.option label[for=old], #new:checked~.option label[for=new] { background: var(--chip); box-shadow: 0 1px 3px #0002; color: var(--ink); }
+#old:focus-visible~.option label[for=old], #new:focus-visible~.option label[for=new], summary:focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; }
+.note { font-size: 11.5px; color: var(--muted); margin-left: 9px; }
+#new:checked~.oldnote, #old:checked~.newnote, .row em { display: none; }
+svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.terrain { position: absolute; width: 100%; height: 100%; inset: 0; z-index: -1; stroke: none; }
+.pop { font: 13px/1.2 -apple-system,system-ui,sans-serif; background: linear-gradient(113deg,#393532f9,#252425fa); width: min(358px,100%); border: 1px solid #ffffff40; box-shadow: 0 9px 22px #4e210c88,0 1px 3px #2312004a; border-radius: 14px; color: #edebeb; padding: 7px 8px 9px; position: relative; user-select: none; --rh: 32px; }
+.device-head { gap: 5px; justify-content: space-between; color: #c0bdbb; font-size: 9px; letter-spacing: -.1px; font-weight: 550; padding: 0 2px 9px; border-bottom: 1px solid #ffffff18; margin-bottom: 4px; padding-bottom: 5px; }
+.device-head span { display: flex; align-items: center; gap: 4px; }
+.device-head svg { padding: 4px; width: 21px; height: 21px; border-radius: 6px; background: #ffffff0c; }
+.device-head .selected { background: #ffffff1a; color: white; }
+.device-head .done { background: #ffffff19; color: #4ea0ff; }
+.device-head .mic { background: none; }
+.row { height: var(--rh); padding: 0 6px; gap: 8px; border-radius: 8px; position: relative; font-size: 11.5px; font-weight: 515; letter-spacing: -.2px; }
+.row svg { width: 15px; }
+.row .grip, .row .eye, .row .info { color: #999593; width: 13px; }
+.row .eye { margin-left: auto; }
+.row small { font-size: 7px; font-weight: 630; letter-spacing: .15px; padding: 2px 6px; background: #ffffff1f; color: #c6c2bf; border-radius: 10px; }
+.stage .moving { transform: translateY(calc(-1.82 * var(--rh))) scale(1.012); background: #29282a; box-shadow: 0 5px 16px #0008; z-index: 2; }
+.stage .shift { transform: translateY(var(--rh)); }
+.hand { position: absolute; left: 48%; top: calc(48px + 2 * var(--rh)); width: 20px; height: 22px; stroke: #fff; fill: #18181b; stroke-width: 1.4; z-index: 5; filter: drop-shadow(0 2px 2px #0006); }
+.stage .hand { transform: translateY(calc(-1.82 * var(--rh))); }
+.ghost { display: none; position: absolute; top: 59px; left: 47%; padding: 5px 9px; background: #534e4df0; border: 1px solid #ffffff30; color: #fff; box-shadow: 0 4px 12px #0003; border-radius: 9px; font-size: 11px; }
+.stage { position: relative; display: grid; place-items: center; isolation: isolate; overflow: hidden; padding: 16px 27px; border-radius: 12px; margin-top: 8px; }
+.row b, .row em { font-size: 10px; font-style: normal; font-weight: 600; min-width: 8px; color: #b8b4b1; }
+#old:checked~.stage .hand { left: 66%; top: 70px; transform: none; }
+#old:checked~.stage .row { transform: none; background: transparent; box-shadow: none; }
+#old:checked~.stage .row b { display: none; }
+#old:checked~.stage .row em { display: inline; }
+#old:checked~.stage .ghost { display: block; z-index: 4; }
+#old:checked~.stage .gear { background: transparent; }
+.timers { font-size: 12px; gap: 9px; flex-wrap: wrap; margin-top: 10px; color: var(--muted); }
+.timers b { display: flex; gap: 3px; }
+.timers i { display: block; width: 9px; height: 15px; background: var(--muted); border-radius: 3px; }
+.timers b:last-child i { background: var(--purple); }
+time, footer { font-size: 12px; color: var(--muted); font-weight: 400; }
+
+footer, .past { border-top: 1px solid var(--line); margin-top: 14px; padding-top: 12px; }
+.past summary { font-size: 15px; }
+.past time { float: right; }
+h3, h4 { margin: 10px 0 5px; }
+.past h4 { font-size: 14px; }
+.past h3 { font-size: 15px; }
+.past p { margin-bottom: 7px; }
+.past .title { display: block; }
+@media (max-width: 445px) {
+  html body { padding: 14px; }
+  .stage { padding: 13px 10px; }
+  .note { display: block; margin: 4px 0 0; }
+  h2 { font-size: 14px; gap: 7px; }
+  .tag { padding: 3px 6px; }
+  .row { gap: 6px; }
+  .device-head span { gap: 1px; }
+  header:has(time) .bars { display: none; }
+}
+@media (max-width: 346px) {
+  .mic, .row small { display: none; }
+  .device-head { font-size: 8px; }
+  .hand { left: 58%; }
+}
+html body { max-width: 1080px; padding: 0 5vw 48px; font-size: 16px; line-height: 1.55; }
+.brand { display: flex; align-items: center; gap: 16px; padding: 22px 0; border-bottom: 1px solid var(--line); color: var(--muted); }
+.brand img { width: 36px; border-radius: 9px; }
+.brand a { display: flex; align-items: center; gap: 10px; text-decoration: none; }
+.brand a:first-child { font-size: 19px; font-weight: 680; letter-spacing: -.5px; color: var(--ink); }
+.brand a:last-child { margin-left: auto; font-size: 14px; }
+main { margin: 48px auto 0; max-width: 740px; }
+h1 { font-size: clamp(36px, 6vw, 68px); letter-spacing: -.055em; }
+header .bars { gap: clamp(2px, .4vw, 6px); height: clamp(40px, 6vw, 75px); }
+.bars i { width: clamp(3px, .5vw, 6px); }
+header + p { font-size: clamp(18px, 2vw, 21px); letter-spacing: -.35px; margin-top: 18px; }
+section, .past { margin-top: 34px; padding-top: 32px; scroll-margin-top: 26px; }
+h2 { font-size: clamp(21px, 3vw, 27px); letter-spacing: -.8px; gap: 12px; }
+.tag { font-size: 13px; padding: 4px 10px; }
+p, li + li { margin-top: 12px; }
+summary { font-size: 16px; }
+details, .group { margin-top: 20px; }
+.report { width: 100%; max-width: 610px; margin: 18px auto; display: block; border-radius: 14px; }
+label, .note { font-size: 13px; }
+label { padding: 5px 16px; }
+button { font: inherit; color: var(--ink); font-size: 13px; font-weight: 600; cursor: pointer; border: 0; background: none; }
+button:hover, a:hover { color: var(--blue); }
+#play { position: absolute; right: 0; top: 4px; padding: 4px 0; }
+.stage { padding: 36px 0; margin-top: 14px; border-radius: 18px; }
+.scale { padding: 0; margin-top: 18px; display: flex; gap: 22px; align-items: center; font-size: 14px; }
+.scale input { position: static; opacity: 1; width: 40%; height: auto; accent-color: var(--purple); }
+.timers, footer { font-size: 14px; }
+.timers i { height: 22px; width: clamp(6px, 1.5vw, 17px); }
+.past summary { font-size: 21px; }
+footer { margin-top: 30px; }
+@media (min-width: 560px) {
+  .pop { zoom: 1.25; }
+}
+@media (max-width: 590px) {
+  .note { display: block; margin: 7px 0; }
+  .brand a:last-child { display: none; }
+  main { margin-top: 26px; }
+  header time { order: 2; }
+  header:has(time) .bars { display: none; }
+  .stage { padding: 20px 10px; }
+  h2 { flex-wrap: wrap; }
+}
+@media (min-width: 1000px) {
+  html body { padding-inline: 25px; }
+  main:has(nav) { margin-left: 255px; position: relative; }
+  nav { position: absolute; left: -255px; height: 100%; }
+  nav div { position: sticky; top: 32px; }
+  nav a { display: block; padding: 8px 0; text-decoration: none; font-size: 14px; }
+  nav a::before { content: ""; display: inline-block; width: 8px; height: 8px; background: currentColor; border-radius: 50%; margin-right: 10px; }
+}
+@media (max-width: 999px) { nav { display: none; } }
+@media (prefers-reduced-motion: no-preference) {
+  .stage .row, .stage .hand { transition: transform .35s ease; }
+}
+.group.start .stage .row, .group.start .stage .hand { transform: none; background: transparent; box-shadow: none; }
+.group.start .row b { display: none; }
+.group.start .row em { display: inline; }
+.group.start .ghost, .group.end .ghost { display: none !important; }
+.group.start .stage .hand { left: 48% !important; top: calc(48px + 2 * var(--rh)) !important; }
+#old:checked ~ .stage .row { transition: none; }
+.group.end #old:checked ~ .stage .shift { transform: translateY(var(--rh)); }
+.group.end #old:checked ~ .stage .row em { display: none; }
+.group.end #old:checked ~ .stage .row b { display: inline; }
+.group.end #old:checked ~ .stage .moving, .group.end .stage .moving { transform: translateY(calc(-2 * var(--rh))); background: transparent; box-shadow: none; }
+.group.end .stage .hand { opacity: 0; }
+</style></head><body>
+<div class="brand"><a href="index.html"><img src="icon.png" alt="">FineTune Neo</a> Changelog <a href="https://github.com/adschfr/FineTune-Neo">GitHub ↗</a></div>
+<main>
+<header><h1>2026.12.3</h1>
+<time>2026-12-20</time>
+<div aria-hidden="true" class="bars">
+<i style="height:10%"></i><i style="height:20%"></i><i style="height:12%"></i><i style="height:35%"></i><i style="height:50%"></i><i style="height:21%"></i><i style="height:59%"></i><i style="height:96%"></i><i style="height:55%"></i><i style="height:33%"></i><i style="height:66%"></i><i style="height:95%"></i><i style="height:54%"></i><i style="height:30%"></i><i style="height:17%"></i><i style="height:45%"></i><i style="height:31%"></i><i style="height:15%"></i><i style="height:8%"></i><i style="height:19%"></i><i style="height:9%"></i></div>
+</header>
+<p>You can now drag a device by its name. I’ve also added a way to check for audio problems even if the sound is fine again by the time you open Settings. If you heard the volume feedback sound twice on your MacBook speakers after updating to macOS 27.3, that’s fixed too.</p>
+<section id="added">
+<h2><span class="tag added">Added</span>Audio diagnostics</h2>
+<p>Open <strong>Settings → Audio → Run Check</strong> to see your current output, its sample rate and any audio overloads macOS logged in the last five minutes.</p>
+<details><summary>Report details and audio access</summary>
+<p>The counts cover all outputs. <strong>Copy Report</strong> leaves out device names and raw log messages. Neo doesn’t record any audio for this check.</p>
+<img class="report" src="audio-report-2026.12.3.png" alt="Example report showing Bluetooth headphones at 48 kHz and recent audio overloads.">
+<p>If Neo can’t tell whether it has permission to capture system audio, you can now click <strong>Check Again</strong>.</p>
+</details>
+</section>
+<section id="improved">
+<h2><span class="tag improved">Improved</span>Reordering devices</h2>
+<p>Click the pencil and drag a device by its name or handle. The other rows move aside as you drag. Press <strong>Escape</strong> to cancel, or type a number to put a device in a specific spot.</p>
+<svg style="position:absolute;width:0;height:0" aria-hidden="true"><defs>
+<path id="sound" d="M2 10H6L11 5v14l-5-5H2Zm13-1a5 5 0 0 1 0 6m3-9a9 9 0 0 1 0 12"/>
+<path id="mic" d="M9 5a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0Zm-3 6a6 6 0 1 0 12 0m-6 6v5m-4 0h8"/>
+<path id="done" d="m4 12 5 5 11-11" stroke-width="2.8"/>
+<g id="gear"><circle cx="12" cy="12" r="6" stroke-width="4"/><path stroke-width="3.5" d="M12 3v2m0 14v2M3 12h2m14 0h2M5.5 5.5 7 7m10 10 1.5 1.5M5.5 18.5 7 17M17 7l1.5-1.5"/></g>
+<path id="grip" d="M3 8h18M3 12h18M3 16h18"/>
+<g id="eye"><path d="M1 12Q12-4 23 12 12 28 1 12Z"/><circle cx="12" cy="12" r="2.7"/></g>
+<g id="info"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v6m-2 0h4m-4-6h2m0-4v.5"/></g>
+<path id="headphones" d="M3 16v-4a9 9 0 1 1 18 0v4M3 14q0-2 4-2v9q-4 0-4-2Zm18 0q0-2-4-2v9q4 0 4-2Z"/>
+<path id="display" d="M2 4h20v13H2ZM12 17v3m-4 0h8"/>
+<path id="laptop" d="M4 5h16v12H4ZM1 19h22"/>
+</defs></svg>
+
+<div role="group" aria-label="Compare reordering devices" class="group">
+<input id="old" type="radio" name="version">
+<input id="new" type="radio" name="version" checked>
+<div class="option"><label for="old">Before</label><label for="new">Now</label></div>
+<span class="note oldnote">Only the name moved.</span>
+<span class="note newnote">The whole row follows the pointer.</span>
+<div class="stage" aria-hidden="true">
+<svg class="terrain" preserveAspectRatio="none" viewBox="0 0 800 340">
+<defs>
+<linearGradient id="sunset" x1="0" x2="1" y1=".1" y2=".9"><stop stop-color="#ffcd75"/><stop offset=".58" stop-color="#fe9941"/><stop offset="1" stop-color="#be4821"/></linearGradient>
+<linearGradient id="dune"><stop stop-color="#9d371e"/><stop offset=".48" stop-color="#e96b26"/><stop offset=".9" stop-color="#ffbb52"/><stop offset="1" stop-color="#ffe29a"/></linearGradient>
+<linearGradient id="light" x1="0" y1="0" x2=".8" y2="1"><stop stop-color="#fff5c8"/><stop offset=".55" stop-color="#ffb745"/><stop offset="1" stop-color="#f27f24"/></linearGradient>
+</defs>
+<path d="M0 0h800v340H0z" fill="url(#sunset)"/>
+<path d="M0 20C190 245 335-85 800 29V0H0Z" fill="url(#light)"/>
+<path d="M0 87C231 276 265 319 800 27V340H0Z" fill="url(#dune)"/>
+<path d="M0 238C246 1 419 457 800 98V340H0Z" fill="url(#light)"/>
+<path d="M0 310C190 42 585 523 800 144V340H0Z" fill="url(#sunset)"/>
+<g fill="none" stroke="#fff4d3" stroke-width=".8" opacity=".42">
+<path d="M-20 210 C205 -50 488 552 825 28"/>
+<path d="M-20 222 C205 -32 488 544 825 38"/>
+<path d="M-20 234 C205 -14 488 536 825 48"/>
+<path d="M-20 246 C205 4 488 528 825 58"/>
+<path d="M-20 258 C205 22 488 520 825 68"/>
+<path d="M-20 270 C205 40 488 512 825 78"/>
+<path d="M-20 282 C205 58 488 504 825 88"/>
+<path d="M-20 294 C205 76 488 496 825 98"/>
+<path d="M-20 306 C205 94 488 488 825 108"/>
+<path d="M-20 318 C205 112 488 480 825 118"/>
+<path d="M-20 330 C205 130 488 472 825 128"/>
+<path d="M-20 342 C205 148 488 464 825 138"/>
+</g>
+</svg>
+<div class="pop">
+<div class="device-head"><span><svg class="sound selected" aria-hidden="true" viewBox="0 0 24 24"><use href="#sound"/></svg>
+  <svg class="mic" aria-hidden="true" viewBox="0 0 24 24"><use href="#mic"/></svg></span>Drag or type a number to set priority<span><svg class="done" aria-hidden="true" viewBox="0 0 24 24"><use href="#done"/></svg>
+  <svg class="gear" aria-hidden="true" viewBox="0 0 24 24"><use href="#gear"/></svg></span></div>
+<div class="row shift">
+  <svg class="grip" aria-hidden="true" viewBox="0 0 24 24"><use href="#grip"/></svg><b>2</b><em>1</em>
+  <svg class="display" aria-hidden="true" viewBox="0 0 24 24"><use href="#display"/></svg>Studio Display<small>DEFAULT</small><svg class="eye" aria-hidden="true" viewBox="0 0 24 24"><use href="#eye"/></svg>
+  <svg class="info" aria-hidden="true" viewBox="0 0 24 24"><use href="#info"/></svg></div>
+<div class="row shift">
+  <svg class="grip" aria-hidden="true" viewBox="0 0 24 24"><use href="#grip"/></svg><b>3</b><em>2</em>
+  <svg class="laptop" aria-hidden="true" viewBox="0 0 24 24"><use href="#laptop"/></svg>MacBook Speakers<svg class="eye" aria-hidden="true" viewBox="0 0 24 24"><use href="#eye"/></svg>
+  <svg class="info" aria-hidden="true" viewBox="0 0 24 24"><use href="#info"/></svg></div>
+<div class="row moving">
+  <svg class="grip" aria-hidden="true" viewBox="0 0 24 24"><use href="#grip"/></svg><b>1</b><em>3</em>
+  <svg class="headphones" aria-hidden="true" viewBox="0 0 24 24"><use href="#headphones"/></svg>Headphones<svg class="eye" aria-hidden="true" viewBox="0 0 24 24"><use href="#eye"/></svg>
+  <svg class="info" aria-hidden="true" viewBox="0 0 24 24"><use href="#info"/></svg></div>
+
+<div class="ghost">Headphones</div>
+<svg class="hand" viewBox="0 0 24 26"><path d="M4 15 1 10Q.5 6 4 8l2 2V3q2-3 3.6 0v5-2q2-3 3.7 0v2-1q2-3 3.6.1V9q1.7-2 3.1.3v6c0 3-3 4-3 8H8c0-4-3-5-4-8Z"/></svg>
+</div></div>
+</div>
+<p>The pencil and gear now line up with the speaker and microphone switch. Both buttons have a larger clickable area that highlights on hover.</p>
+<details open><summary>Apps and Bluetooth devices</summary>
+<p>Right-click an app and choose <strong>Pin App</strong> to keep it in the list. Its pin stays visible during playback.</p>
+<p>If you’ve selected a pinned app with the keyboard, it keeps focus when playback starts, as long as only one instance is running.</p>
+<p>When you pause one app while another keeps playing, Neo releases the paused app’s audio connection sooner.</p>
+<p>Click anywhere on a paired device’s row to connect. Right-click to hide it from <strong>Paired</strong>. To bring it back, click the pencil and then the eye next to its name.</p>
+</details>
+</section>
+<section id="fixed">
+<h2><span class="tag fixed">Fixed</span>Audio after switching outputs</h2>
+<p>A failed output switch could leave an app silent. Neo now keeps the previous output active until the new one starts.</p>
+<details open><summary>More fixes</summary>
+<ul>
+<li>If an output switch fails, select the same output again to retry.</li>
+<li>Fixed a case where an app went quiet after two quick audio format changes, for example when switching to the AirPods microphone.</li>
+<li>If you pick an output while Neo is still switching devices, it follows your latest choice.</li>
+<li>A pinned app’s EQ stays open when you pause and resume playback.</li>
+<li>Apps that only use the microphone no longer count as playing in the app list or in Shortcuts.</li>
+<li>When several apps go quiet, Neo releases their audio connections together. This may help if your AirPods switch back to your Mac while nothing’s playing.</li>
+<li>Neo checks Bluetooth addresses when connecting so it can tell devices with the same name apart.</li>
+<li>With multiple displays, Neo uses software volume if it can’t tell which display belongs to an audio output.</li>
+<li>You can search imported AutoEQ profiles even when the online catalog is unavailable.</li>
+<li>Neo now waits for the catalog to load before applying your saved AutoEQ profile at startup.</li>
+<li>Fixed a case where quitting Neo could undo your last change to a setting.</li>
+</ul>
+<p>Neo also masks device IDs in more logs, preserves settings files from newer versions, detects changes in channel count and keeps the popup at the right height when the EQ is open.</p>
+</details>
+</section>
+<section id="performance">
+<h2><span class="tag performance">Performance</span>One timer for all the meters</h2>
+<p>With six level meters visible, Neo used to run six timers. Now they share one, still set to refresh 30 times a second.</p>
+<label class="scale"><span><output>6</output> visible meters</span><input type="range" min="2" max="12" value="6"></label>
+<div class="timers">Before <b><i></i><i></i><i></i><i></i><i></i><i></i></b> → Now <b><i></i></b></div>
+<details open><summary>Less repeated work</summary>
+<ul>
+<li>Neo reuses playback and sample rate checks within each pass.</li>
+<li>If two apps request the same AutoEQ profile at once, they share one download.</li>
+<li>Once the volume settles, Neo can calculate the gain once per audio block instead of once per frame.</li>
+<li>The popup now builds the app list once per refresh instead of twice.</li>
+</ul>
+</details>
+</section>
+<hr>
+<p>Thanks to <a href="https://github.com/oenderg">@oenderg</a> for investigating the AirPods and microphone issues and suggesting several of the Bluetooth changes.</p>
+<details class="past"><summary>2026.12.2 <time>2026-12-13</time></summary>
+<p>This update focuses on stability, especially when switching between audio devices. A lot of the work went into making sure your apps play where you expect them to, at the volume you set, even when devices disconnect or you change your mind mid-switch.</p>
+<p>There are also a few smaller improvements throughout the app, along with a new look for the menu bar icon.</p>
+<h3>Added</h3>
+<ul>
+<li>Two new menu bar icons. <strong>Neo Waves</strong> adds sound waves to the Neo speaker, and <strong>Neo + Device</strong> shows your current output device alongside it.</li>
+<li><strong>Neo</strong> and <strong>Neo Waves</strong> can now show your output volume, microphone volume or both. You can turn this on under <strong>Level Shown</strong> in Settings.</li>
+</ul>
+<h3>Fixed</h3>
+<ul>
+<li>Apps set to <strong>Multi</strong> now stay on the outputs you picked when you connect headphones or change the default output.</li>
+<li>When an output disconnects, apps assigned to it play through the default output until it comes back. This also works when an HDMI connection drops out repeatedly.</li>
+<li>If you switch an app to another output and quickly switch back, the sound now follows your second choice.</li>
+<li>Fixed volume problems with TVs and other HDMI devices. The volume could jump when you switched outputs, and pressing volume up after muting started again from almost zero.</li>
+<li><strong>Launch at Login</strong> now works after switching from FineTune Fork. If the original FineTune is installed as well, you may need to turn it on manually in Neo.</li>
+<li><strong>Reset All Settings</strong> now clears your keyboard shortcuts and applies all changes immediately.</li>
+<li>AutoEQ now keeps <strong>Preamp</strong> off when you switch outputs.</li>
+<li>If a device disconnects during playback, Neo now applies the AutoEQ profile of the new output.</li>
+<li>Some headphones with similar names, such as the CCA CRA and CCA CRA+, shared one AutoEQ profile. If you use one of them, please select your profile again.</li>
+<li>macOS could ask for microphone access when you switched outputs. FineTune Neo doesn't record audio from your microphone. If you previously granted access, you can turn it off in System Settings → Privacy &amp; Security → Microphone.</li>
+<li>You can now close the popup while reordering devices without losing your changes.</li>
+<li>Apps now appear and disappear as they start and stop playing, even while the popup is open.</li>
+<li>When the default output disconnected, Neo sometimes sent two notifications or none at all.</li>
+<li>Smaller fixes for keyboard shortcuts, the appearance setting and AutoEQ search.</li>
+</ul>
+<h3>Changed</h3>
+<ul>
+<li>The default menu bar icon is now the FineTune Neo speaker.</li>
+<li>The app now uses the name FineTune Neo throughout, including its permission dialogs and the menu bar.</li>
+</ul>
+</details>
+<details class="past"><summary>2026.12.1 <time>2026-12-08</time></summary>
+<h3>Fixed</h3>
+<ul>
+<li><strong class="title">Paused apps staying silent.</strong> When an output changed its audio format while an app was paused, that app stayed silent after you pressed play, and its level meter stayed empty. Restarting FineTune brought the sound back. Bluetooth headphones can change their format when an app starts or stops recording through their microphone, for example for dictation. This came in with 2026.12.0. If an app still goes silent like this, please <a href="https://github.com/adschfr/FineTune-Neo/issues">open an issue</a>.</li>
+<li><strong class="title">Scrolling over the icon on a display connected later.</strong> With <strong>Scroll to Change Volume</strong> on, the icon in the menu bar of a display that was connected while FineTune ran did not react to scrolling. FineTune now finds it within a couple of seconds.</li>
+<li>Building from source failed on a fresh clone.</li>
+<li>A few places in the app now use the full name FineTune Neo.</li>
+</ul>
+<h3>Added</h3>
+<ul>
+<li><strong class="title">Your own names for outputs.</strong> macOS doesn't let you rename some outputs, such as an HDMI display, so FineTune showed whatever name the device reported, often a model number. You can now give an output a name of your own: in the popup, click the pencil, then the info button on the output, and type the name into <strong>Name</strong>. FineTune uses it in the popup, the switcher and the settings. Clear the field to get the system name back. The name stays inside FineTune, so macOS and other apps keep showing the system name. Microphones keep it for now as well: on many devices the output and the microphone are one entry in macOS, and only outputs have an inspector in which you could change or reset the name.</li>
+</ul>
+</details>
+<details class="past"><summary>2026.12.0 <time>2026-12-03</time></summary>
+<p>This release has fixes, a few additions and a new name for the app.</p>
+<h3>FineTune Fork is now FineTune Neo</h3>
+<p>The app is the same. It has a new name and its own icon, so it is easier to tell apart from the original. When you update:</p>
+<ul>
+<li><strong class="title">Your settings come along.</strong> Neo copies them on its first launch. From then on it keeps them in a folder of its own, apart from the original FineTune.</li>
+<li><strong class="title">macOS takes Neo for a new app.</strong> It asks for the audio permission once more, and for Accessibility if you use the media keys. <strong>Launch at Login</strong> needs to be switched on again too. That should be the last time. Neo now has a fixed signature, so updates keep your permissions. If macOS asks again after an update, please tell me.</li>
+<li><strong class="title">The old app can be removed.</strong> Neo asks to quit FineTune Fork if it's still open and offers to move it to the Trash.</li>
+</ul>
+<h3>Fixed</h3>
+<p>These are the cases I ran into myself or was told about. I looked into each of them and changed what caused it. If one still shows up on your Mac, or something else does, please <a href="https://github.com/adschfr/FineTune-Neo/issues">open an issue</a>. I'm glad to hear about it.</p>
+<ul>
+<li><strong class="title">A loud burst when sound moved to a TV.</strong> If your TV or monitor has no volume control of its own, FineTune is the only volume control. When sound moved there while it was playing, it could play at full level for a moment. Every app is now muted on all outputs first and starts on the new one at that output's volume.</li>
+<li><strong class="title">Silence when a TV accepted sound but played none.</strong> This can happen over HDMI. FineTune used to keep trying for hours: every app stayed silent, and anything that made a sound hung for ten seconds. It now checks the output itself, moves on to the next one in your priority list after about half a minute, and tells you so in the output list. It comes back on its own once the output works again.</li>
+<li><strong class="title">The pop-up opening in the wrong place after launch.</strong> On some setups, mostly with several or very wide displays, the pop-up could open at the bottom left of the screen or out of sight after FineTune started. The piece of code behind the pop-up asked where the icon was before macOS had decided. That code came from a project that is no longer maintained, so it now lives in FineTune itself, with this fixed at the source. I can't reproduce the bug on my own desk, so if you were affected, I'd like to hear whether it's gone.</li>
+<li><strong class="title">Calls at full level on a TV.</strong> FineTune leaves call apps alone during a call so that echo cancelling keeps working. With a TV or monitor that has no volume of its own, that could let a Teams call play at full level and ignore the volume keys, depending on which speaker Teams had picked. While such an output is connected, calls now go through FineTune like everything else.</li>
+<li><strong class="title">The volume keys ask for their permission.</strong> They need Accessibility to work, and until now FineTune only said so in a corner of the settings. On a new install the keys just did nothing. Now macOS asks once at launch.</li>
+<li><strong class="title">Shortcut fields that took no keys.</strong> On macOS 26 and later the shortcut fields under Settings → Shortcuts often looked selected but took no keys, and all you got was the system beep. The library behind them had fallen behind the system. It's up to date now.</li>
+<li><strong class="title">AirPods switching back from an iPhone to the Mac.</strong> When AirPods switched to an iPhone, the Mac took them back, because FineTune kept using them for a moment. That part is fixed. Picking another output on the Mac while the AirPods are in your ears is partly fixed: FineTune should no longer cause the switch back, but macOS still can. Thanks to <a href="https://github.com/oenderg">oenderg</a>, who tracked this down in <a href="https://github.com/adschfr/FineTune-Neo/pull/1">#1</a>.</li>
+</ul>
+<h3>Added</h3>
+<ul>
+<li><strong class="title">Updates from inside the app.</strong> Neo can now look for new versions and install them. It asks once whether it should check on its own, and you'll find the switch and a <strong>Check Now</strong> button under Settings → Updates.</li>
+<li><strong class="title">A switcher for outputs.</strong> Give <strong>Switch Audio Device</strong> a shortcut under Settings → Shortcuts and a small switcher opens right at your pointer, wherever that is on screen. It works like ⌘Tab: hold the modifier keys, press the key again to move on, let go to switch. One quick press takes you back to the output you used before. Arrow down gets you to the microphones, and the pointer works too. The options are at the top of the Shortcuts tab: open it at the pointer or in the middle of the screen, with or without microphones, and untick the devices you never switch to.</li>
+<li><strong class="title">A shortcut for the settings.</strong> <strong>Open FineTune Settings</strong> under Settings → Shortcuts opens the settings window from anywhere.</li>
+<li><strong class="title">A warning when two shortcuts collide.</strong> If you record a shortcut another FineTune action already has, FineTune tells you which one instead of letting both fire. It can't see the shortcuts of other apps.</li>
+<li><strong class="title">The speaker icon follows the volume.</strong> With the icon style <strong>Speaker</strong>, the waves fill smoothly with the volume instead of jumping between four pictures. It can show the microphone too, or both, under Settings → General → <strong>Level Shown</strong>.</li>
+<li><strong class="title">Scroll over the menu bar icon to change the volume.</strong> It's off by default. The switch is under Settings → General → <strong>Scroll to Change Volume</strong>. Only a scroll that starts on the icon counts, so a page scroll that drifts up there doesn't change the volume. The volume rises no faster than with the volume key held. Two switches below it turn that limit off or reverse the direction. Idea from <a href="https://github.com/ronitsingh10/FineTune/issues/492">ronitsingh10/FineTune#492</a>.</li>
+</ul>
+<h3>Changed</h3>
+<ul>
+<li><strong class="title">The pop-up uses glass.</strong> On macOS 26 and later the pop-up uses the same glass as the system's menus and panels, so what's behind it shows through in colour instead of grey. On earlier versions it looks as before.</li>
+<li><strong class="title">The menu bar icon may move once.</strong> FineTune's icon now has a name of its own, so macOS and tools like Hidden Bar can keep track of it. On macOS 26 and later the system takes it for a new icon the first time and puts it at the left end of your icons. Hold ⌘ and drag it back to where you want it. It stays there from then on.</li>
+<li><strong class="title">Switching outputs is quicker.</strong> Apps that aren't playing anything now move at once, without a crossfade. Leaving AirPods, the sound now cuts over instead of crossfading, because the crossfade made them switch back.</li>
+</ul>
+</details>
+<footer><a href="https://github.com/adschfr/FineTune-Neo/blob/main/CHANGELOG.md">Full changelog on GitHub</a></footer>
+</main>
+<script>
+const main = document.querySelector('main')
+const topics = main.querySelectorAll('section[id]')
+if (topics.length) {
+    const nav = document.createElement('nav')
+    nav.setAttribute('aria-label', 'In this release')
+    const links = document.createElement('div')
+    for (const section of topics) {
+        const link = document.createElement('a')
+        link.href = '#' + section.id
+        link.className = section.id
+        link.textContent = section.querySelector('.tag')?.textContent || section.id
+        links.append(link)
+    }
+    nav.append(links)
+    main.prepend(nav)
+}
+
+const slider = main.querySelector('.scale input')
+if (slider) {
+    function drawTimers() {
+        main.querySelector('output').value = slider.value
+        const before = main.querySelector('.timers b')
+        before.replaceChildren()
+        for (let i = 0; i < slider.valueAsNumber; i++) before.append(document.createElement('i'))
+        before.setAttribute('aria-label', slider.value + ' timers')
+        main.querySelector('.timers b:last-child').setAttribute('aria-label', '1 timer')
+    }
+    slider.addEventListener('input', drawTimers)
+    drawTimers()
+}
+
+const group = main.querySelector('.group')
+if (group) {
+    const play = document.createElement('button')
+    play.id = 'play'
+    const steps = []
+    function reset() {
+        steps.forEach(clearTimeout)
+        steps.length = 0
+        group.classList.remove('start', 'end')
+        play.textContent = '▶ Play demo'
+    }
+    play.addEventListener('click', () => {
+        if (steps.length) return reset()
+        play.textContent = 'Reset demo'
+        group.classList.add('start')
+        steps.push(setTimeout(() => group.classList.remove('start'), 650))
+        steps.push(setTimeout(() => group.classList.add('end'), 2150))
+        steps.push(setTimeout(reset, 3400))
+    })
+    group.addEventListener('change', reset)
+    group.append(play)
+    reset()
+}
+</script>
+</body></html>
