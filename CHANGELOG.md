@@ -2,7 +2,7 @@
 
 FineTune Neo versions follow YEAR.MONTH.N: the year and month of the release, then a running number within that month starting at 0. The current version is in [VERSION](VERSION). Until 2026.11.1 the app was called FineTune Fork. Its first release was 1.9.0-fork.1, based on FineTune 1.9.0 by Ronit Singh.
 
-## Unreleased
+## 2026.12.3 (2026-12-20)
 
 You can now drag a device by its name. I’ve also added a way to check for audio problems even if the sound is fine again by the time you open Settings. If you heard the volume feedback sound twice on your MacBook speakers after updating to macOS 27.3, that’s fixed too.
 
