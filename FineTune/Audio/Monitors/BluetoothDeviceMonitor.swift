@@ -179,6 +179,28 @@ final class BluetoothDeviceMonitor {
         }
     }
 
+    /// Disconnects a connected device and connects it again. macOS then routes to it without
+    /// asking what other devices play on it. Returns whether it is connected again.
+    ///
+    /// The link stays up for about 2 s after the device already counts as disconnected
+    /// (AirPods Pro, macOS 27.2). A connection opened in that time reports success and dies
+    /// with the old link, so this waits, checks that the connection lasts and tries again.
+    func reconnect(address: String) async -> Bool {
+        let connected = await Self.runOnBTQueue { () -> Bool in
+            guard let device = IOBluetoothDevice(addressString: address) else { return false }
+            if device.isConnected() { device.closeConnection() }
+            for _ in 1...3 {
+                Thread.sleep(forTimeInterval: 2.5)
+                guard device.openConnection() == kIOReturnSuccess else { continue }
+                Thread.sleep(forTimeInterval: 0.5)
+                if device.isConnected() { return true }
+            }
+            return false
+        }
+        if !connected { logger.error("Could not connect the Bluetooth device again") }
+        return connected
+    }
+
     /// Called when a new CoreAudio output device appears.
     /// Always refreshes the paired list so auto-connected devices (not initiated
     /// via FineTune) are removed. If a FineTune-initiated connection is in flight,

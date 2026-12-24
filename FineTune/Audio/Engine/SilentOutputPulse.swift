@@ -3,6 +3,13 @@ import AudioToolbox
 import CoreAudio
 import os
 
+/// Silence that makes macOS give a Bluetooth output back to this Mac. See `SilentOutputPulse`.
+nonisolated protocol OutputSilencing: Sendable {
+    @discardableResult func start(onOutputUID outputUID: String) -> Bool
+    @discardableResult func start(onDevice deviceID: AudioDeviceID) -> Bool
+    func stop()
+}
+
 /// Plays silence on one output device, through a private tap, until stopped.
 ///
 /// Used to take back AirPods that another device (the phone) took over. Core Audio hides them
@@ -12,12 +19,14 @@ import os
 /// makes audiomxd class the session as a call (501), and that wins, as picking the AirPods in
 /// the Sound menu does. So the silence runs on a private aggregate of the output and a tap of
 /// no process: the tap is the recording side and carries nothing. Nothing is heard.
-nonisolated final class SilentOutputPulse: @unchecked Sendable {
+nonisolated final class SilentOutputPulse: OutputSilencing, @unchecked Sendable {
     private let logger = Logger(subsystem: Bundle.main.bundleIdentifier ?? "FineTune", category: "SilentOutputPulse")
     private let lock = OSAllocatedUnfairLock()
     private var tapID: AudioObjectID = .unknown
     private var aggregateID: AudioDeviceID = .unknown
     private var procID: AudioDeviceIOProcID?
+    /// The device the IO proc runs on: the aggregate, or an output of its own.
+    private var ioDeviceID: AudioDeviceID = .unknown
 
     /// Starts playing silence on the output with this UID. Returns false if a step failed.
     @discardableResult
@@ -67,8 +76,24 @@ nonisolated final class SilentOutputPulse: @unchecked Sendable {
             return false
         }
 
+        return startIO(on: newAggregateID)
+    }
+
+    /// Plays plain silence on the output itself, without a tap. For headphones this Mac owns
+    /// again but macOS still hides: only its routing service can show them, and it does so
+    /// when something plays on them. Selecting them as the default is ignored until then.
+    @discardableResult
+    func start(onDevice deviceID: AudioDeviceID) -> Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        guard procID == nil, aggregateID == .unknown else { return false }
+        return startIO(on: deviceID)
+    }
+
+    /// Caller holds the lock.
+    private func startIO(on deviceID: AudioDeviceID) -> Bool {
         var newProcID: AudioDeviceIOProcID?
-        let created = AudioDeviceCreateIOProcIDWithBlock(&newProcID, newAggregateID, nil) { _, _, _, outputData, _ in
+        let created = AudioDeviceCreateIOProcIDWithBlock(&newProcID, deviceID, nil) { _, _, _, outputData, _ in
             for buffer in UnsafeMutableAudioBufferListPointer(outputData) {
                 if let data = buffer.mData { memset(data, 0, Int(buffer.mDataByteSize)) }
             }
@@ -79,7 +104,8 @@ nonisolated final class SilentOutputPulse: @unchecked Sendable {
             return false
         }
         procID = newProcID
-        let started = AudioDeviceStart(newAggregateID, newProcID)
+        ioDeviceID = deviceID
+        let started = AudioDeviceStart(deviceID, newProcID)
         guard started == noErr else {
             logger.error("Could not start the silence: \(started)")
             tearDown()
@@ -97,9 +123,10 @@ nonisolated final class SilentOutputPulse: @unchecked Sendable {
     /// Caller holds the lock.
     private func tearDown() {
         if let procID {
-            AudioDeviceStop(aggregateID, procID)
-            AudioDeviceDestroyIOProcID(aggregateID, procID)
+            AudioDeviceStop(ioDeviceID, procID)
+            AudioDeviceDestroyIOProcID(ioDeviceID, procID)
             self.procID = nil
+            ioDeviceID = .unknown
         }
         if aggregateID != .unknown {
             AudioHardwareDestroyAggregateDevice(aggregateID)

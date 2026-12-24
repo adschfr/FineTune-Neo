@@ -365,6 +365,43 @@ final class AudioDeviceMonitor: AudioDeviceProviding {
         address.uppercased().replacingOccurrences(of: ":", with: "-") + ":output"
     }
 
+    /// The Bluetooth address in an output's UID, the reverse of `bluetoothOutputUID`.
+    nonisolated static func bluetoothAddress(fromOutputUID uid: String) -> String? {
+        guard uid.hasSuffix(":output") else { return nil }
+        let address = String(uid.dropLast(":output".count))
+        return address.split(separator: "-").count == 6 ? address : nil
+    }
+
+    /// Smart Routing's ownership flag on Bluetooth audio devices ('boac', private): 1 while
+    /// this Mac owns the headphones, 0 while another device does.
+    private static let ownershipAddress = AudioObjectPropertyAddress(
+        mSelector: 0x626F_6163, mScope: kAudioObjectPropertyScopeGlobal, mElement: kAudioObjectPropertyElementMain
+    )
+
+    /// Sets the ownership flag, which makes bluetoothd tell the headphones that this Mac owns
+    /// them. It skips Smart Routing's comparison of what each device plays. That comparison
+    /// can't be won against an iPad that reports category 801 (its hearing test does):
+    /// FineTune's silence counts as 501 at most (see `SilentOutputPulse`).
+    func claimOutput(_ device: AudioDevice) -> Bool {
+        var address = Self.ownershipAddress
+        var settable = DarwinBoolean(false)
+        guard AudioObjectHasProperty(device.id, &address),
+              AudioObjectIsPropertySettable(device.id, &address, &settable) == noErr, settable.boolValue else { return false }
+        var owned: UInt32 = 1
+        let status = AudioObjectSetPropertyData(device.id, &address, 0, nil, UInt32(MemoryLayout<UInt32>.size), &owned)
+        logger.info("Claimed \(device.name) for this Mac: \(status)")
+        return status == noErr
+    }
+
+    func ownsOutput(_ device: AudioDevice) -> Bool? {
+        var address = Self.ownershipAddress
+        guard AudioObjectHasProperty(device.id, &address) else { return nil }
+        var owned: UInt32 = 0
+        var size = UInt32(MemoryLayout<UInt32>.size)
+        guard AudioObjectGetPropertyData(device.id, &address, 0, nil, &size, &owned) == noErr else { return nil }
+        return owned != 0
+    }
+
     /// Re-reads the device list after a Bluetooth audio device connected or disconnected.
     func bluetoothConnectionsChanged() {
         handleDeviceListChanged()
