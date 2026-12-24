@@ -141,7 +141,7 @@ final class AudioEngine {
     @ObservationIgnored private var claimTask: Task<Void, Never>?
 
     /// How long to wait for a taken-back output to show up before giving up.
-    nonisolated static let outputClaimTimeout: Duration = .seconds(6)
+    private let outputClaimTimeout: Duration
     /// How long the direct claim gets before the silence is tried as well.
     nonisolated static let outputClaimPulseDelay: Duration = .milliseconds(1500)
     /// How often silence starts again on an output that is ours but still hidden.
@@ -151,7 +151,7 @@ final class AudioEngine {
     /// How often a listed output is claimed while the other device has it.
     nonisolated static let listedOutputClaimInterval: Duration = .milliseconds(500)
     /// How long headphones get to show up once they are connected again.
-    nonisolated static let outputReconnectTimeout: Duration = .seconds(8)
+    private let outputReconnectTimeout: Duration
 
     /// Takes back a Bluetooth output another device owns (AirPods on the phone) and makes it
     /// the default output, as picking it in the Sound menu does. Core Audio hides such an
@@ -173,6 +173,7 @@ final class AudioEngine {
         let sent = deviceMonitor.claimOutput(device)
         logger.info("Taking back \(device.name) from another device (claim sent: \(sent))")
 
+        let claimTimeout = outputClaimTimeout
         claimTask = Task { [weak self] in
             var claimed = false
             var pulsing = false
@@ -180,7 +181,7 @@ final class AudioEngine {
             var lastHiddenPulse: ContinuousClock.Instant?
             var reconnected = false
             var lastReclaim: ContinuousClock.Instant?
-            var deadline = start + Self.outputClaimTimeout
+            var deadline = start + claimTimeout
             func isDue(_ last: ContinuousClock.Instant?, _ interval: Duration) -> Bool {
                 last.map { ContinuousClock.now >= $0 + interval } ?? true
             }
@@ -205,7 +206,7 @@ final class AudioEngine {
                             self.logger.info("\(device.name) stays hidden, reconnecting it")
                             await Task.detached { pulse.stop() }.value
                             guard await self.reconnectBluetooth(address) else { break }
-                            deadline = ContinuousClock.now + Self.outputReconnectTimeout
+                            deadline = ContinuousClock.now + self.outputReconnectTimeout
                         } else {
                             // Starting the silence is what asks macOS, so it starts again each time.
                             hiddenPulses += 1
@@ -375,6 +376,8 @@ final class AudioEngine {
         probeOutputClock: ((AudioDeviceID) async -> OutputClockResult)? = nil,
         stallRecheckInterval: Duration = .seconds(30),
         deviceNotifier: DeviceChangeNotifier? = nil,
+        outputClaimTimeout: Duration = .seconds(6),
+        outputReconnectTimeout: Duration = .seconds(8),
         makeOutputSilence: @escaping () -> any OutputSilencing = { SilentOutputPulse() },
         reconnectBluetooth: ((_ address: String) async -> Bool)? = nil,
         startMonitorsAutomatically: Bool = true
@@ -389,6 +392,8 @@ final class AudioEngine {
         self.isAliveCheck = isAlive ?? { $0.isDeviceAlive() }
         self.isProcessRunning = isProcessRunning ?? { $0.readProcessIsPlaying() }
         self.currentDate = currentDate ?? { Date() }
+        self.outputClaimTimeout = outputClaimTimeout
+        self.outputReconnectTimeout = outputReconnectTimeout
         self.makeOutputSilence = makeOutputSilence
         self.processOutputDeviceUIDs = processOutputDeviceUIDs ?? { app in
             Set(app.processObjectIDs

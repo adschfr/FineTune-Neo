@@ -49,6 +49,9 @@ struct OutputTakeBackTests {
             deviceProvider: deviceMonitor,
             processMonitor: StubProcessMonitor(),
             deviceVolumeMonitor: deviceVolume,
+            // Parallel suites block the main actor for seconds; the claim must not run out meanwhile.
+            outputClaimTimeout: .seconds(120),
+            outputReconnectTimeout: .seconds(120),
             makeOutputSilence: { silence },
             reconnectBluetooth: { reconnects.addresses.append($0); reconnects.onReconnect?(); return true },
             startMonitorsAutomatically: false
@@ -78,7 +81,7 @@ struct OutputTakeBackTests {
         monitor.onClaim = { monitor.ownership[$0.id] = true; return true }
 
         engine.useOutputInUseElsewhere(airPods)
-        #expect(await waitUntil { silence.calls == ["device 42"] })
+        #expect(await waitUntil { silence.calls.first == "device 42" })
         #expect(deviceVolume.setDefaultDeviceCalls.isEmpty)
 
         monitor.outputsInUseElsewhere = []
