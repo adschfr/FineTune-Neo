@@ -55,6 +55,7 @@ final class ShortcutsRegistry {
     private let hud: any PerAppHUDPresenting
     private let deviceSwitcher: (any DeviceSwitcherPresenting)?
     let audioSharing: AppAudioSharing?
+    private var isChoosingApp = false
     private let chooseAppToShare: @MainActor ([AudioApp]) -> AudioApp?
     private var didStart = false
 
@@ -185,7 +186,8 @@ final class ShortcutsRegistry {
     }
 
     private func toggleSharing() {
-        guard let audioSharing else { return }
+        // The menu blocks, but shortcuts still arrive while it is open.
+        guard let audioSharing, !isChoosingApp else { return }
         if let record = settings.appSettings.appAudioShare {
             let icon = audioSharing.sharedApp?.icon
             audioSharing.stop()
@@ -202,7 +204,11 @@ final class ShortcutsRegistry {
             hud.showPerAppMessageHUD(icon: nil, title: title, message: String(localized: "No app with audio found"))
             return
         }
-        guard let app = audioSharing.onlyPlayingApp ?? chooseAppToShare(candidates) else { return }
+        isChoosingApp = true
+        let choice = audioSharing.onlyPlayingApp ?? chooseAppToShare(candidates)
+        isChoosingApp = false
+        // The app may have quit while the menu was open.
+        guard let app = choice, audioSharing.candidates.contains(app) else { return }
         let message: String
         do throws(AppAudioSharing.Failure) {
             let device = try audioSharing.start(app)

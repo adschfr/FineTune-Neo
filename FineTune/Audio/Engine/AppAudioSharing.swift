@@ -1,5 +1,6 @@
 // FineTune/Audio/Engine/AppAudioSharing.swift
 import AppKit
+import AudioToolbox
 
 /// What was in use before an app's audio was shared. Saved, so a crash does not leave the
 /// virtual device as the microphone.
@@ -9,6 +10,11 @@ struct AppAudioShareRecord: Codable, Equatable {
     let deviceUID: String
     let selectionMode: DeviceSelectionMode
     let selectedDeviceUIDs: Set<String>
+    /// The outputs the app played on. They only count while it did not follow the default.
+    let outputUIDs: Set<String>
+    let followedDefault: Bool
+    /// The outputs ticked for sharing. Anything else was ticked by the user.
+    var sharedUIDs: Set<String>
     let inputUID: String?
     let lockedInputUID: String?
     let preferredInputUID: String?
@@ -29,6 +35,11 @@ final class AppAudioSharing {
     private let engine: AudioEngine
     private let isVirtual: (AudioDevice) -> Bool
     private let isRegularApp: (AudioApp) -> Bool
+    private let currentInputUID: () -> String?
+    /// The app as it was when sharing began. A browser's audio process can leave the list
+    /// for a while and come back.
+    private var startedApps: [AudioApp] = []
+    private var terminationObserver: NSObjectProtocol?
     private var settings: SettingsManager { engine.settingsManager }
 
     init(
@@ -36,11 +47,42 @@ final class AppAudioSharing {
         isVirtual: @escaping (AudioDevice) -> Bool = { $0.id.isVirtualDevice() },
         isRegularApp: @escaping (AudioApp) -> Bool = {
             NSRunningApplication(processIdentifier: $0.id)?.activationPolicy == .regular
-        }
+        },
+        currentInputUID: @escaping () -> String? = AppAudioSharing.systemInputUID
     ) {
         self.engine = engine
         self.isVirtual = isVirtual
         self.isRegularApp = isRegularApp
+        self.currentInputUID = currentInputUID
+    }
+
+    /// Follows the outputs, and ends sharing when the app quits.
+    func observe() {
+        guard terminationObserver == nil else { return }
+        terminationObserver = NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.didTerminateApplicationNotification, object: nil, queue: .main
+        ) { [weak self] notification in
+            let app = notification.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication
+            guard let pid = app?.processIdentifier, let bundleID = app?.bundleIdentifier else { return }
+            let isStillRunning = NSRunningApplication.runningApplications(withBundleIdentifier: bundleID)
+                .contains { $0.processIdentifier != pid && !$0.isTerminated }
+            MainActor.assumeIsolated {
+                if !isStillRunning { self?.appQuit(identifier: bundleID, pid: pid) }
+            }
+        }
+        trackOutputs()
+    }
+
+    private func trackOutputs() {
+        withObservationTracking {
+            _ = engine.deviceVolumeMonitor.defaultDeviceUID
+            _ = engine.outputDevices
+        } onChange: { [weak self] in
+            Task { @MainActor in
+                self?.outputsChanged()
+                self?.trackOutputs()
+            }
+        }
     }
 
     /// Virtual devices that pass their output on as an input.
@@ -92,34 +134,46 @@ final class AppAudioSharing {
     }
 
     func start(_ app: AudioApp) throws(Failure) -> AudioDevice {
+        stop()
         if let obstacle { throw obstacle }
         guard let device, let input = engine.inputDevices.first(where: { $0.uid == device.uid }) else {
             throw .noVirtualDevice
         }
 
         let identifier = app.persistenceIdentifier
-        // An app that has not played yet has only its saved output.
-        let savedUID = settings.getDeviceRouting(for: identifier)
-            .flatMap { uid in engine.outputDevices.contains { $0.uid == uid } ? uid : nil }
-        let current = engine.heldMultiOutputs(for: app.id)
-            ?? [engine.getDeviceUID(for: app) ?? savedUID ?? engine.deviceVolumeMonitor.defaultDeviceUID].compactMap { $0 }
-        let usesSoftwareVolume = engine.outputDevices.contains {
-            current == [$0.uid] && $0.uid != device.uid && engine.outputVolumeBackend(for: $0.id) == .software
+        let mode = settings.getDeviceSelectionMode(for: identifier) ?? .single
+        let ticked = settings.getSelectedDeviceUIDs(for: identifier) ?? []
+        // An app that has not played yet has only its saved outputs.
+        let savedUID = settings.getDeviceRouting(for: identifier).flatMap { isConnected($0) ? $0 : nil }
+        let outputs: Set<String>
+        var followsDefault = false
+        if mode == .multi, ticked.contains(where: isConnected) {
+            outputs = ticked
+        } else if mode == .single, !engine.isFollowingDefault(for: app), let uid = engine.getDeviceUID(for: app) ?? savedUID {
+            outputs = [uid]
+        } else {
+            outputs = Set([engine.deviceVolumeMonitor.defaultDeviceUID].compactMap { $0 })
+            followsDefault = true
         }
-        guard !usesSoftwareVolume else { throw .softwareVolume }
+        guard !usesSoftwareVolume(outputs, besides: device.uid) else { throw .softwareVolume }
 
+        let shared = outputs.union([device.uid])
         settings.appSettings.appAudioShare = AppAudioShareRecord(
             appIdentifier: identifier,
             appName: app.name,
             deviceUID: device.uid,
-            selectionMode: settings.getDeviceSelectionMode(for: identifier) ?? .single,
-            selectedDeviceUIDs: settings.getSelectedDeviceUIDs(for: identifier) ?? [],
-            inputUID: engine.deviceVolumeMonitor.defaultInputDeviceUID,
+            selectionMode: mode,
+            selectedDeviceUIDs: ticked,
+            outputUIDs: outputs,
+            followedDefault: followsDefault,
+            sharedUIDs: shared,
+            inputUID: inputUID,
             lockedInputUID: settings.lockedInputDeviceUID,
             preferredInputUID: settings.preferredInputDeviceUID
         )
-        for app in engine.processMonitor.activeApps where app.persistenceIdentifier == identifier {
-            engine.setSelectedDeviceUIDs(for: app, to: Set(current).union([device.uid]))
+        startedApps = activeApps(identifier)
+        for app in startedApps {
+            engine.setSelectedDeviceUIDs(for: app, to: shared)
             engine.setDeviceSelectionMode(for: app, to: .multi)
         }
         engine.setLockedInputDevice(input)
@@ -128,22 +182,28 @@ final class AppAudioSharing {
 
     /// Goes back to what was in use before. Outputs or a microphone changed by hand in the
     /// meantime stay as they are.
-    func stop() {
+    func stop(quitPID: pid_t? = nil) {
         guard let record = settings.appSettings.appAudioShare else { return }
+        let input = inputUID
         settings.appSettings.appAudioShare = nil
 
-        if Self.isStillShared(record, in: settings) {
+        if let outputs = Self.outputsAfterSharing(record, in: settings) {
             // Not only the playing ones: the video has often ended by now.
-            let running = engine.processMonitor.activeApps.filter { $0.persistenceIdentifier == record.appIdentifier }
-            for app in running {
-                // Mode first: the ticked outputs of an app in Single move nothing.
-                engine.setDeviceSelectionMode(for: app, to: record.selectionMode)
-                engine.setSelectedDeviceUIDs(for: app, to: record.selectedDeviceUIDs)
+            var apps = activeApps(record.appIdentifier)
+            for app in startedApps where !apps.contains(app) && engine.heldMultiOutputs(for: app.id) != nil {
+                apps.append(app)
             }
-            if running.isEmpty { Self.restoreOutputs(record, in: settings) }
+            apps.removeAll { $0.id == quitPID }
+            for app in apps {
+                // Mode first: the ticked outputs of an app in Single move nothing.
+                engine.setDeviceSelectionMode(for: app, to: outputs.mode)
+                engine.setSelectedDeviceUIDs(for: app, to: outputs.uids)
+            }
+            if apps.isEmpty { Self.save(outputs, for: record, in: settings) }
         }
+        startedApps = []
 
-        guard engine.deviceVolumeMonitor.defaultInputDeviceUID == record.deviceUID else {
+        guard input == record.deviceUID else {
             Self.forgetInput(record, in: settings)
             return
         }
@@ -151,18 +211,78 @@ final class AppAudioSharing {
         if let input = inputs.first(where: { $0.uid == record.inputUID })
             ?? inputs.first(where: { $0.uid != record.deviceUID }) {
             engine.setLockedInputDevice(input)
-            guard input.uid == record.inputUID else { return }
-            settings.setLockedInputDeviceUID(record.lockedInputUID)
+            if input.uid == record.inputUID { settings.setLockedInputDeviceUID(record.lockedInputUID) }
+            // Also after a fallback, so Neo goes back when the microphone returns.
             settings.setPreferredInputDeviceUID(record.preferredInputUID)
         }
     }
 
+    /// Keeps the app audible: it follows the default output if it did before, or if none of
+    /// its outputs is left.
+    func outputsChanged() {
+        guard var record = settings.appSettings.appAudioShare else { return }
+        guard isConnected(record.deviceUID) else { return stop() }
+        guard Self.isStillShared(record, in: settings),
+              settings.getSelectedDeviceUIDs(for: record.appIdentifier) == record.sharedUIDs else { return }
+
+        var outputs = record.outputUIDs
+        if record.followedDefault || !outputs.contains(where: isConnected) {
+            outputs = Set([engine.deviceVolumeMonitor.defaultDeviceUID].compactMap { $0 }.filter(isConnected))
+        }
+        guard !outputs.isEmpty else { return }
+        guard !usesSoftwareVolume(outputs, besides: record.deviceUID) else { return stop() }
+        let shared = outputs.union([record.deviceUID])
+        guard shared != record.sharedUIDs else { return }
+
+        record.sharedUIDs = shared
+        settings.appSettings.appAudioShare = record
+        let apps = activeApps(record.appIdentifier)
+        for app in apps { engine.setSelectedDeviceUIDs(for: app, to: shared) }
+        if apps.isEmpty { settings.setSelectedDeviceUIDs(for: record.appIdentifier, to: shared) }
+    }
+
+    /// Without the app the virtual device would stay the microphone and record silence.
+    func appQuit(identifier: String, pid: pid_t) {
+        guard settings.appSettings.appAudioShare?.appIdentifier == identifier else { return }
+        stop(quitPID: pid)
+    }
+
     /// After a crash, before the engine reads the settings.
-    static func restoreAfterCrash(in settings: SettingsManager) {
+    static func restoreAfterCrash(
+        in settings: SettingsManager,
+        currentInputUID: () -> String? = systemInputUID,
+        setInput: (String) -> Void = setSystemInput
+    ) {
         guard let record = settings.appSettings.appAudioShare else { return }
         settings.appSettings.appAudioShare = nil
-        if isStillShared(record, in: settings) { restoreOutputs(record, in: settings) }
+        if let outputs = outputsAfterSharing(record, in: settings) { save(outputs, for: record, in: settings) }
         forgetInput(record, in: settings)
+        // Without "Lock Input Device" the engine leaves the microphone alone.
+        if let uid = record.inputUID, uid != record.deviceUID, currentInputUID() == record.deviceUID { setInput(uid) }
+    }
+
+    // MARK: - Helpers
+
+    private func isConnected(_ uid: String) -> Bool { engine.outputDevices.contains { $0.uid == uid } }
+
+    private func activeApps(_ identifier: String) -> [AudioApp] {
+        engine.processMonitor.activeApps.filter { $0.persistenceIdentifier == identifier }
+    }
+
+    /// Multi leaves software volume out. Only an output on its own was playing with it.
+    private func usesSoftwareVolume(_ outputs: Set<String>, besides deviceUID: String) -> Bool {
+        engine.outputDevices.contains {
+            outputs == [$0.uid] && $0.uid != deviceUID && engine.outputVolumeBackend(for: $0.id) == .software
+        }
+    }
+
+    /// The microphone in use. The lock is up to date at once, macOS reports a change later.
+    private var inputUID: String? {
+        if settings.appSettings.lockInputDevice, let locked = settings.lockedInputDeviceUID,
+           engine.inputDevices.contains(where: { $0.uid == locked }) {
+            return locked
+        }
+        return currentInputUID()
     }
 
     private static func isStillShared(_ record: AppAudioShareRecord, in settings: SettingsManager) -> Bool {
@@ -170,9 +290,22 @@ final class AppAudioSharing {
             && settings.getSelectedDeviceUIDs(for: record.appIdentifier)?.contains(record.deviceUID) == true
     }
 
-    private static func restoreOutputs(_ record: AppAudioShareRecord, in settings: SettingsManager) {
-        settings.setDeviceSelectionMode(for: record.appIdentifier, to: record.selectionMode)
-        settings.setSelectedDeviceUIDs(for: record.appIdentifier, to: record.selectedDeviceUIDs)
+    /// nil when the user has already taken the app off the virtual device.
+    private static func outputsAfterSharing(
+        _ record: AppAudioShareRecord, in settings: SettingsManager
+    ) -> (mode: DeviceSelectionMode, uids: Set<String>)? {
+        guard isStillShared(record, in: settings) else { return nil }
+        let ticked = settings.getSelectedDeviceUIDs(for: record.appIdentifier) ?? []
+        let byUser = ticked.subtracting([record.deviceUID])
+        guard ticked != record.sharedUIDs, !byUser.isEmpty else { return (record.selectionMode, record.selectedDeviceUIDs) }
+        return (.multi, byUser)
+    }
+
+    private static func save(
+        _ outputs: (mode: DeviceSelectionMode, uids: Set<String>), for record: AppAudioShareRecord, in settings: SettingsManager
+    ) {
+        settings.setDeviceSelectionMode(for: record.appIdentifier, to: outputs.mode)
+        settings.setSelectedDeviceUIDs(for: record.appIdentifier, to: outputs.uids)
     }
 
     /// Takes the virtual device out of the saved microphones, for example after it was removed.
@@ -183,5 +316,14 @@ final class AppAudioSharing {
         if settings.preferredInputDeviceUID == record.deviceUID {
             settings.setPreferredInputDeviceUID(record.preferredInputUID)
         }
+    }
+
+    nonisolated static func systemInputUID() -> String? {
+        try? AudioDeviceID.readDefaultInputDevice().readDeviceUID()
+    }
+
+    nonisolated static func setSystemInput(_ uid: String) {
+        guard let device = try? AudioDeviceID.readDeviceList().first(where: { (try? $0.readDeviceUID()) == uid }) else { return }
+        try? AudioDeviceID.setDefaultInputDevice(device)
     }
 }

@@ -307,6 +307,7 @@ struct FineTuneApp: App {
             setInput: { [weak engine] in engine?.setLockedInputDevice($0) }
         ))
         let audioSharing = AppAudioSharing(engine: engine)
+        audioSharing.observe()
         let registry = ShortcutsRegistry(
             settings: settings,
             popupController: popupController,

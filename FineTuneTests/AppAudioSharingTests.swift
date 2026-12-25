@@ -59,7 +59,7 @@ struct AppAudioSharingTests {
             isBluetoothOutput: { _ in false },
             startMonitorsAutomatically: false
         )
-        sharing = AppAudioSharing(engine: engine, isVirtual: { $0.uid == "BlackHoleTest_UID" }, isRegularApp: { _ in true })
+        sharing = AppAudioSharing(engine: engine, isVirtual: { $0.uid == "BlackHoleTest_UID" }, isRegularApp: { _ in true }, currentInputUID: { [deviceVolume] in deviceVolume.defaultInputDeviceUID })
     }
 
     private func play() throws -> FakeTapController {
@@ -138,7 +138,9 @@ struct AppAudioSharingTests {
     func restoresAfterCrash() async throws {
         _ = try play()
         try await start()
-        AppAudioSharing.restoreAfterCrash(in: settings)
+        var input: String?
+        AppAudioSharing.restoreAfterCrash(in: settings, currentInputUID: { virtual.uid }, setInput: { input = $0 })
+        #expect(input == microphone.uid)
         #expect(settings.appSettings.appAudioShare == nil)
         #expect(settings.getDeviceSelectionMode(for: app.persistenceIdentifier) == .single)
         #expect(settings.lockedInputDeviceUID == microphone.uid)
@@ -166,7 +168,7 @@ struct AppAudioSharingTests {
     func leavesOtherVirtualDevicesAlone() throws {
         let tap = try play()
         deviceMonitor.inputDevices = [microphone, tv]
-        let sharing = AppAudioSharing(engine: engine, isVirtual: { $0.uid == "uid-tv" }, isRegularApp: { _ in true })
+        let sharing = AppAudioSharing(engine: engine, isVirtual: { $0.uid == "uid-tv" }, isRegularApp: { _ in true }, currentInputUID: { [deviceVolume] in deviceVolume.defaultInputDeviceUID })
         #expect(sharing.device == nil)
         #expect(throws: AppAudioSharing.Failure.noDeviceChosen) { try sharing.start(app) }
         #expect(tap.currentDeviceUIDs == [speakers.uid])
@@ -207,6 +209,133 @@ struct AppAudioSharingTests {
         #expect(tap.currentDeviceUIDs == [speakers.uid])
         #expect(engine.getDeviceSelectionMode(for: app) == .single)
         #expect(settings.preferredInputDeviceUID == microphone.uid)
+    }
+
+    @Test("An output ticked while sharing stays, the virtual device goes")
+    func keepsAnAddedOutput() async throws {
+        let tap = try play()
+        try await start()
+        engine.setSelectedDeviceUIDs(for: app, to: [speakers.uid, tv.uid, virtual.uid])
+        await stop()
+        #expect(Set(tap.currentDeviceUIDs) == [speakers.uid, tv.uid])
+    }
+
+    @Test("The app follows a new default output while it is shared")
+    func followsTheDefault() async throws {
+        let tap = try play()
+        try await start()
+        deviceVolume.defaultDeviceID = tv.id
+        deviceVolume.defaultDeviceUID = tv.uid
+        sharing.outputsChanged()
+        await engine.waitForRoutingPasses()
+        await settle()
+        #expect(Set(tap.currentDeviceUIDs) == [tv.uid, virtual.uid])
+
+        await stop()
+        #expect(tap.currentDeviceUIDs == [tv.uid])
+        #expect(engine.getDeviceSelectionMode(for: app) == .single)
+    }
+
+    @Test("When its only output disconnects the shared app stays audible on the default")
+    func staysAudible() async throws {
+        let tap = try play()
+        engine.setDevice(for: app, deviceUID: tv.uid)
+        await engine.waitForRoutingPasses()
+        await settle()
+        try await start()
+        #expect(Set(tap.currentDeviceUIDs) == [tv.uid, virtual.uid])
+
+        deviceMonitor.removeOutputDevice(uid: tv.uid)
+        deviceMonitor.onDeviceDisconnected?(tv.uid, tv.name)
+        sharing.outputsChanged()
+        await engine.waitForRoutingPasses()
+        await settle()
+        #expect(Set(tap.currentDeviceUIDs) == [speakers.uid, virtual.uid])
+    }
+
+    @Test("Sharing ends when the new default output uses software volume")
+    func endsOnSoftwareVolume() async throws {
+        let tap = try play()
+        try await start()
+        deviceVolume.autoDetectedTiersByID[tv.id] = .software
+        deviceVolume.defaultDeviceID = tv.id
+        deviceVolume.defaultDeviceUID = tv.uid
+        sharing.outputsChanged()
+        await engine.waitForRoutingPasses()
+        await settle()
+        #expect(!sharing.isActive)
+        #expect(tap.currentDeviceUIDs == [tv.uid])
+        #expect(settings.lockedInputDeviceUID == microphone.uid)
+    }
+
+    @Test("Sharing ends when the app quits")
+    func endsWhenTheAppQuits() async throws {
+        _ = try play()
+        try await start()
+        sharing.appQuit(identifier: "com.test.other", pid: 1)
+        #expect(sharing.isActive)
+        sharing.appQuit(identifier: app.persistenceIdentifier, pid: app.id)
+        #expect(!sharing.isActive)
+        #expect(settings.lockedInputDeviceUID == microphone.uid)
+        #expect(settings.getDeviceSelectionMode(for: app.persistenceIdentifier) == .single)
+    }
+
+    @Test("Turning it on and off before macOS reports the microphone restores it")
+    func quickToggle() throws {
+        _ = try play()
+        for _ in 0..<2 {
+            _ = try sharing.start(app)
+            #expect(settings.appSettings.appAudioShare?.inputUID == microphone.uid)
+            #expect(settings.lockedInputDeviceUID == virtual.uid)
+            sharing.stop()
+            #expect(settings.lockedInputDeviceUID == microphone.uid)
+        }
+        // The report of the first press arrives late.
+        deviceVolume.defaultInputDeviceUID = virtual.uid
+        _ = try sharing.start(app)
+        #expect(settings.appSettings.appAudioShare?.inputUID == microphone.uid)
+    }
+
+    @Test("A microphone that was unplugged stays the preferred one")
+    func keepsThePreferredMicrophone() async throws {
+        let other = AudioDevice(id: AudioDeviceID(47), uid: "uid-other-mic", name: "Other", icon: nil, supportsAutoEQ: false)
+        _ = try play()
+        try await start()
+        deviceMonitor.inputDevices = [virtual, other]
+        await stop()
+        #expect(settings.lockedInputDeviceUID == other.uid)
+        #expect(settings.preferredInputDeviceUID == microphone.uid)
+    }
+
+    @Test("Presses while the menu is open are ignored")
+    func ignoresPressesWhileChoosing() throws {
+        _ = try play()
+        processMonitor.activeApps = [app, paused]
+        running.playing = []
+        var registry: ShortcutsRegistry?
+        var asked = 0
+        registry = makeRegistry(RecordingHUDController()) { apps in
+            asked += 1
+            if asked == 1 { registry?.dispatch(.shareAppAudio) }
+            return apps.first
+        }
+        registry?.dispatch(.shareAppAudio)
+        #expect(asked == 1)
+        #expect(sharing.isActive)
+        #expect(settings.appSettings.appAudioShare?.inputUID == microphone.uid)
+    }
+
+    @Test("An app that quits while the menu is open is not shared")
+    func ignoresAQuitApp() throws {
+        _ = try play()
+        running.playing = []
+        let registry = makeRegistry(RecordingHUDController()) { apps in
+            processMonitor.activeApps = []
+            return apps.first
+        }
+        registry.dispatch(.shareAppAudio)
+        #expect(!sharing.isActive)
+        #expect(settings.lockedInputDeviceUID == microphone.uid)
     }
 
     @Test("The record survives saving and loading")
