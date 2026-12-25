@@ -126,7 +126,7 @@ final class ShortcutsRegistry {
                     for: action,
                     in: self.settings.appSettings.customShortcuts
                 ) else { return .allow }
-                return .disallow(reason: "“\(other.displayName)” already uses this shortcut. Clear it there first, or pick another one.")
+                return .disallow(reason: String(localized: "“\(String(localized: other.displayName))” already uses this shortcut. Clear it there first, or pick another one."))
             }
         }
     }

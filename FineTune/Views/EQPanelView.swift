@@ -86,9 +86,11 @@ struct EQPanelView: View {
 
                 // Preset picker on right (always visible)
                 HStack(spacing: DesignTokens.Spacing.sm) {
-                    Text("Preset")
-                        .font(DesignTokens.Typography.pickerText)
-                        .foregroundStyle(DesignTokens.Colors.textSecondary)
+                    if !isSaving && !isRenaming {
+                        Text("Preset")
+                            .font(DesignTokens.Typography.pickerText)
+                            .foregroundStyle(DesignTokens.Colors.textSecondary)
+                    }
 
                     EQPresetPicker(
                         selectedItem: selectedPickerItem,

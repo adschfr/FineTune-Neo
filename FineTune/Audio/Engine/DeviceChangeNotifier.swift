@@ -32,8 +32,8 @@ final class DeviceChangeNotifier {
             self.pendingDefaultChange = nil
             self.post(
                 "default-device-changed",
-                "Default Audio Device Changed",
-                "\(Self.apps(appCount)) switched to \"\(deviceName)\""
+                String(localized: "Default Audio Device Changed"),
+                String(localized: "\(appCount) apps switched to \"\(deviceName)\"")
             )
         }
         pendingDefaultChange = (previousUID, appCount, task)
@@ -54,21 +54,17 @@ final class DeviceChangeNotifier {
         guard count > 0 else { return }
         post(
             "device-disconnect-\(deviceName)",
-            "Audio Device Disconnected",
-            "\"\(deviceName)\" disconnected. \(Self.apps(count)) switched to \(fallbackName)"
+            String(localized: "Audio Device Disconnected"),
+            String(localized: "\"\(deviceName)\" disconnected. \(count) apps switched to \(fallbackName)")
         )
     }
 
     func reconnected(_ deviceName: String, appCount: Int) {
         post(
             "device-reconnect-\(deviceName)",
-            "Audio Device Reconnected",
-            "\"\(deviceName)\" is back. \(Self.apps(appCount)) switched back."
+            String(localized: "Audio Device Reconnected"),
+            String(localized: "\"\(deviceName)\" is back. \(appCount) apps switched back.")
         )
-    }
-
-    private static func apps(_ count: Int) -> String {
-        count == 1 ? "1 app" : "\(count) apps"
     }
 
     nonisolated private static let logger = Logger(

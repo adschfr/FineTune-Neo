@@ -27,7 +27,11 @@ final class UpdateReminder: NSObject, SPUStandardUserDriverDelegate, SPUUpdaterD
     func updateFound(version: String, inBackground: Bool) {
         onChange(version)
         guard inBackground else { return }
-        post(Self.notificationID, "Update Available", "Version \(version). Click to see what's new.")
+        post(
+            Self.notificationID,
+            String(localized: "Update Available"),
+            String(localized: "Version \(version). Click to see what's new.")
+        )
     }
 
     // MARK: - SPUStandardUserDriverDelegate

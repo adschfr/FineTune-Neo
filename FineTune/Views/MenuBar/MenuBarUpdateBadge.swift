@@ -10,7 +10,7 @@ final class MenuBarUpdateBadge: NSView {
 
     /// Call again after the image changes: the styles differ in width.
     static func update(on button: NSButton, version: String?) {
-        button.toolTip = version.map { "Update to \($0) available" }
+        button.toolTip = version.map { String(localized: "Update to \($0) available") }
         let shown = button.subviews.lazy.compactMap { $0 as? MenuBarUpdateBadge }.first
         guard version != nil else {
             shown?.removeFromSuperview()

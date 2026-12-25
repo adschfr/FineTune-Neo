@@ -428,7 +428,7 @@ struct ShortcutConflictTests {
     @Test("Every action has a name and an identifier of its own")
     func actionsAreDistinct() {
         #expect(Set(ShortcutAction.allCases.map(\.rawValue)).count == ShortcutAction.allCases.count)
-        #expect(Set(ShortcutAction.allCases.map(\.displayName)).count == ShortcutAction.allCases.count)
+        #expect(Set(ShortcutAction.allCases.map { String(localized: $0.displayName) }).count == ShortcutAction.allCases.count)
         #expect(ShortcutAction.allCases.contains(.openSettings))
     }
 }

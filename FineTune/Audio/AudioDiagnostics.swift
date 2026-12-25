@@ -33,35 +33,43 @@ nonisolated struct AudioDiagnostics: Sendable {
         return "FineTune Neo \(version) · macOS \(ProcessInfo.processInfo.operatingSystemVersionString)"
     }
 
-    var rateLabel: String {
-        guard let sampleRate, sampleRate.isFinite, sampleRate > 0 else { return "Unavailable" }
-        return DeviceInspectorInfo.formatSampleRate(sampleRate)
+    func rateLabel(in locale: Locale = .current) -> String {
+        guard let sampleRate, sampleRate.isFinite, sampleRate > 0 else { return Self.text("Unavailable", in: locale) }
+        return DeviceInspectorInfo.formatSampleRate(sampleRate, locale: locale)
     }
 
-    var bufferLabel: String {
-        guard let bufferFrames, bufferFrames > 0 else { return "Unavailable" }
-        return "\(bufferFrames) frames"
+    func bufferLabel(in locale: Locale = .current) -> String {
+        guard let bufferFrames, bufferFrames > 0 else { return Self.text("Unavailable", in: locale) }
+        return Self.text("\(Int(bufferFrames)) frames", in: locale)
     }
 
-    static let logPeriod = "Last 5 minutes across all outputs"
-    static let logNote = "Log entries can overlap or be missing."
+    static let logPeriod: LocalizedStringResource = "Last 5 minutes across all outputs"
+    static let logNote: LocalizedStringResource = "Log entries can overlap or be missing."
 
+    private static func text(_ resource: LocalizedStringResource, in locale: Locale) -> String {
+        var resource = resource
+        resource.locale = locale
+        return String(localized: resource)
+    }
+
+    /// Made for bug reports, so it is in English whatever the language of the app.
     var report: String {
+        let english = Locale(identifier: "en_US")
         var lines = [
             versionLine,
             date.ISO8601Format(),
-            "Connection: \(transport.displayLabel)",
-            "Sample rate: \(rateLabel)",
-            "Buffer: \(bufferLabel)",
+            "Connection: \(Self.text(transport.displayLabel, in: english))",
+            "Sample rate: \(rateLabel(in: english))",
+            "Buffer: \(bufferLabel(in: english))",
             "",
-            Self.logPeriod
+            Self.text(Self.logPeriod, in: english)
         ]
         if let counts {
             lines += [
                 "Skipped cycles in Neo: \(counts.neo)",
                 "Skipped cycles in other processes: \(counts.other)",
                 "Core Audio overload messages: \(counts.system)",
-                Self.logNote
+                Self.text(Self.logNote, in: english)
             ]
         } else {
             lines.append("Audio logs unavailable.")

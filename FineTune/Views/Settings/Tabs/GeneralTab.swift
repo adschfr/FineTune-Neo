@@ -128,8 +128,8 @@ struct GeneralTab: View {
 struct ScrollVolumeSettingsRows: View {
     @Bindable var settings: SettingsManager
 
-    static let limitOnNote = "However hard you swipe, the volume rises no faster than with the volume key held down."
-    static let limitOffNote = "A fast swipe can now take the volume to full at once. Take care with headphones."
+    static let limitOnNote: LocalizedStringResource = "However hard you swipe, the volume rises no faster than with the volume key held down."
+    static let limitOffNote: LocalizedStringResource = "A fast swipe can now take the volume to full at once. Take care with headphones."
 
     var body: some View {
         SettingsRow(

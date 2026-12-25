@@ -88,19 +88,19 @@ final class AutoEQFetcher {
             let (data, response) = try await URLSession.shared.data(from: Self.indexURL)
             guard let httpResponse = response as? HTTPURLResponse,
                   httpResponse.statusCode == 200 else {
-                failRefresh("Failed to fetch catalog")
+                failRefresh(String(localized: "Failed to fetch catalog"))
                 logger.error("Catalog fetch returned non-200 status")
                 return
             }
 
             guard let text = String(data: data, encoding: .utf8) else {
-                failRefresh("Invalid catalog data")
+                failRefresh(String(localized: "Invalid catalog data"))
                 return
             }
 
             let entries = Self.parseIndexMarkdown(text, keeping: catalog)
             guard Self.isValidCatalogUpdate(newCount: entries.count, previousCount: catalog.count) else {
-                failRefresh("Invalid catalog data")
+                failRefresh(String(localized: "Invalid catalog data"))
                 logger.warning("Rejected catalog with \(entries.count) entries, keeping \(self.catalog.count)")
                 return
             }
@@ -112,7 +112,7 @@ final class AutoEQFetcher {
             // Cache to disk
             saveCatalogToCache(entries)
         } catch {
-            failRefresh("Network error: \(error.localizedDescription)")
+            failRefresh(String(localized: "Network error: \(error.localizedDescription)"))
             logger.error("Catalog fetch failed: \(error.localizedDescription)")
         }
     }

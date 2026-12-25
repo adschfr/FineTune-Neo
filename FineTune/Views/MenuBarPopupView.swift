@@ -287,7 +287,7 @@ struct MenuBarPopupView: View {
     }
 
     private struct HeaderButton: View {
-        let title: String
+        let title: LocalizedStringResource
         let symbol: String
         var active = false
         var tint = DesignTokens.Colors.interactiveDefault
@@ -317,8 +317,8 @@ struct MenuBarPopupView: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(title)
-            .help(title)
+            .accessibilityLabel(Text(title))
+            .help(Text(title))
             .onHover { hovered = $0 }
             .animation(DesignTokens.Animation.hover, value: hovered)
         }
@@ -433,7 +433,7 @@ struct MenuBarPopupView: View {
     private var defaultOutputDeviceName: String {
         guard let uid = deviceVolumeMonitor.defaultDeviceUID,
               let device = sortedDevices.first(where: { $0.uid == uid }) else {
-            return "No Output"
+            return String(localized: "No Output")
         }
         return device.name
     }
@@ -442,7 +442,7 @@ struct MenuBarPopupView: View {
     private var defaultInputDeviceName: String {
         guard let uid = deviceVolumeMonitor.defaultInputDeviceUID,
               let device = sortedInputDevices.first(where: { $0.uid == uid }) else {
-            return "No Input"
+            return String(localized: "No Input")
         }
         return device.name
     }
@@ -1315,7 +1315,7 @@ struct MenuBarPopupView: View {
         panel.allowedContentTypes = [UTType.plainText]
         panel.allowsMultipleSelection = false
         panel.canChooseDirectories = false
-        panel.message = "Select an AutoEQ ParametricEQ.txt file"
+        panel.message = String(localized: "Select an AutoEQ ParametricEQ.txt file")
         panel.begin { response in
             guard response == .OK, let url = panel.url else { return }
             let name = url.deletingPathExtension().lastPathComponent
@@ -1324,7 +1324,7 @@ struct MenuBarPopupView: View {
                     audioEngine.setAutoEQProfile(for: deviceUID, profileID: profile.id)
                     autoEQImportError = nil
                 } else {
-                    autoEQImportError = "Could not read profile — check file format"
+                    autoEQImportError = String(localized: "Could not read profile — check file format")
                     importErrorClearTask?.cancel()
                     importErrorClearTask = Task {
                         try? await Task.sleep(for: .seconds(3))

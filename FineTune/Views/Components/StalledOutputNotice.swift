@@ -9,7 +9,9 @@ struct StalledOutputNotice: View {
     static func title(for names: [String]) -> String {
         let list = names.sorted { $0.localizedCaseInsensitiveCompare($1) == .orderedAscending }
             .formatted(.list(type: .and))
-        return names.count == 1 ? "\(list) Is Not Playing Sound" : "\(list) Are Not Playing Sound"
+        return names.count == 1
+            ? String(localized: "\(list) Is Not Playing Sound")
+            : String(localized: "\(list) Are Not Playing Sound")
     }
 
     var body: some View {

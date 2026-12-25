@@ -34,8 +34,11 @@ enum MenuBarIconStyle: String, Codable, CaseIterable, Identifiable {
         switch self {
         case .default:  return "Neo"
         case .neoWaves: return "Neo Waves"
-        case .neoDevice: return "Neo + Device"
-        default:        return rawValue
+        case .neoDevice: return String(localized: "Neo + Device")
+        case .speaker: return String(localized: "Speaker")
+        case .device: return String(localized: "Device")
+        case .waveform: return String(localized: "Waveform")
+        case .equalizer: return String(localized: "Equalizer")
         }
     }
 
@@ -75,10 +78,10 @@ nonisolated enum MenuBarLevelSource: String, Codable, CaseIterable, Identifiable
 
     var description: String {
         switch self {
-        case .none:           return "None"
-        case .output:         return "Output"
-        case .outputAndInput: return "Output and Input"
-        case .input:          return "Input"
+        case .none:           return String(localized: "None")
+        case .output:         return String(localized: "Output")
+        case .outputAndInput: return String(localized: "Output and Input")
+        case .input:          return String(localized: "Input")
         }
     }
 }
@@ -108,9 +111,9 @@ enum AppearancePreference: String, Codable, CaseIterable, Identifiable, CustomSt
 
     var description: String {
         switch self {
-        case .system: return "System"
-        case .light: return "Light"
-        case .dark: return "Dark"
+        case .system: return String(localized: "System")
+        case .light: return String(localized: "Light")
+        case .dark: return String(localized: "Dark")
         }
     }
 }
@@ -140,9 +143,9 @@ enum MenuBarPopupSize: String, Codable, CaseIterable, Identifiable, CustomString
 
     var description: String {
         switch self {
-        case .compact: return "Compact"
-        case .comfortable: return "Comfortable"
-        case .spacious: return "Spacious"
+        case .compact: return String(localized: "Compact")
+        case .comfortable: return String(localized: "Comfortable")
+        case .spacious: return String(localized: "Spacious")
         }
     }
 }
@@ -201,11 +204,12 @@ enum VolumeHotkeyStep: String, Codable, CaseIterable, Identifiable, CustomString
     }
 
     var description: String {
+        let percent = sliderDelta.formatted(.percent.precision(.fractionLength(0...2)).rounded(rule: .toNearestOrAwayFromZero))
         switch self {
-        case .coarse:    return "Coarse (12.5%)"
-        case .normal:    return "Normal (6.25%)"
-        case .fine:      return "Fine (3.13%)"
-        case .extraFine: return "Extra-Fine (1.56%)"
+        case .coarse:    return String(localized: "Coarse (\(percent))")
+        case .normal:    return String(localized: "Normal (\(percent))")
+        case .fine:      return String(localized: "Fine (\(percent))")
+        case .extraFine: return String(localized: "Extra-Fine (\(percent))")
         }
     }
 }
@@ -219,7 +223,7 @@ enum DeviceSwitcherPosition: String, Codable, CaseIterable, Identifiable {
 
     var id: String { rawValue }
 
-    var displayName: String {
+    var displayName: LocalizedStringResource {
         switch self {
         case .pointer: "At the Pointer"
         case .center: "In the Center of the Screen"

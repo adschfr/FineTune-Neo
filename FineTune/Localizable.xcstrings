@@ -1,0 +1,4749 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "" : {
+      "shouldTranslate" : false
+    },
+    "·" : {
+      "shouldTranslate" : false
+    },
+    "“%@” already uses this shortcut. Clear it there first, or pick another one." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ verwendet diesen Kurzbefehl bereits. Lösche ihn dort zuerst oder wähle einen anderen."
+          }
+        }
+      }
+    },
+    "\"%@\" disconnected. %lld apps switched to %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%1$@“ wurde getrennt. %#@apps@ jetzt %3$@."
+          },
+          "substitutions" : {
+            "apps" : {
+              "argNum" : 2,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg App nutzt"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg Apps nutzen"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "\"%1$@\" disconnected. %#@apps@ switched to %3$@"
+          },
+          "substitutions" : {
+            "apps" : {
+              "argNum" : 2,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg app"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg apps"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "\"%@\" is back. %lld apps switched back." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%1$@“ ist wieder verbunden. %#@apps@ das Gerät wieder."
+          },
+          "substitutions" : {
+            "apps" : {
+              "argNum" : 2,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg App nutzt"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg Apps nutzen"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "\"%1$@\" is back. %#@apps@ switched back."
+          },
+          "substitutions" : {
+            "apps" : {
+              "argNum" : 2,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg app"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg apps"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%" : {
+      "shouldTranslate" : false
+    },
+    "%@ (not connected)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ (nicht verbunden)"
+          }
+        }
+      }
+    },
+    "%@ (off)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ (aus)"
+          }
+        }
+      }
+    },
+    "%@ appears to be in call mode. Select the built-in mic in your call app." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ist anscheinend im Anrufmodus. Wähle in der Anruf-App das integrierte Mikrofon."
+          }
+        }
+      }
+    },
+    "%@ Are Not Playing Sound" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ geben keinen Ton aus"
+          }
+        }
+      }
+    },
+    "%@ correction profile" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Korrekturprofil %@"
+          }
+        }
+      }
+    },
+    "%@ Is Not Playing Sound" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ gibt keinen Ton aus"
+          }
+        }
+      }
+    },
+    "%@, muted" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, stumm"
+          }
+        }
+      }
+    },
+    "%@, muted, volume at %lld percent" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, stumm, Lautstärke %2$lld Prozent"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@, muted, volume at %2$lld percent"
+          }
+        }
+      }
+    },
+    "%@, not controlled by FineTune Neo" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, nicht von FineTune Neo gesteuert"
+          }
+        }
+      }
+    },
+    "%@, unmuted" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, Ton ein"
+          }
+        }
+      }
+    },
+    "%@, volume %lld percent" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, Lautstärke %2$lld Prozent"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@, volume %2$lld percent"
+          }
+        }
+      }
+    },
+    "%lld" : {
+      "shouldTranslate" : false
+    },
+    "%lld apps switched to \"%@\"" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@apps@ jetzt „%2$@“."
+          },
+          "substitutions" : {
+            "apps" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg App nutzt"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg Apps nutzen"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@apps@ switched to \"%2$@\""
+          },
+          "substitutions" : {
+            "apps" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg app"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg apps"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld devices" : {
+      "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Gerät"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Geräte"
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld device"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld devices"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld frames" : {
+      "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Frame"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Frames"
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld frame"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld frames"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld ignored" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld ignoriert"
+          }
+        }
+      }
+    },
+    "%lld ignored · edit to manage" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld ignoriert · über den Stift verwalten"
+          }
+        }
+      }
+    },
+    "%lld results" : {
+      "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Ergebnis"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Ergebnisse"
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld result"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld results"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld-bit PCM" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld Bit PCM"
+          }
+        }
+      }
+    },
+    "%lld%%" : {
+      "shouldTranslate" : false
+    },
+    "© 2026 Ronit Singh" : {
+      "shouldTranslate" : false
+    },
+    "⌘Q" : {
+      "shouldTranslate" : false
+    },
+    "0%" : {
+      "shouldTranslate" : false
+    },
+    "1x" : {
+      "shouldTranslate" : false
+    },
+    "2x" : {
+      "shouldTranslate" : false
+    },
+    "3x" : {
+      "shouldTranslate" : false
+    },
+    "4x" : {
+      "shouldTranslate" : false
+    },
+    "25%" : {
+      "shouldTranslate" : false
+    },
+    "50%" : {
+      "shouldTranslate" : false
+    },
+    "75%" : {
+      "shouldTranslate" : false
+    },
+    "100%" : {
+      "shouldTranslate" : false
+    },
+    "A fast swipe can now take the volume to full at once. Take care with headphones." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schnelles Streichen kann die Lautstärke jetzt sofort auf das Maximum setzen. Sei mit Kopfhörern vorsichtig."
+          }
+        }
+      }
+    },
+    "About" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Über"
+          }
+        }
+      }
+    },
+    "Access granted. The volume keys now control FineTune Neo." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zugriff erlaubt. Die Lautstärketasten steuern jetzt FineTune Neo."
+          }
+        }
+      }
+    },
+    "Acoustic" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Akustisch"
+          }
+        }
+      }
+    },
+    "Active Applications" : {
+      "shouldTranslate" : false
+    },
+    "Add to favorites" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zu Favoriten hinzufügen"
+          }
+        }
+      }
+    },
+    "Adds a second row for the microphone. Press arrow down to move into it. When you let go, the output and the microphone you picked are both applied." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ergänzt eine zweite Zeile für das Mikrofon, die du mit der Taste „Pfeil nach unten“ erreichst. Beim Loslassen werden die gewählte Ausgabe und das gewählte Mikrofon übernommen."
+          }
+        }
+      }
+    },
+    "Aggregate" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aggregat"
+          }
+        }
+      }
+    },
+    "Airplay" : {
+      "comment" : "Icon name for VoiceOver",
+      "extractionState" : "manual",
+      "shouldTranslate" : false
+    },
+    "AirPlay" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AirPlay"
+          }
+        }
+      }
+    },
+    "Airpod" : {
+      "comment" : "Icon name for VoiceOver",
+      "extractionState" : "manual",
+      "shouldTranslate" : false
+    },
+    "Airpods" : {
+      "comment" : "Icon name for VoiceOver",
+      "extractionState" : "manual",
+      "shouldTranslate" : false
+    },
+    "AirPods Pro" : {
+      "shouldTranslate" : false
+    },
+    "Alert Volume" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hinweislautstärke"
+          }
+        }
+      }
+    },
+    "Amp" : {
+      "comment" : "Icon name for VoiceOver",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verstärker"
+          }
+        }
+      }
+    },
+    "Another app keeps claiming the input. Select the built-in mic in that app." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eine andere App übernimmt immer wieder die Eingabe. Wähle in dieser App das integrierte Mikrofon."
+          }
+        }
+      }
+    },
+    "Antenna" : {
+      "comment" : "Icon name for VoiceOver",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Antenne"
+          }
+        }
+      }
+    },
+    "App Mute" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App stummschalten"
+          }
+        }
+      }
+    },
+    "App not controlled yet" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App noch nicht gesteuert"
+          }
+        }
+      }
+    },
+    "App Volume Down" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App leiser"
+          }
+        }
+      }
+    },
+    "App Volume Up" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App lauter"
+          }
+        }
+      }
+    },
+    "Appears" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Position"
+          }
+        }
+      }
+    },
+    "Apple Tv" : {
+      "comment" : "Icon name for VoiceOver",
+      "extractionState" : "manual",
+      "shouldTranslate" : false
+    },
+    "Apply this correction profile" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieses Korrekturprofil anwenden"
+          }
+        }
+      }
+    },
+    "Apps" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apps"
+          }
+        }
+      }
+    },
+    "At the Pointer" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Am Zeiger"
+          }
+        }
+      }
+    },
+    "Audio" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Audio"
+          }
+        }
+      }
+    },
+    "Audio capture access required" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zugriff auf Systemaudio erforderlich"
+          }
+        }
+      }
+    },
+    "Audio Device Disconnected" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Audiogerät getrennt"
+          }
+        }
+      }
+    },
+    "Audio Device Reconnected" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Audiogerät wieder verbunden"
+          }
+        }
+      }
+    },
+    "Audio Diagnostics" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Audio-Diagnose"
+          }
+        }
+      }
+    },
+    "Audio logs unavailable." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Audio-Protokolle nicht verfügbar."
+          }
+        }
+      }
+    },
+    "Auto-detected volume control: %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatisch erkannte Lautstärkeregelung: %@"
+          }
+        }
+      }
+    },
+    "Auto: %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auto: %@"
+          }
+        }
+      }
+    },
+    "AutoEQ correction" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AutoEQ-Korrektur"
+          }
+        }
+      }
+    },
+    "Automatic updates" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatische Updates"
+          }
+        }
+      }
+    },
+    "Bass Boost" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mehr Bass"
+          }
+        }
+      }
+    },
+    "Bass Cut" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weniger Bass"
+          }
+        }
+      }
+    },
+    "Beats" : {
+      "comment" : "Icon name for VoiceOver",
+      "extractionState" : "manual",
+      "shouldTranslate" : false
+    },
+    "Bluetooth" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bluetooth"
+          }
+        }
+      }
+    },
+    "Bluetooth Audio Quality" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bluetooth-Audioqualität"
+          }
+        }
+      }
+    },
+    "Bluetooth input guard is on — turn it off in Audio settings to change the input" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Bluetooth-Eingabeschutz ist aktiv. Schalte ihn in den Audio-Einstellungen aus, um die Eingabe zu wechseln."
+          }
+        }
+      }
+    },
+    "Bluetooth LE" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bluetooth LE"
+          }
+        }
+      }
+    },
+    "Bluetooth output dropped to %lld Hz — likely call mode. Select the built-in mic in your call app." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Bluetooth-Ausgabe läuft nur noch mit %lld Hz, wahrscheinlich im Anrufmodus. Wähle in der Anruf-App das integrierte Mikrofon."
+          }
+        }
+      }
+    },
+    "Boost low frequencies at low volume" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hebt tiefe Frequenzen bei geringer Lautstärke an"
+          }
+        }
+      }
+    },
+    "Buffer" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Puffer"
+          }
+        }
+      }
+    },
+    "Built on FineTune by Ronit Singh" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Basiert auf FineTune von Ronit Singh"
+          }
+        }
+      }
+    },
+    "Built-in" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Integriert"
+          }
+        }
+      }
+    },
+    "Cable" : {
+      "comment" : "Icon name for VoiceOver",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kabel"
+          }
+        }
+      }
+    },
+    "Call apps must also use the built-in mic. This guard never records audio and cannot stop an app from opening the Bluetooth mic, so it does not fully disable HFP/SCO. Turn it off to use FineTune Neo's regular input-lock rules." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auch Anruf-Apps müssen das integrierte Mikrofon nutzen. Diese Funktion nimmt keinen Ton auf und kann keine App daran hindern, das Bluetooth-Mikrofon zu öffnen. HFP/SCO wird also nicht vollständig verhindert. Schalte sie aus, damit wieder die normale Eingabesperre von FineTune Neo gilt."
+          }
+        }
+      }
+    },
+    "Cancel" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abbrechen"
+          }
+        }
+      }
+    },
+    "Cancel renaming preset" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Umbenennen der Voreinstellung abbrechen"
+          }
+        }
+      }
+    },
+    "Cancel saving preset" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sichern der Voreinstellung abbrechen"
+          }
+        }
+      }
+    },
+    "Cannot hide the default device" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Standardgerät kann nicht ausgeblendet werden"
+          }
+        }
+      }
+    },
+    "Car" : {
+      "comment" : "Icon name for VoiceOver",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auto"
+          }
+        }
+      }
+    },
+    "Cd" : {
+      "comment" : "Icon name for VoiceOver",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CD"
+          }
+        }
+      }
+    },
+    "Change icon" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Symbol ändern"
+          }
+        }
+      }
+    },
+    "Check Again" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erneut prüfen"
+          }
+        }
+      }
+    },
+    "Check for new versions automatically" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatisch nach neuen Versionen suchen"
+          }
+        }
+      }
+    },
+    "Check Now" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jetzt prüfen"
+          }
+        }
+      }
+    },
+    "Checked" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geprüft"
+          }
+        }
+      }
+    },
+    "Checking…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wird geprüft …"
+          }
+        }
+      }
+    },
+    "Checks the default output and recent audio logs. No audio is recorded." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prüft die Standardausgabe und aktuelle Audio-Protokolle. Es wird kein Ton aufgenommen."
+          }
+        }
+      }
+    },
+    "Classic" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klassisch"
+          }
+        }
+      }
+    },
+    "Classical" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klassik"
+          }
+        }
+      }
+    },
+    "Clear all volumes, EQ, and device routings" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Löscht alle Lautstärken, EQ-Einstellungen und Gerätezuordnungen"
+          }
+        }
+      }
+    },
+    "Clear search" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suche löschen"
+          }
+        }
+      }
+    },
+    "Close AutoEQ" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AutoEQ schließen"
+          }
+        }
+      }
+    },
+    "Close device inspector" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geräteinformationen schließen"
+          }
+        }
+      }
+    },
+    "Close Equalizer" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Equalizer schließen"
+          }
+        }
+      }
+    },
+    "Coarse (%@)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grob (%@)"
+          }
+        }
+      }
+    },
+    "Collapse device details" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gerätedetails ausblenden"
+          }
+        }
+      }
+    },
+    "Comfortable" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Komfortabel"
+          }
+        }
+      }
+    },
+    "Compact" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kompakt"
+          }
+        }
+      }
+    },
+    "Computers & Displays" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Computer & Monitore"
+          }
+        }
+      }
+    },
+    "Confirm rename" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Umbenennen bestätigen"
+          }
+        }
+      }
+    },
+    "Confirm rename preset" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Umbenennen der Voreinstellung bestätigen"
+          }
+        }
+      }
+    },
+    "Confirm save preset" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sichern der Voreinstellung bestätigen"
+          }
+        }
+      }
+    },
+    "Connect" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verbinden"
+          }
+        }
+      }
+    },
+    "Connect to %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mit %@ verbinden"
+          }
+        }
+      }
+    },
+    "Connecting to %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verbindung mit %@ wird hergestellt"
+          }
+        }
+      }
+    },
+    "Connection" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verbindung"
+          }
+        }
+      }
+    },
+    "Connection timed out" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeitüberschreitung"
+          }
+        }
+      }
+    },
+    "Connectors & Other" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anschlüsse & Sonstiges"
+          }
+        }
+      }
+    },
+    "Control monitor speaker volume over HDMI/DisplayPort. Disable if an external display goes dark when FineTune Neo launches." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Regelt die Lautstärke von Monitorlautsprechern über HDMI/DisplayPort. Schalte dies aus, wenn ein externer Monitor beim Start von FineTune Neo dunkel wird."
+          }
+        }
+      }
+    },
+    "Copied" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kopiert"
+          }
+        }
+      }
+    },
+    "Copy device ID" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geräte-ID kopieren"
+          }
+        }
+      }
+    },
+    "Copy Report" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bericht kopieren"
+          }
+        }
+      }
+    },
+    "Core Audio overload messages" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Überlastungsmeldungen von Core Audio"
+          }
+        }
+      }
+    },
+    "Correction" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Korrektur"
+          }
+        }
+      }
+    },
+    "Could not read profile — check file format" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Profil nicht lesbar, bitte Dateiformat prüfen"
+          }
+        }
+      }
+    },
+    "Could not switch to the built-in mic; check Sound settings" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wechsel zum integrierten Mikrofon nicht möglich. Prüfe die Toneinstellungen."
+          }
+        }
+      }
+    },
+    "Couldn't change sample rate. The device refused." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Gerät hat die neue Abtastrate abgelehnt."
+          }
+        }
+      }
+    },
+    "Couldn't connect" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine Verbindung"
+          }
+        }
+      }
+    },
+    "Current: %@" : {
+      "shouldTranslate" : false
+    },
+    "Custom" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eigene"
+          }
+        }
+      }
+    },
+    "Dark" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dunkel"
+          }
+        }
+      }
+    },
+    "Dark frosted glass background" : {
+      "shouldTranslate" : false
+    },
+    "Data" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Daten"
+          }
+        }
+      }
+    },
+    "DDC" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DDC"
+          }
+        }
+      }
+    },
+    "Deep" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deep"
+          }
+        }
+      }
+    },
+    "DEFAULT" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "STANDARD"
+          }
+        }
+      }
+    },
+    "Default Audio Device Changed" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Standardgerät für Audio geändert"
+          }
+        }
+      }
+    },
+    "Default device" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Standardgerät"
+          }
+        }
+      }
+    },
+    "Default input: %@ (pinned)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Standardeingabe: %@ (festgelegt)"
+          }
+        }
+      }
+    },
+    "Default output" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Standardausgabe"
+          }
+        }
+      }
+    },
+    "Default Output" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Standardausgabe"
+          }
+        }
+      }
+    },
+    "Default Volume" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Standardlautstärke"
+          }
+        }
+      }
+    },
+    "Delete preset" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voreinstellung löschen"
+          }
+        }
+      }
+    },
+    "Delete preset %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voreinstellung %@ löschen"
+          }
+        }
+      }
+    },
+    "Device" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gerät"
+          }
+        }
+      }
+    },
+    "Device Disconnect Alerts" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mitteilung bei Trennung"
+          }
+        }
+      }
+    },
+    "Device ID" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geräte-ID"
+          }
+        }
+      }
+    },
+    "Device ID copied" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geräte-ID kopiert"
+          }
+        }
+      }
+    },
+    "Device inspector" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geräteinformationen"
+          }
+        }
+      }
+    },
+    "Device name" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gerätename"
+          }
+        }
+      }
+    },
+    "Device names and log messages are left out." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ohne Gerätenamen und Protokolltexte. Der kopierte Bericht ist auf Englisch."
+          }
+        }
+      }
+    },
+    "Device Switcher" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geräteumschalter"
+          }
+        }
+      }
+    },
+    "Devices" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geräte"
+          }
+        }
+      }
+    },
+    "Devices in the Switcher" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geräte im Umschalter"
+          }
+        }
+      }
+    },
+    "Disconnect Outputs of Switched-Off Displays" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ausgaben ausgeschalteter Monitore trennen"
+          }
+        }
+      }
+    },
+    "Display" : {
+      "comment" : "Icon name for VoiceOver",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Monitor"
+          }
+        }
+      }
+    },
+    "DisplayPort" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DisplayPort"
+          }
+        }
+      }
+    },
+    "Displays" : {
+      "comment" : "Icon name for VoiceOver",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Monitore"
+          }
+        }
+      }
+    },
+    "Donate" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spenden"
+          }
+        }
+      }
+    },
+    "Donate to FineTune Neo" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Für FineTune Neo spenden"
+          }
+        }
+      }
+    },
+    "Done reordering" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ordnen beenden"
+          }
+        }
+      }
+    },
+    "Drag or type a number to set priority" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reihenfolge durch Ziehen oder Zahl ändern"
+          }
+        }
+      }
+    },
+    "Earbuds" : {
+      "comment" : "Icon name for VoiceOver",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In-Ear-Kopfhörer"
+          }
+        }
+      }
+    },
+    "Earpods" : {
+      "comment" : "Icon name for VoiceOver",
+      "extractionState" : "manual",
+      "shouldTranslate" : false
+    },
+    "Edit priority position" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Position in der Reihenfolge ändern"
+          }
+        }
+      }
+    },
+    "Edit volume percentage" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lautstärke in Prozent eingeben"
+          }
+        }
+      }
+    },
+    "Electronic" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elektronisch"
+          }
+        }
+      }
+    },
+    "Enable in System Settings → Privacy & Security → Screen & System Audio Recording" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktiviere ihn unter Systemeinstellungen → Datenschutz & Sicherheit → Aufnahme von Bildschirm & Systemaudio"
+          }
+        }
+      }
+    },
+    "EQ" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "EQ"
+          }
+        }
+      }
+    },
+    "EQ Card - Lifted" : {
+      "shouldTranslate" : false
+    },
+    "EQ Panel Content" : {
+      "shouldTranslate" : false
+    },
+    "Equalizer" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Equalizer"
+          }
+        }
+      }
+    },
+    "Expand device details" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gerätedetails einblenden"
+          }
+        }
+      }
+    },
+    "Expanded Content" : {
+      "shouldTranslate" : false
+    },
+    "Expanded detail content here" : {
+      "shouldTranslate" : false
+    },
+    "External Display" : {
+      "shouldTranslate" : false
+    },
+    "Extra-Fine (%@)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sehr fein (%@)"
+          }
+        }
+      }
+    },
+    "Failed to fetch catalog" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Katalog konnte nicht geladen werden"
+          }
+        }
+      }
+    },
+    "Failed to load %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ konnte nicht geladen werden"
+          }
+        }
+      }
+    },
+    "FAVORITES" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "FAVORITEN"
+          }
+        }
+      }
+    },
+    "Fine (%@)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fein (%@)"
+          }
+        }
+      }
+    },
+    "FineTune Fork is still open" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "FineTune Fork ist noch geöffnet"
+          }
+        }
+      }
+    },
+    "FineTune Neo" : {
+      "shouldTranslate" : false
+    },
+    "FineTune Neo is the same app under its new name. With both open, every app's sound would be processed twice." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "FineTune Neo ist dieselbe App unter neuem Namen. Sind beide geöffnet, wird der Ton jeder App doppelt verarbeitet."
+          }
+        }
+      }
+    },
+    "FineTune Neo needs Accessibility to intercept F10 / F11 / F12." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "FineTune Neo braucht Zugriff auf die Bedienungshilfen, um F10 / F11 / F12 zu nutzen."
+          }
+        }
+      }
+    },
+    "FineTune Neo replaces it and has taken over your settings. If you keep FineTune Fork, make sure the two never run at the same time." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "FineTune Neo ersetzt die App und hat deine Einstellungen übernommen. Wenn du FineTune Fork behältst, dürfen beide nicht gleichzeitig laufen."
+          }
+        }
+      }
+    },
+    "FineTune Neo Settings" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "FineTune Neo Einstellungen"
+          }
+        }
+      }
+    },
+    "Flat" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neutral"
+          }
+        }
+      }
+    },
+    "Following default: %@" : {
+      "shouldTranslate" : false
+    },
+    "Follows macOS default" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Folgt dem macOS-Standard"
+          }
+        }
+      }
+    },
+    "Fork © %@ adschfr" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fork © %@ adschfr"
+          }
+        }
+      }
+    },
+    "Format" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Format"
+          }
+        }
+      }
+    },
+    "Game" : {
+      "comment" : "Icon name for VoiceOver",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gamecontroller"
+          }
+        }
+      }
+    },
+    "General" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allgemein"
+          }
+        }
+      }
+    },
+    "GPL-3.0" : {
+      "shouldTranslate" : false
+    },
+    "Grant" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erlauben"
+          }
+        }
+      }
+    },
+    "Grant Access" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zugriff erlauben"
+          }
+        }
+      }
+    },
+    "Granted" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erlaubt"
+          }
+        }
+      }
+    },
+    "Guitar" : {
+      "comment" : "Icon name for VoiceOver",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gitarre"
+          }
+        }
+      }
+    },
+    "Hardware" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hardware"
+          }
+        }
+      }
+    },
+    "HDMI" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HDMI"
+          }
+        }
+      }
+    },
+    "Headphones" : {
+      "comment" : "Icon name for VoiceOver",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kopfhörer"
+          }
+        }
+      }
+    },
+    "Headphones & Earbuds" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kopfhörer"
+          }
+        }
+      }
+    },
+    "Headphones as output only" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kopfhörer nur als Ausgabe"
+          }
+        }
+      }
+    },
+    "Headset" : {
+      "comment" : "Icon name for VoiceOver",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Headset"
+          }
+        }
+      }
+    },
+    "Hearing" : {
+      "comment" : "Icon name for VoiceOver",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hörgerät"
+          }
+        }
+      }
+    },
+    "Hide %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ausblenden"
+          }
+        }
+      }
+    },
+    "Hide from main view" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In der Hauptansicht ausblenden"
+          }
+        }
+      }
+    },
+    "Hide from Paired" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In „Gekoppelt“ ausblenden"
+          }
+        }
+      }
+    },
+    "Hip-Hop" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hip-Hop"
+          }
+        }
+      }
+    },
+    "Homepod" : {
+      "comment" : "Icon name for VoiceOver",
+      "extractionState" : "manual",
+      "shouldTranslate" : false
+    },
+    "Hotkeys" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tastaturkurzbefehle"
+          }
+        }
+      }
+    },
+    "How FineTune Neo appears in your menu bar" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "So erscheint FineTune Neo in der Menüleiste"
+          }
+        }
+      }
+    },
+    "How much each keypress changes the volume. Applies to media keys, configured hotkeys, and arrow-key nav in the popup." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "So stark ändert jeder Tastendruck die Lautstärke. Gilt für Medientasten, eigene Kurzbefehle und die Pfeiltasten im Popup."
+          }
+        }
+      }
+    },
+    "How the volume indicator appears" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "So erscheint die Lautstärkeanzeige"
+          }
+        }
+      }
+    },
+    "However hard you swipe, the volume rises no faster than with the volume key held down." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auch bei kräftigem Streichen steigt die Lautstärke höchstens so schnell wie bei gedrückter Lautstärketaste."
+          }
+        }
+      }
+    },
+    "HUD Style" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stil der Anzeige"
+          }
+        }
+      }
+    },
+    "Hz" : {
+      "shouldTranslate" : false
+    },
+    "Icon Style" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Symbol"
+          }
+        }
+      }
+    },
+    "Ignore app" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App ignorieren"
+          }
+        }
+      }
+    },
+    "Ignored" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ignoriert"
+          }
+        }
+      }
+    },
+    "Imac" : {
+      "comment" : "Icon name for VoiceOver",
+      "extractionState" : "manual",
+      "shouldTranslate" : false
+    },
+    "Import custom profile" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eigenes Profil importieren"
+          }
+        }
+      }
+    },
+    "Import ParametricEQ.txt..." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ParametricEQ.txt importieren …"
+          }
+        }
+      }
+    },
+    "Imported" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importiert"
+          }
+        }
+      }
+    },
+    "In exclusive use by %@ (PID %@)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exklusiv genutzt von %1$@ (PID %2$@)"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "In exclusive use by %1$@ (PID %2$@)"
+          }
+        }
+      }
+    },
+    "In exclusive use by PID %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exklusiv genutzt von PID %@"
+          }
+        }
+      }
+    },
+    "In the Center of the Screen" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In der Bildschirmmitte"
+          }
+        }
+      }
+    },
+    "Initial volume for new apps" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anfangslautstärke für neue Apps"
+          }
+        }
+      }
+    },
+    "Input" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eingabe"
+          }
+        }
+      }
+    },
+    "Input contention detected — waiting for devices to settle" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Eingabe wechselt gerade mehrfach. Warten, bis sie stabil bleibt."
+          }
+        }
+      }
+    },
+    "Input Devices" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eingabegeräte"
+          }
+        }
+      }
+    },
+    "Invalid catalog data" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ungültige Katalogdaten"
+          }
+        }
+      }
+    },
+    "Ipad" : {
+      "comment" : "Icon name for VoiceOver",
+      "extractionState" : "manual",
+      "shouldTranslate" : false
+    },
+    "Iphone" : {
+      "comment" : "Icon name for VoiceOver",
+      "extractionState" : "manual",
+      "shouldTranslate" : false
+    },
+    "Jazz" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jazz"
+          }
+        }
+      }
+    },
+    "Keep" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Behalten"
+          }
+        }
+      }
+    },
+    "Knob" : {
+      "comment" : "Icon name for VoiceOver",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drehregler"
+          }
+        }
+      }
+    },
+    "Laptop" : {
+      "comment" : "Icon name for VoiceOver",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Laptop"
+          }
+        }
+      }
+    },
+    "Last 5 minutes across all outputs" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Letzte 5 Minuten, alle Ausgaben"
+          }
+        }
+      }
+    },
+    "Last checked" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Letzte Prüfung"
+          }
+        }
+      }
+    },
+    "Late Night" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nachts"
+          }
+        }
+      }
+    },
+    "Launch at Login" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bei der Anmeldung öffnen"
+          }
+        }
+      }
+    },
+    "Leave apps untouched while they use the microphone — fixes quiet call audio and echo. Not applied on outputs without hardware volume." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apps bleiben unverändert, solange sie das Mikrofon nutzen. Das behebt leise Anrufe und Echo. Gilt nicht für Ausgaben ohne Hardware-Lautstärke."
+          }
+        }
+      }
+    },
+    "Level Shown" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Angezeigte Lautstärke"
+          }
+        }
+      }
+    },
+    "Light" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hell"
+          }
+        }
+      }
+    },
+    "Limit How Fast Volume Rises" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anstieg der Lautstärke begrenzen"
+          }
+        }
+      }
+    },
+    "Listening" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hören"
+          }
+        }
+      }
+    },
+    "Loading headphone catalog..." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kopfhörerkatalog wird geladen …"
+          }
+        }
+      }
+    },
+    "Loading profile..." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Profil wird geladen …"
+          }
+        }
+      }
+    },
+    "Local report" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lokaler Bericht"
+          }
+        }
+      }
+    },
+    "Lock Input Device" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eingabegerät sperren"
+          }
+        }
+      }
+    },
+    "Log entries can overlap or be missing." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Protokolleinträge können sich überschneiden oder fehlen."
+          }
+        }
+      }
+    },
+    "Loudness" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Loudness"
+          }
+        }
+      }
+    },
+    "Loudness Compensation" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Loudness-Anpassung"
+          }
+        }
+      }
+    },
+    "Lower volume for the app playing audio" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verringert die Lautstärke der App, die Ton abspielt"
+          }
+        }
+      }
+    },
+    "Mac" : {
+      "comment" : "Icon name for VoiceOver",
+      "extractionState" : "manual",
+      "shouldTranslate" : false
+    },
+    "Macbook" : {
+      "comment" : "Icon name for VoiceOver",
+      "extractionState" : "manual",
+      "shouldTranslate" : false
+    },
+    "MacBook Pro Speakers" : {
+      "shouldTranslate" : false
+    },
+    "macOS starts the output, but no sound arrives. FineTune Neo uses the next output and returns as soon as it works. Reconnecting the display or restarting the Mac can help." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS startet die Ausgabe, es kommt aber kein Ton an. FineTune Neo nutzt die nächste Ausgabe und wechselt zurück, sobald diese wieder funktioniert. Es kann helfen, den Monitor neu zu verbinden oder den Mac neu zu starten."
+          }
+        }
+      }
+    },
+    "Make a newly connected output device the default" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein neu verbundenes Ausgabegerät wird zum Standard"
+          }
+        }
+      }
+    },
+    "Match macOS, or lock to Light or Dark" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wie macOS oder fest auf „Hell“ oder „Dunkel“"
+          }
+        }
+      }
+    },
+    "Media" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Medien"
+          }
+        }
+      }
+    },
+    "Media Keys" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Medientasten"
+          }
+        }
+      }
+    },
+    "Media Keys Control" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Steuerung mit Medientasten"
+          }
+        }
+      }
+    },
+    "Media keys offline" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Medientasten inaktiv"
+          }
+        }
+      }
+    },
+    "Media keys offline. Retry to reinstall the event tap." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Medientasten inaktiv. Versuche es erneut, um die Tastenabfrage wieder einzurichten."
+          }
+        }
+      }
+    },
+    "Megaphone" : {
+      "comment" : "Icon name for VoiceOver",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Megafon"
+          }
+        }
+      }
+    },
+    "Menu Bar" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Menüleiste"
+          }
+        }
+      }
+    },
+    "Mic" : {
+      "comment" : "Icon name for VoiceOver",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mikrofon"
+          }
+        }
+      }
+    },
+    "Microphones" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mikrofone"
+          }
+        }
+      }
+    },
+    "Mixer" : {
+      "comment" : "Icon name for VoiceOver",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mischpult"
+          }
+        }
+      }
+    },
+    "Mode: %@" : {
+      "shouldTranslate" : false
+    },
+    "Monitor Volume Control (DDC)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Monitorlautstärke steuern (DDC)"
+          }
+        }
+      }
+    },
+    "Move FineTune Fork to the Trash?" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "FineTune Fork in den Papierkorb legen?"
+          }
+        }
+      }
+    },
+    "Move to Trash" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In den Papierkorb legen"
+          }
+        }
+      }
+    },
+    "Movie" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Film"
+          }
+        }
+      }
+    },
+    "Multi" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mehrere"
+          }
+        }
+      }
+    },
+    "Multi · %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mehrere · %@"
+          }
+        }
+      }
+    },
+    "Music" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Musik"
+          }
+        }
+      }
+    },
+    "Mute" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ton aus"
+          }
+        }
+      }
+    },
+    "Mute microphone" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mikrofon aus"
+          }
+        }
+      }
+    },
+    "Mute or unmute the app playing audio" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schaltet den Ton der App, die gerade abspielt, aus oder ein"
+          }
+        }
+      }
+    },
+    "Muted" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stumm"
+          }
+        }
+      }
+    },
+    "My Presets" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Meine Voreinstellungen"
+          }
+        }
+      }
+    },
+    "Name" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Name"
+          }
+        }
+      }
+    },
+    "Neo + Device" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neo + Gerät"
+          }
+        }
+      }
+    },
+    "Neo can’t check audio capture access on this system." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neo kann den Zugriff auf Systemaudio auf diesem System nicht prüfen."
+          }
+        }
+      }
+    },
+    "Network error: %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Netzwerkfehler: %@"
+          }
+        }
+      }
+    },
+    "No apps playing audio" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine App spielt Ton ab"
+          }
+        }
+      }
+    },
+    "No correction active" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine Korrektur aktiv"
+          }
+        }
+      }
+    },
+    "No correction active. Search or pick a favorite below." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine Korrektur aktiv. Suche oder wähle unten einen Favoriten."
+          }
+        }
+      }
+    },
+    "No Input" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine Eingabe"
+          }
+        }
+      }
+    },
+    "No matching icons" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine passenden Symbole"
+          }
+        }
+      }
+    },
+    "No Output" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine Ausgabe"
+          }
+        }
+      }
+    },
+    "No profiles found" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine Profile gefunden"
+          }
+        }
+      }
+    },
+    "none" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "kein Gerät"
+          }
+        }
+      }
+    },
+    "None" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine"
+          }
+        }
+      }
+    },
+    "None connected" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine verbunden"
+          }
+        }
+      }
+    },
+    "Normal (%@)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Normal (%@)"
+          }
+        }
+      }
+    },
+    "Not available in multi mode" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nicht verfügbar bei „Mehrere“"
+          }
+        }
+      }
+    },
+    "Not controlled by FineTune Neo" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nicht von FineTune Neo gesteuert"
+          }
+        }
+      }
+    },
+    "Off" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aus"
+          }
+        }
+      }
+    },
+    "Off — normal input selection restored" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aus, die normale Eingabeauswahl gilt wieder"
+          }
+        }
+      }
+    },
+    "On" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein"
+          }
+        }
+      }
+    },
+    "Open %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ öffnen"
+          }
+        }
+      }
+    },
+    "Open device inspector" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geräteinformationen öffnen"
+          }
+        }
+      }
+    },
+    "Open FineTune Neo Settings" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einstellungen öffnen"
+          }
+        }
+      }
+    },
+    "Open System Settings" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Systemeinstellungen öffnen"
+          }
+        }
+      }
+    },
+    "Open the original FineTune on GitHub" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Original von FineTune auf GitHub öffnen"
+          }
+        }
+      }
+    },
+    "Open this window from anywhere" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öffnet dieses Fenster aus jeder App"
+          }
+        }
+      }
+    },
+    "Opens a switcher for your outputs and microphones. Hold the modifier keys, press the key again to move on, and let go to switch. One quick press takes you back to the output you used before." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öffnet einen Umschalter für Ausgaben und Mikrofone. Halte die Sondertasten gedrückt, drücke die Taste erneut, um weiterzugehen, und lass los, um zu wechseln. Kurzes Drücken bringt dich zur vorigen Ausgabe zurück."
+          }
+        }
+      }
+    },
+    "Opens file picker for ParametricEQ.txt files" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öffnet die Dateiauswahl für ParametricEQ.txt-Dateien"
+          }
+        }
+      }
+    },
+    "Opens in the middle of the screen you are working on." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öffnet sich in der Mitte des Bildschirms, an dem du arbeitest."
+          }
+        }
+      }
+    },
+    "Opens where the pointer is, and stays fully on screen even in a corner." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öffnet sich am Zeiger und bleibt auch in einer Ecke vollständig sichtbar."
+          }
+        }
+      }
+    },
+    "Output" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ausgabe"
+          }
+        }
+      }
+    },
+    "Output and Input" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ausgabe und Eingabe"
+          }
+        }
+      }
+    },
+    "Output Devices" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ausgabegeräte"
+          }
+        }
+      }
+    },
+    "OUTPUT DEVICES" : {
+      "shouldTranslate" : false
+    },
+    "Outputs" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ausgaben"
+          }
+        }
+      }
+    },
+    "Paired" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gekoppelt"
+          }
+        }
+      }
+    },
+    "Piano" : {
+      "comment" : "Icon name for VoiceOver",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klavier"
+          }
+        }
+      }
+    },
+    "Pick the output and input at the pointer. Hold the modifier keys, press again to move on, let go to switch" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ausgabe und Eingabe am Zeiger wählen. Sondertasten halten, zum Weitergehen erneut drücken, zum Wechseln loslassen."
+          }
+        }
+      }
+    },
+    "Pin app" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App anheften"
+          }
+        }
+      }
+    },
+    "Pin App" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App anheften"
+          }
+        }
+      }
+    },
+    "Pinned" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Angeheftet"
+          }
+        }
+      }
+    },
+    "Pins the default input to the built-in microphone so Bluetooth stays on the high-quality A2DP link" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Legt das integrierte Mikrofon als Standardeingabe fest, damit Bluetooth bei der hochwertigen A2DP-Verbindung bleibt"
+          }
+        }
+      }
+    },
+    "Playing" : {
+      "shouldTranslate" : false
+    },
+    "Podcast" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Podcast"
+          }
+        }
+      }
+    },
+    "Pop" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pop"
+          }
+        }
+      }
+    },
+    "Popup Size" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Popup-Größe"
+          }
+        }
+      }
+    },
+    "Preamp" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vorverstärkung"
+          }
+        }
+      }
+    },
+    "Preset" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voreinstellung"
+          }
+        }
+      }
+    },
+    "Preset name" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Name"
+          }
+        }
+      }
+    },
+    "Prevent auto-switching when devices connect" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verhindert den automatischen Wechsel, wenn Geräte verbunden werden"
+          }
+        }
+      }
+    },
+    "Primary" : {
+      "shouldTranslate" : false
+    },
+    "Projector" : {
+      "comment" : "Icon name for VoiceOver",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Projektor"
+          }
+        }
+      }
+    },
+    "Protection unavailable: no built-in microphone" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schutz nicht verfügbar, kein integriertes Mikrofon vorhanden"
+          }
+        }
+      }
+    },
+    "Quit" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beenden"
+          }
+        }
+      }
+    },
+    "Quit FineTune Fork" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "FineTune Fork beenden"
+          }
+        }
+      }
+    },
+    "Quit FineTune Neo" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "FineTune Neo beenden"
+          }
+        }
+      }
+    },
+    "Quit FineTune Neo (⌘Q)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "FineTune Neo beenden (⌘Q)"
+          }
+        }
+      }
+    },
+    "R&B" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "R&B"
+          }
+        }
+      }
+    },
+    "Radio" : {
+      "comment" : "Icon name for VoiceOver",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Radio"
+          }
+        }
+      }
+    },
+    "Raise volume for the app playing audio" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erhöht die Lautstärke der App, die Ton abspielt"
+          }
+        }
+      }
+    },
+    "Receiver" : {
+      "comment" : "Icon name for VoiceOver",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Receiver"
+          }
+        }
+      }
+    },
+    "Registers FineTune Neo in the Accessibility list and opens System Settings." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trägt FineTune Neo in die Liste der Bedienungshilfen ein und öffnet die Systemeinstellungen."
+          }
+        }
+      }
+    },
+    "Reinstalls the media-key event tap." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Richtet die Abfrage der Medientasten neu ein."
+          }
+        }
+      }
+    },
+    "Remove correction profile" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Korrekturprofil entfernen"
+          }
+        }
+      }
+    },
+    "Remove from favorites" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aus Favoriten entfernen"
+          }
+        }
+      }
+    },
+    "Rename current preset" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktuelle Voreinstellung umbenennen"
+          }
+        }
+      }
+    },
+    "Rename preset" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voreinstellung umbenennen"
+          }
+        }
+      }
+    },
+    "Reorder devices" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geräte ordnen"
+          }
+        }
+      }
+    },
+    "Requested switch to %@; waiting for confirmation" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wechsel zu %@ angefordert, warten auf Bestätigung"
+          }
+        }
+      }
+    },
+    "Reset" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zurücksetzen"
+          }
+        }
+      }
+    },
+    "Reset All Settings" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle Einstellungen zurücksetzen"
+          }
+        }
+      }
+    },
+    "Reset all settings?" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle Einstellungen zurücksetzen?"
+          }
+        }
+      }
+    },
+    "Reset name" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Namen zurücksetzen"
+          }
+        }
+      }
+    },
+    "Reset to \"%@\"" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auf „%@“ zurücksetzen"
+          }
+        }
+      }
+    },
+    "Restore Default" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Standard wiederherstellen"
+          }
+        }
+      }
+    },
+    "Retry" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erneut versuchen"
+          }
+        }
+      }
+    },
+    "Returns to no correction state" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schaltet die Korrektur ab"
+          }
+        }
+      }
+    },
+    "Reverse Scroll Direction" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scrollrichtung umkehren"
+          }
+        }
+      }
+    },
+    "Rock" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rock"
+          }
+        }
+      }
+    },
+    "Run Check" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prüfen"
+          }
+        }
+      }
+    },
+    "Sample content goes here" : {
+      "shouldTranslate" : false
+    },
+    "Sample rate" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abtastrate"
+          }
+        }
+      }
+    },
+    "Sample rate: %@. Activate to change." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abtastrate: %@. Zum Ändern aktivieren."
+          }
+        }
+      }
+    },
+    "Save current EQ as preset" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "EQ als Voreinstellung sichern"
+          }
+        }
+      }
+    },
+    "Save current EQ curve as a new preset" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktuelle EQ-Kurve als neue Voreinstellung sichern"
+          }
+        }
+      }
+    },
+    "Save preset" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voreinstellung sichern"
+          }
+        }
+      }
+    },
+    "Scroll down to turn the volume up, instead of scrolling up." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nach unten statt nach oben scrollen, um die Lautstärke zu erhöhen"
+          }
+        }
+      }
+    },
+    "Scroll over the menu bar icon to change the volume of the current output. The scroll has to start on the icon." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scrolle über dem Symbol in der Menüleiste, um die Lautstärke der aktuellen Ausgabe zu ändern. Die Bewegung muss auf dem Symbol beginnen."
+          }
+        }
+      }
+    },
+    "Scroll to Change Volume" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lautstärke durch Scrollen ändern"
+          }
+        }
+      }
+    },
+    "Search headphones" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kopfhörer suchen"
+          }
+        }
+      }
+    },
+    "Search headphones..." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kopfhörer suchen …"
+          }
+        }
+      }
+    },
+    "Search icons" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Symbole suchen"
+          }
+        }
+      }
+    },
+    "Search or pick a favorite below" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suche oder wähle unten einen Favoriten"
+          }
+        }
+      }
+    },
+    "Secondary" : {
+      "shouldTranslate" : false
+    },
+    "Secondary information" : {
+      "shouldTranslate" : false
+    },
+    "Select" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auswählen"
+          }
+        }
+      }
+    },
+    "Select an AutoEQ ParametricEQ.txt file" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wähle eine ParametricEQ.txt-Datei von AutoEQ aus"
+          }
+        }
+      }
+    },
+    "Select input device" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eingabegerät auswählen"
+          }
+        }
+      }
+    },
+    "Selected" : {
+      "shouldTranslate" : false
+    },
+    "Selected: %@" : {
+      "shouldTranslate" : false
+    },
+    "Selected: %lld devices" : {
+      "shouldTranslate" : false
+    },
+    "Set as default" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Als Standard festlegen"
+          }
+        }
+      }
+    },
+    "Settings" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einstellungen"
+          }
+        }
+      }
+    },
+    "Shortcuts" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kurzbefehle"
+          }
+        }
+      }
+    },
+    "Show %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ einblenden"
+          }
+        }
+      }
+    },
+    "Show FineTune Neo's volume indicator for media keys and volume hotkeys" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anzeige von FineTune Neo bei Medientasten und Kurzbefehlen für die Lautstärke einblenden"
+          }
+        }
+      }
+    },
+    "Show in main view" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In der Hauptansicht einblenden"
+          }
+        }
+      }
+    },
+    "Show in Paired" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In „Gekoppelt“ einblenden"
+          }
+        }
+      }
+    },
+    "Show Microphones" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mikrofone anzeigen"
+          }
+        }
+      }
+    },
+    "Show notification when an audio device disconnects" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mitteilung anzeigen, wenn ein Audiogerät getrennt wird"
+          }
+        }
+      }
+    },
+    "Show or hide the menu bar popup" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blendet das Popup in der Menüleiste ein oder aus"
+          }
+        }
+      }
+    },
+    "Show the output volume, microphone volume, or both in the menu bar." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lautstärke der Ausgabe, des Mikrofons oder beides in der Menüleiste anzeigen"
+          }
+        }
+      }
+    },
+    "Showing %lld of %lld results" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld von %2$lld Ergebnissen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Showing %1$lld of %2$lld results"
+          }
+        }
+      }
+    },
+    "Single" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einzeln"
+          }
+        }
+      }
+    },
+    "Skip Apps on Calls" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apps bei Anrufen auslassen"
+          }
+        }
+      }
+    },
+    "Skipped cycles in Neo" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ausgelassene Zyklen in Neo"
+          }
+        }
+      }
+    },
+    "Skipped cycles in other processes" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ausgelassene Zyklen in anderen Prozessen"
+          }
+        }
+      }
+    },
+    "Small Speakers" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kleine Lautsprecher"
+          }
+        }
+      }
+    },
+    "Smaller fits more on screen; larger leaves more breathing room." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klein zeigt mehr auf einmal, groß lässt mehr Abstand."
+          }
+        }
+      }
+    },
+    "Software" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Software"
+          }
+        }
+      }
+    },
+    "Software Updates" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Softwareupdates"
+          }
+        }
+      }
+    },
+    "Spacious" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geräumig"
+          }
+        }
+      }
+    },
+    "Speaker" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lautsprecher"
+          }
+        }
+      }
+    },
+    "Speakers" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lautsprecher"
+          }
+        }
+      }
+    },
+    "Speech" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sprache"
+          }
+        }
+      }
+    },
+    "Spoken Word" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gesprochenes"
+          }
+        }
+      }
+    },
+    "Spotify" : {
+      "shouldTranslate" : false
+    },
+    "Star on GitHub" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stern auf GitHub vergeben"
+          }
+        }
+      }
+    },
+    "Start FineTune Neo when you log in" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "FineTune Neo startet, wenn du dich anmeldest"
+          }
+        }
+      }
+    },
+    "Stop ignoring" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nicht mehr ignorieren"
+          }
+        }
+      }
+    },
+    "Suggested" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vorgeschlagen"
+          }
+        }
+      }
+    },
+    "Switch Audio Device" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Audiogerät wechseln"
+          }
+        }
+      }
+    },
+    "Switch to New Output Devices" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zu neuen Ausgabegeräten wechseln"
+          }
+        }
+      }
+    },
+    "System" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "System"
+          }
+        }
+      }
+    },
+    "System Audio" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Systemaudio"
+          }
+        }
+      }
+    },
+    "System Sounds" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Systemtöne"
+          }
+        }
+      }
+    },
+    "Tahoe" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tahoe"
+          }
+        }
+      }
+    },
+    "Tape" : {
+      "comment" : "Icon name for VoiceOver",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tonband"
+          }
+        }
+      }
+    },
+    "Tertiary" : {
+      "shouldTranslate" : false
+    },
+    "Test Component" : {
+      "shouldTranslate" : false
+    },
+    "The system disabled FineTune Neo's event tap, usually after a sleep/wake cycle or a main-thread stall. Retry to reinstall it." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das System hat die Tastenabfrage von FineTune Neo deaktiviert, meist nach dem Ruhezustand oder wenn die App kurz nicht reagiert hat. Versuche es erneut, um sie wieder einzurichten."
+          }
+        }
+      }
+    },
+    "Theme" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erscheinungsbild"
+          }
+        }
+      }
+    },
+    "This cannot be undone." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dies kann nicht widerrufen werden."
+          }
+        }
+      }
+    },
+    "Thunderbolt" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thunderbolt"
+          }
+        }
+      }
+    },
+    "Toggle FineTune Neo Popup" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Popup ein- oder ausblenden"
+          }
+        }
+      }
+    },
+    "Transport" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verbindung"
+          }
+        }
+      }
+    },
+    "Treat a TV or monitor as disconnected while its screen is disabled in macOS, even if the cable stays plugged in" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Behandelt einen Fernseher oder Monitor als getrennt, solange er in macOS deaktiviert ist, auch wenn das Kabel eingesteckt bleibt"
+          }
+        }
+      }
+    },
+    "Treble Boost" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mehr Höhen"
+          }
+        }
+      }
+    },
+    "Tuning" : {
+      "comment" : "Icon name for VoiceOver",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stimmgabel"
+          }
+        }
+      }
+    },
+    "Turn on Bluetooth to connect devices" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktiviere Bluetooth, um Geräte zu verbinden"
+          }
+        }
+      }
+    },
+    "Turn on only if the volume slider doesn't work. FineTune Neo remembers this for each device." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nur einschalten, wenn der Lautstärkeregler nicht funktioniert. FineTune Neo merkt sich das für jedes Gerät."
+          }
+        }
+      }
+    },
+    "Tv" : {
+      "comment" : "Icon name for VoiceOver",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fernseher"
+          }
+        }
+      }
+    },
+    "Type to search headphones" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tippe, um Kopfhörer zu suchen"
+          }
+        }
+      }
+    },
+    "Unavailable" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nicht verfügbar"
+          }
+        }
+      }
+    },
+    "Unknown" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unbekannt"
+          }
+        }
+      }
+    },
+    "Unknown device" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unbekanntes Gerät"
+          }
+        }
+      }
+    },
+    "Unmute" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ton ein"
+          }
+        }
+      }
+    },
+    "Unmute microphone" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mikrofon ein"
+          }
+        }
+      }
+    },
+    "Unmuted" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ton ein"
+          }
+        }
+      }
+    },
+    "Unpin app" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App lösen"
+          }
+        }
+      }
+    },
+    "Unpin App" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App lösen"
+          }
+        }
+      }
+    },
+    "Unselected" : {
+      "shouldTranslate" : false
+    },
+    "Untick what you never switch to. The device in use is always shown, and devices hidden in FineTune Neo stay hidden here too." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entferne das Häkchen bei Geräten, zu denen du nie wechselst. Das aktive Gerät wird immer angezeigt. In FineTune Neo ausgeblendete Geräte bleiben auch hier ausgeblendet."
+          }
+        }
+      }
+    },
+    "Update Available" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Update verfügbar"
+          }
+        }
+      }
+    },
+    "Update to %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auf %@ aktualisieren"
+          }
+        }
+      }
+    },
+    "Update to %@ available" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Update auf %@ verfügbar"
+          }
+        }
+      }
+    },
+    "Updates" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Updates"
+          }
+        }
+      }
+    },
+    "USB" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "USB"
+          }
+        }
+      }
+    },
+    "Use F11/F12 (or volume keys) to control FineTune Neo" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "FineTune Neo mit F11/F12 oder den Lautstärketasten steuern"
+          }
+        }
+      }
+    },
+    "Use FineTune Neo's software volume" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lautstärke über FineTune Neo regeln"
+          }
+        }
+      }
+    },
+    "Utility" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allgemein"
+          }
+        }
+      }
+    },
+    "Version %@ · %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Version %1$@ · %2$@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Version %1$@ · %2$@"
+          }
+        }
+      }
+    },
+    "Version %@ · Never checked" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Version %@ · Noch nie geprüft"
+          }
+        }
+      }
+    },
+    "Version %@ (%@)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Version %1$@ (%2$@)"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Version %1$@ (%2$@)"
+          }
+        }
+      }
+    },
+    "Version %@. Click to see what's new." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Version %@. Klicke, um die Neuerungen zu sehen."
+          }
+        }
+      }
+    },
+    "Virtual" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Virtuell"
+          }
+        }
+      }
+    },
+    "Vision" : {
+      "comment" : "Icon name for VoiceOver",
+      "extractionState" : "manual",
+      "shouldTranslate" : false
+    },
+    "Vocal Clarity" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klare Stimmen"
+          }
+        }
+      }
+    },
+    "Volume" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lautstärke"
+          }
+        }
+      }
+    },
+    "Volume %lld percent" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lautstärke %lld Prozent"
+          }
+        }
+      }
+    },
+    "Volume boost %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verstärkung %@"
+          }
+        }
+      }
+    },
+    "Volume boost: %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verstärkung: %@"
+          }
+        }
+      }
+    },
+    "Volume for alerts and notifications" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lautstärke für Hinweise und Mitteilungen"
+          }
+        }
+      }
+    },
+    "Volume HUD" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lautstärkeanzeige"
+          }
+        }
+      }
+    },
+    "Volume Step" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lautstärkeschritte"
+          }
+        }
+      }
+    },
+    "Volume:" : {
+      "shouldTranslate" : false
+    },
+    "Waiting for audio devices" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Warten auf Audiogeräte"
+          }
+        }
+      }
+    },
+    "Waveform" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wellenform"
+          }
+        }
+      }
+    },
+    "Webcam" : {
+      "comment" : "Icon name for VoiceOver",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Webcam"
+          }
+        }
+      }
+    },
+    "Where alerts and effects play" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wo Hinweistöne und Toneffekte abgespielt werden"
+          }
+        }
+      }
+    },
+    "Wireless" : {
+      "comment" : "Icon name for VoiceOver",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drahtlos"
+          }
+        }
+      }
+    },
+    "Zoom" : {
+      "shouldTranslate" : false
+    }
+  },
+  "version" : "1.0"
+}

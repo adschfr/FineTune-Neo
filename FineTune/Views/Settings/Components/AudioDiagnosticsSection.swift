@@ -53,10 +53,10 @@ struct AudioDiagnosticsSection: View {
 
     private func reportDetails(_ result: AudioDiagnostics) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            reportRow("Default output", value: result.deviceName ?? "Unavailable")
-            reportRow("Connection", value: result.transport.displayLabel)
-            reportRow("Sample rate", value: result.rateLabel)
-            reportRow("Buffer", value: result.bufferLabel)
+            reportRow("Default output", value: result.deviceName ?? String(localized: "Unavailable"))
+            reportRow("Connection", value: String(localized: result.transport.displayLabel))
+            reportRow("Sample rate", value: result.rateLabel())
+            reportRow("Buffer", value: result.bufferLabel())
             reportRow("Checked", value: result.date.formatted(date: .abbreviated, time: .standard))
             Text(result.versionLine)
                 .font(.caption)
@@ -81,7 +81,7 @@ struct AudioDiagnosticsSection: View {
         .padding(.vertical, 12)
     }
 
-    private func reportRow(_ label: String, value: String) -> some View {
+    private func reportRow(_ label: LocalizedStringResource, value: String) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 16) {
             Text(label)
             Spacer(minLength: 0)

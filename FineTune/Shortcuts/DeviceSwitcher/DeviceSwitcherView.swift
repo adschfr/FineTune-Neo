@@ -45,7 +45,7 @@ struct DeviceSwitcherView: View {
         }
     }
 
-    private func row(_ row: DeviceSwitcherModel.Row, title: String, fallbackSymbol: String) -> some View {
+    private func row(_ row: DeviceSwitcherModel.Row, title: LocalizedStringResource, fallbackSymbol: String) -> some View {
         let model = state.model
         return VStack(alignment: .leading, spacing: 4) {
             Text(title)

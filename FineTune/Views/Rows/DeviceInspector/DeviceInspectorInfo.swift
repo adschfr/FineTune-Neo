@@ -30,13 +30,11 @@ nonisolated struct DeviceInspectorInfo: Equatable {
 
 nonisolated extension DeviceInspectorInfo {
     /// "48 kHz" for integer kilohertz, "44.1 kHz" otherwise.
-    static func formatSampleRate(_ rate: Double) -> String {
+    static func formatSampleRate(_ rate: Double, locale: Locale = .current) -> String {
         guard rate > 0 else { return "—" }
         let khz = rate / 1000
-        if khz == floor(khz) {
-            return String(format: "%.0f kHz", khz)
-        }
-        return String(format: "%.1f kHz", khz)
+        let digits = khz == floor(khz) ? 0 : 1
+        return khz.formatted(.number.grouping(.never).precision(.fractionLength(digits)).locale(locale)) + " kHz"
     }
 
     /// "24-bit PCM" for linear PCM streams; nil for non-LPCM or zero bit depth
@@ -45,7 +43,7 @@ nonisolated extension DeviceInspectorInfo {
         guard let asbd else { return nil }
         guard asbd.mFormatID == kAudioFormatLinearPCM else { return nil }
         guard asbd.mBitsPerChannel > 0 else { return nil }
-        return "\(asbd.mBitsPerChannel)-bit PCM"
+        return String(localized: "\(Int(asbd.mBitsPerChannel))-bit PCM")
     }
 
     /// Human-readable hog-mode owner string for the inline row.
@@ -53,9 +51,9 @@ nonisolated extension DeviceInspectorInfo {
     static func formatHogModeOwner(_ owner: pid_t, processName: String?) -> String? {
         guard owner > 0, owner != getpid() else { return nil }
         if let processName, !processName.isEmpty {
-            return "In exclusive use by \(processName) (PID \(owner))"
+            return String(localized: "In exclusive use by \(processName) (PID \(String(owner)))")
         }
-        return "In exclusive use by PID \(owner)"
+        return String(localized: "In exclusive use by PID \(String(owner))")
     }
 }
 

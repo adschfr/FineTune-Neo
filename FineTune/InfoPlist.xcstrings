@@ -1,0 +1,52 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "CFBundleDisplayName" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "FineTune Neo"
+          }
+        }
+      },
+      "shouldTranslate" : false
+    },
+    "NSAudioCaptureUsageDescription" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "FineTune Neo needs access to control volume levels for individual applications."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "FineTune Neo braucht diesen Zugriff, um die Lautstärke einzelner Apps zu regeln."
+          }
+        }
+      }
+    },
+    "NSBluetoothAlwaysUsageDescription" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "FineTune Neo uses Bluetooth to connect paired audio devices from the menu bar."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "FineTune Neo nutzt Bluetooth, um gekoppelte Audiogeräte aus der Menüleiste zu verbinden."
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

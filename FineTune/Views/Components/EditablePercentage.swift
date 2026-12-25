@@ -57,7 +57,7 @@ struct EditablePercentage: View {
                     .foregroundStyle(textColor)
             } else {
                 // Display mode: tappable percentage
-                Text("\(percentage)%")
+                Text((Double(percentage) / 100).formatted(.percent))
                     .font(DesignTokens.Typography.percentage)
                     .foregroundStyle(isHovered ? DesignTokens.Colors.textPrimary : textColor)
             }

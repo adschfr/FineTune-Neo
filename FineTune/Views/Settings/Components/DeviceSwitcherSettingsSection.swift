@@ -18,11 +18,11 @@ struct DeviceSwitcherSettingsSection<Recorder: View>: View {
     let inputs: [AudioDevice]
     @ViewBuilder let recorder: () -> Recorder
 
-    static var howItWorks: String {
+    static var howItWorks: LocalizedStringResource {
         "Opens a switcher for your outputs and microphones. Hold the modifier keys, press the key again to move on, and let go to switch. One quick press takes you back to the output you used before."
     }
 
-    static func positionNote(_ position: DeviceSwitcherPosition) -> String {
+    static func positionNote(_ position: DeviceSwitcherPosition) -> LocalizedStringResource {
         switch position {
         case .pointer: "Opens where the pointer is, and stays fully on screen even in a corner."
         case .center: "Opens in the middle of the screen you are working on."
@@ -119,7 +119,7 @@ struct DeviceSwitcherSettingsSection<Recorder: View>: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private func column(_ title: String, entries: [Entry], excluded: Binding<[String: String]>) -> some View {
+    private func column(_ title: LocalizedStringResource, entries: [Entry], excluded: Binding<[String: String]>) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(title)
                 .font(.system(size: 11, weight: .semibold))
@@ -140,7 +140,7 @@ struct DeviceSwitcherSettingsSection<Recorder: View>: View {
                         }
                     }
                 )) {
-                    Text(entry.isConnected ? entry.name : "\(entry.name) (not connected)")
+                    Text(entry.isConnected ? entry.name : String(localized: "\(entry.name) (not connected)"))
                         .font(.system(size: 12))
                         .foregroundStyle(entry.isConnected ? .primary : .secondary)
                         .lineLimit(1)

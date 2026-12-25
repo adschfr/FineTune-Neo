@@ -14,7 +14,7 @@ enum ShortcutAction: String, CaseIterable, Codable, Sendable {
     case switchAudioDevice
     case openSettings
 
-    var displayName: String {
+    var displayName: LocalizedStringResource {
         switch self {
         case .togglePopup: "Toggle FineTune Neo Popup"
         case .targetAppVolumeUp: "App Volume Up"

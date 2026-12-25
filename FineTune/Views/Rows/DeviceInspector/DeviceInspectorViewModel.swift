@@ -61,7 +61,7 @@ final class DeviceInspectorViewModel {
             refresh()
         } catch {
             Self.logger.debug("Sample rate write refused: \(String(describing: error))")
-            sampleRateError = "Couldn't change sample rate. The device refused."
+            sampleRateError = String(localized: "Couldn't change sample rate. The device refused.")
             scheduleErrorClear()
         }
     }
@@ -88,7 +88,7 @@ final class DeviceInspectorViewModel {
         let hogOwner = deviceID.readHogModeOwner()
 
         return DeviceInspectorInfo(
-            transportLabel: transportType.displayLabel,
+            transportLabel: String(localized: transportType.displayLabel),
             sampleRate: sampleRate,
             availableSampleRates: available,
             sampleRateSettable: settable,

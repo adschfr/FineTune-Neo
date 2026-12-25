@@ -1,6 +1,5 @@
 // FineTune/Views/Settings/Tabs/ShortcutsTab.swift
 import SwiftUI
-import KeyboardShortcuts
 
 @MainActor
 struct ShortcutsTab: View {
@@ -35,11 +34,7 @@ struct ShortcutsTab: View {
             outputs: audioEngine.prioritySortedOutputDevices.filter { !settings.isOutputDeviceHidden($0.uid) },
             inputs: audioEngine.prioritySortedInputDevices.filter { !settings.isInputDeviceHidden($0.uid) }
         ) {
-            KeyboardShortcuts.Recorder(
-                for: shortcutsRegistry.name(for: .switchAudioDevice),
-                onChange: shortcutsRegistry.recordCallback(for: .switchAudioDevice)
-            )
-            .shortcutValidation(shortcutsRegistry.validation(for: .switchAudioDevice))
+            ShortcutRecorder(action: .switchAudioDevice, registry: shortcutsRegistry)
         }
     }
 
@@ -130,17 +125,13 @@ struct ShortcutsTab: View {
                     action.displayName,
                     description: description(for: action)
                 ) {
-                    KeyboardShortcuts.Recorder(
-                        for: shortcutsRegistry.name(for: action),
-                        onChange: shortcutsRegistry.recordCallback(for: action)
-                    )
-                    .shortcutValidation(shortcutsRegistry.validation(for: action))
+                    ShortcutRecorder(action: action, registry: shortcutsRegistry)
                 }
             }
         }
     }
 
-    private func description(for action: ShortcutAction) -> String {
+    private func description(for action: ShortcutAction) -> LocalizedStringResource {
         switch action {
         case .togglePopup: "Show or hide the menu bar popup"
         case .targetAppVolumeUp: "Raise volume for the app playing audio"

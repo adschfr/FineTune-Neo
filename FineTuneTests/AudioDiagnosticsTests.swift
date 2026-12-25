@@ -46,7 +46,7 @@ struct AudioDiagnosticsTests {
         #expect(result.report.contains("1970-01-01T00:00:00Z"))
         #expect(result.report.contains("Connection: DisplayPort"))
         #expect(!result.report.contains("Default output:"))
-        #expect(result.rateLabel == "44.1 kHz")
+        #expect(result.rateLabel() == "44.1 kHz")
         #expect(result.report.contains("Sample rate: 44.1 kHz"))
     }
 

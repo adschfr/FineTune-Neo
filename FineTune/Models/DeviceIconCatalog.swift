@@ -10,9 +10,9 @@ enum DeviceIconCatalog {
     }
 
     struct Category: Identifiable {
-        let name: String
+        let name: LocalizedStringResource
         let entries: [Entry]
-        var id: String { name }
+        var id: String { name.key }
     }
 
     static let categories: [Category] = [
@@ -122,6 +122,13 @@ enum DeviceIconCatalog {
         entryBySymbol[symbol]
     }
 
+    /// The first keyword, for VoiceOver. The compiler does not see these keys, so the catalog
+    /// lists them as manual entries.
+    static func spokenName(for symbol: String) -> String {
+        guard let keyword = entry(for: symbol)?.keywords.first else { return symbol }
+        return String(localized: String.LocalizationValue(keyword.capitalized))
+    }
+
     /// An empty or whitespace-only query returns the full catalog.
     static func matching(_ query: String) -> [Entry] {
         let q = query.trimmingCharacters(in: .whitespaces).lowercased()
@@ -129,6 +136,7 @@ enum DeviceIconCatalog {
         return allEntries.filter { entry in
             entry.symbol.lowercased().contains(q)
                 || entry.keywords.contains { $0.lowercased().contains(q) }
+                || spokenName(for: entry.symbol).lowercased().contains(q)
         }
     }
 

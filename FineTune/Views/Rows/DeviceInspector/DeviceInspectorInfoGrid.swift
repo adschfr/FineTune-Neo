@@ -60,7 +60,7 @@ struct DeviceInspectorInfoGrid: View {
     }
 
     @ViewBuilder
-    private func labelCell(_ text: String) -> some View {
+    private func labelCell(_ text: LocalizedStringResource) -> some View {
         Text(text)
             .font(DesignTokens.Typography.pickerText)
             .foregroundStyle(DesignTokens.Colors.textSecondary)

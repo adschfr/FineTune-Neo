@@ -17,8 +17,8 @@ enum EQPickerSection: Identifiable, Hashable {
 
     var title: String {
         switch self {
-        case .myPresets: return "My Presets"
-        case .builtIn(let cat): return cat.rawValue
+        case .myPresets: return String(localized: "My Presets")
+        case .builtIn(let cat): return cat.name
         }
     }
 }
@@ -94,11 +94,11 @@ struct EQPresetPicker: View {
             sectionTitle: { $0.title },
             selectedItem: selectedItem,
             maxHeight: 320,
-            width: 100,
+            width: 140,
             popoverWidth: 170,
             onSelect: handleSelect
         ) { selected in
-            Text(selected?.name ?? "Custom")
+            Text(selected?.name ?? String(localized: "Custom"))
         } itemContent: { item, isSelected in
             if item.isUserPreset {
                 UserPresetItemView(

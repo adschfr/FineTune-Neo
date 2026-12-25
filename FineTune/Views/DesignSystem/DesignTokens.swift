@@ -436,7 +436,7 @@ enum DesignTokens {
         static let sliderMinWidth: CGFloat = 120
 
         /// Percentage text width (fixed to prevent layout shift)
-        static let percentageWidth: CGFloat = 40
+        static let percentageWidth: CGFloat = 44
 
         // MARK: VU Meter
 

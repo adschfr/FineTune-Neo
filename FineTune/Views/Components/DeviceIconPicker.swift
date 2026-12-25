@@ -81,7 +81,7 @@ struct DeviceIconPicker: View {
     }
 
     @ViewBuilder
-    private func gridSection(title: String, symbols: [String], highlighted: String?) -> some View {
+    private func gridSection(title: LocalizedStringResource, symbols: [String], highlighted: String?) -> some View {
         SectionHeader(title: title)
             .frame(maxWidth: .infinity, alignment: .leading)
         grid(symbols: symbols, highlighted: highlighted)
@@ -192,7 +192,7 @@ private struct IconCell: View {
         .onHover { isHovered = $0 }
         .animation(DesignTokens.Animation.hover, value: isHovered)
         .help(symbol)
-        .accessibilityLabel(DeviceIconCatalog.entry(for: symbol)?.keywords.first?.capitalized ?? symbol)
+        .accessibilityLabel(DeviceIconCatalog.spokenName(for: symbol))
     }
 
     private var fill: Color {

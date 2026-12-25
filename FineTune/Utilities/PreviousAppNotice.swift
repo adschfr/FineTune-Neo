@@ -78,19 +78,19 @@ enum PreviousAppNotice {
 
     private static func askToQuit() -> Bool {
         let alert = NSAlert()
-        alert.messageText = "FineTune Fork is still open"
-        alert.informativeText = "FineTune Neo is the same app under its new name. With both open, every app's sound would be processed twice."
-        alert.addButton(withTitle: "Quit FineTune Fork")
-        alert.addButton(withTitle: "Quit FineTune Neo")
+        alert.messageText = String(localized: "FineTune Fork is still open")
+        alert.informativeText = String(localized: "FineTune Neo is the same app under its new name. With both open, every app's sound would be processed twice.")
+        alert.addButton(withTitle: String(localized: "Quit FineTune Fork"))
+        alert.addButton(withTitle: String(localized: "Quit FineTune Neo"))
         return alert.runModal() == .alertFirstButtonReturn
     }
 
     private static func offerRemoval() -> Bool {
         let alert = NSAlert()
-        alert.messageText = "Move FineTune Fork to the Trash?"
-        alert.informativeText = "FineTune Neo replaces it and has taken over your settings. If you keep FineTune Fork, make sure the two never run at the same time."
-        alert.addButton(withTitle: "Move to Trash")
-        alert.addButton(withTitle: "Keep")
+        alert.messageText = String(localized: "Move FineTune Fork to the Trash?")
+        alert.informativeText = String(localized: "FineTune Neo replaces it and has taken over your settings. If you keep FineTune Fork, make sure the two never run at the same time.")
+        alert.addButton(withTitle: String(localized: "Move to Trash"))
+        alert.addButton(withTitle: String(localized: "Keep"))
         return alert.runModal() == .alertFirstButtonReturn
     }
 

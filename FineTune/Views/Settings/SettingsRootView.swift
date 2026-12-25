@@ -89,6 +89,6 @@ struct SettingsRootView: View {
         }
         .preferredColorScheme(settings.appSettings.appearance.swiftUIColorScheme)
         .background(WindowAppearanceBridge(appearance: settings.appSettings.appearance.nsAppearance))
-        .background(WindowTitleBridge(title: "FineTune Neo Settings"))
+        .background(WindowTitleBridge(title: String(localized: "FineTune Neo Settings")))
     }
 }

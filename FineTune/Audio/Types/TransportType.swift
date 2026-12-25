@@ -48,7 +48,7 @@ nonisolated enum TransportType: Sendable, Hashable, CustomStringConvertible {
         }
     }
 
-    var displayLabel: String {
+    var displayLabel: LocalizedStringResource {
         switch self {
         case .builtIn:     return "Built-in"
         case .usb:         return "USB"
