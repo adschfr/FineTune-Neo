@@ -8,6 +8,8 @@ struct VUMeter: View {
     var isMuted: Bool = false
 
     @State private var peakLevel: Float = 0
+    // A task started on a loud frame must see the level after the hold.
+    @State private var latestLevel: Float = 0
     @State private var decayTask: Task<Void, Never>?
 
     private let barCount = DesignTokens.Dimensions.vuMeterBarCount
@@ -25,7 +27,12 @@ struct VUMeter: View {
             }
         }
         .frame(width: 10, height: DesignTokens.Dimensions.rowContentHeight - 4)
+        .onAppear {
+            latestLevel = level
+            peakLevel = level
+        }
         .onChange(of: level) { _, newLevel in
+            latestLevel = newLevel
             if newLevel > peakLevel {
                 peakLevel = newLevel
                 scheduleDecay()
@@ -48,13 +55,14 @@ struct VUMeter: View {
             // Decay ~24dB over 2.8 seconds (BBC PPM standard)
             // At 30fps: ~84 frames, decay rate ≈ 0.012 per frame
             let decayRate: Float = 0.012
-            while !Task.isCancelled, peakLevel > level {
+            while !Task.isCancelled, peakLevel > latestLevel {
                 try? await Task.sleep(for: .seconds(1.0 / 30.0))
                 guard !Task.isCancelled else { return }
                 withAnimation(DesignTokens.Animation.vuMeterLevel) {
-                    peakLevel = max(level, peakLevel - decayRate)
+                    peakLevel = max(latestLevel, peakLevel - decayRate)
                 }
             }
+            if !Task.isCancelled { decayTask = nil }
         }
     }
 
