@@ -114,7 +114,8 @@ BODY="$(awk -v version="$VERSION" -v display="$NOTES_VERSION" -v previous="$PREV
         if (older) {
             print "<details class=\"past\"><summary>" escape($2) " " stamp "</summary>"
         } else {
-            print "<header><h1>" escape(display) "</h1>"
+            # Sparkle focuses the first focusable element. The heading keeps the page at the top.
+            print "<header><h1" (web ? "" : " tabindex=\"0\"") ">" escape(display) "</h1>"
             if (stamp != "") print stamp
             count = split("10 20 12 35 50 21 59 96 55 33 66 95 54 30 17 45 31 15 8 19 9", heights, " ")
             print "<div aria-hidden=\"true\" class=\"bars\">"

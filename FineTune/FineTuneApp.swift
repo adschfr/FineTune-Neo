@@ -9,6 +9,16 @@ private let logger = Logger(subsystem: Bundle.main.bundleIdentifier ?? "com.fine
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDelegate {
     var audioEngine: AudioEngine?
+    /// Set once the updater runs. A click on a notification can launch the app and arrive first.
+    var openUpdate: (() -> Void)? {
+        didSet { if updateRequested { showUpdate() } }
+    }
+    private var updateRequested = false
+
+    func showUpdate() {
+        updateRequested = openUpdate == nil
+        openUpdate?()
+    }
 
     func application(_ application: NSApplication, open urls: [URL]) {
         guard let audioEngine = audioEngine else {
@@ -27,6 +37,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
     ) {
         completionHandler([.banner])
+    }
+
+    nonisolated func userNotificationCenter(
+        _ center: UNUserNotificationCenter,
+        didReceive response: UNNotificationResponse,
+        withCompletionHandler completionHandler: @escaping () -> Void
+    ) {
+        if response.notification.request.identifier == UpdateReminder.notificationID,
+           response.actionIdentifier == UNNotificationDefaultActionIdentifier {
+            Task { @MainActor in self.showUpdate() }
+        }
+        completionHandler()
     }
 
     /// LSUIElement agent — closing the Settings window must not terminate the app.
@@ -97,6 +119,7 @@ struct FineTuneApp: App {
         .task {
             // Idempotent: subsequent task runs (popup re-open) are no-ops inside start().
             shortcutsRegistry.start()
+            appDelegate.openUpdate = { [updateManager] in updateManager.checkForUpdates() }
         }
     }
 

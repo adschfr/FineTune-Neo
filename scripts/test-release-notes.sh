@@ -33,7 +33,7 @@ MARKDOWN
 ./scripts/release-notes.sh Unreleased 1 > sparkle
 ./scripts/release-notes.sh Unreleased 1 web > web
 for file in sparkle web; do
-    grep -q '<h1>2026.12.3</h1>' "$file"
+    grep -Eq '<h1[^>]*>2026.12.3</h1>' "$file"
     grep -q 'Test &amp; check' "$file"
     grep -q '<code>&lt;audio&gt;</code>' "$file"
     grep -q 'for="old">Before' "$file"
@@ -41,6 +41,7 @@ for file in sparkle web; do
     grep -q 'Earlier release' "$file"
     if grep -Eq 'Older notes|<!--' "$file"; then exit 1; fi
 done
+grep -q '<h1 tabindex="0">' sparkle
 if grep -Eiq '<script|<img|<iframe| src=|url\(https?://' sparkle; then exit 1; fi
 grep -q '<script>' web
 grep -q 'audio-report-2026.12.3.png' web

@@ -126,6 +126,14 @@ struct MenuBarPopupView: View {
                 }
                 Spacer()
                 HStack(spacing: 2) {
+                    if let version = updateManager.availableVersion, !isEditingDevicePriority {
+                        HeaderButton(
+                            title: "Update to \(version)",
+                            symbol: "arrow.down.circle.fill",
+                            tint: DesignTokens.Colors.accentPrimary,
+                            action: showUpdate
+                        )
+                    }
                     HeaderButton(
                         title: isEditingDevicePriority ? "Done reordering" : "Reorder devices",
                         symbol: isEditingDevicePriority ? "checkmark" : "pencil",
@@ -282,6 +290,7 @@ struct MenuBarPopupView: View {
         let title: String
         let symbol: String
         var active = false
+        var tint = DesignTokens.Colors.interactiveDefault
         let action: () -> Void
         @State private var hovered = false
 
@@ -290,7 +299,7 @@ struct MenuBarPopupView: View {
                 Image(systemName: symbol)
                     .font(.system(size: 12, weight: active ? .bold : .regular))
                     .symbolRenderingMode(.hierarchical)
-                    .foregroundStyle(active ? DesignTokens.Colors.accentPrimary : DesignTokens.Colors.interactiveDefault)
+                    .foregroundStyle(active ? DesignTokens.Colors.accentPrimary : tint)
                     .frame(width: 28, height: 28)
                     .background {
                         if active {
@@ -348,6 +357,11 @@ struct MenuBarPopupView: View {
         } else {
             NSApp.keyWindow?.resignKey()
         }
+    }
+
+    private func showUpdate() {
+        NSApp.keyWindow?.resignKey()
+        updateManager.checkForUpdates()
     }
 
     private func openSettingsWindow() {

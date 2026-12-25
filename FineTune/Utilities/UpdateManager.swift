@@ -7,18 +7,24 @@ import os
 /// Manages app updates via Sparkle
 @MainActor
 final class UpdateManager: NSObject, ObservableObject {
+    /// The version of an update found in the background, until the user has dealt with it.
+    @Published private(set) var availableVersion: String?
+
+    private let reminder: UpdateReminder
     private let updaterController: SPUStandardUpdaterController
     private let logger = Logger(subsystem: Bundle.main.bundleIdentifier ?? "com.finetuneapp.FineTune", category: "UpdateManager")
 
-
     override init() {
         // Create the updater controller without auto-starting (prevents popup on launch)
+        let reminder = UpdateReminder()
+        self.reminder = reminder
         updaterController = SPUStandardUpdaterController(
             startingUpdater: false,
             updaterDelegate: nil,
-            userDriverDelegate: nil
+            userDriverDelegate: reminder
         )
         super.init()
+        reminder.onChange = { [weak self] in self?.availableVersion = $0 }
 
         // FineTune Neo has a feed and a signing key of its own (Info.plist), so an update
         // can only ever be a FineTune Neo release. Whether it checks on its own is the
@@ -31,7 +37,7 @@ final class UpdateManager: NSObject, ObservableObject {
         }
     }
 
-    /// Check for updates manually
+    /// Check for updates manually. Brings an update that was already found to the front.
     func checkForUpdates() {
         updaterController.checkForUpdates(nil)
     }
