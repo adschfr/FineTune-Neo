@@ -2,6 +2,30 @@
 
 FineTune Neo versions follow YEAR.MONTH.N: the year and month of the release, then a running number within that month starting at 0. The current version is in [VERSION](VERSION). Until 2026.11.1 the app was called FineTune Fork. Its first release was 1.9.0-fork.1, based on FineTune 1.9.0 by Ronit Singh.
 
+## Unreleased
+
+I’ve fixed two issues with the level meters next to your apps. The peak marker could get stuck, and the meters were using CPU even before you opened the pop-up.
+
+### Fixed
+
+#### App level meters
+
+After a loud sound, the peak marker could stay near the top even when the app went quiet. It now drops back down.
+
+### Performance
+
+#### Level meters after launch
+
+After launch, Neo kept updating the level meters in the background until you had opened and closed the pop-up once. They now start when you open it, which lowers CPU use while audio is playing.
+
+#### Playback status
+
+When the app list changes, Neo reuses the playback status it just read from macOS, saving a second check for each app.
+
+---
+
+Thank you for using FineTune Neo and for sharing your feedback this year. Merry Christmas and happy holidays. I wish you all the best for 2027.
+
 ## 2026.12.3 (2026-12-20)
 
 You can now drag a device by its name. I’ve also added a way to check for audio problems even if the sound is fine again by the time you open Settings. If you heard the volume feedback sound twice on your MacBook speakers after updating to macOS 27.3, that’s fixed too.

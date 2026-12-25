@@ -24,7 +24,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/popup-dark.png">
-    <img src="assets/popup-light.png" alt="The FineTune Neo pop-up with four outputs and their volumes, a paired speaker, and two apps with their own volume, one of them with its EQ open" width="440">
+    <img src="assets/popup-light.png" alt="Music is pinned in FineTune Neo with its EQ open. Music plays through AirPods Pro and Safari through the living room TV." width="440">
   </picture>
 </p>
 
@@ -164,6 +164,7 @@ This needs Xcode. It builds a Release, installs it as `/Applications/FineTune Ne
 
 ## Known issues
 
+- **Multi can bypass software volume and mute.** When an app plays through several outputs at once, an output that uses software volume ignores its volume and mute in Neo and plays at the app's volume. This can also happen when a selected TV reconnects. Choose **Single** for that app to keep the output's volume and mute in effect.
 - **Screen recordings with system audio contain the sound twice**, which makes it sound tinny or hollow. Recorders capture each app's audio before Neo mutes it at the output, plus Neo's processed copy. While recording, quit FineTune Neo or ignore the app you record (edit mode, eye icon). On a TV or monitor without its own volume control, an ignored app plays at full volume. Details in [CHANGELOG.md](CHANGELOG.md).
 - **AirPods can take the sound back.** With AirPods in your ears, macOS sometimes moves the sound back to them right after you pick another output in Neo, or when playback starts again after a pause. That's the system's automatic switching, which doesn't count a choice made in Neo as yours. I'm looking into it.
 
