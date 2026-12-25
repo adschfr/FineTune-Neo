@@ -64,6 +64,9 @@ private struct Fixture {
     /// Publishes the app list the way AudioProcessMonitor does after a change.
     func publish(_ apps: [AudioApp]) {
         processMonitor.activeApps = apps
+        processMonitor.playingPIDsAtRefresh = Set(
+            apps.filter { !running.ids.isDisjoint(with: $0.processObjectIDs) }.map(\.id))
+        defer { processMonitor.playingPIDsAtRefresh = nil }
         processMonitor.onAppsChanged?(apps)
     }
 }
@@ -173,12 +176,14 @@ private func stayIdle(_ fix: Fixture, _ app: AudioApp, for seconds: TimeInterval
 @Suite("AudioEngine tap lifecycle: suspend, resume, process updates, recreate")
 @MainActor
 struct AudioEngineTapLifecycleTests {
-    @Test("An app change reads each playing process once")
+    @Test("An app change uses the monitor's playback snapshot, later reads are live")
     func playbackReads() throws {
         let fix = makeFixture()
         let (one, _, two, _) = try startTwoApps(fix)
         fix.running.reads = 0
         fix.publish([one, two])
+        #expect(fix.running.reads == 0)
+        #expect(fix.engine.apps.map(\.id) == [one.id, two.id])
         #expect(fix.running.reads == 2)
     }
 

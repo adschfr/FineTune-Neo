@@ -459,8 +459,9 @@ final class AudioEngine {
         processMonitor.onAppsChanged = { [weak self] apps in
             // First, so a suspended tap resumes before anything slower runs
             guard let self else { return }
-            let playing = self.apps
-            self.syncTapsWithProcessState(playing: Set(playing.map(\.id)))
+            let playingIDs = self.processMonitor.playingPIDsAtRefresh ?? Set(self.apps.map(\.id))
+            let playing = apps.filter { playingIDs.contains($0.id) }
+            self.syncTapsWithProcessState(playing: playingIDs)
             self.releaseCallPassthroughTaps()
             self.applyPersistedSettings(to: playing)
             self.scheduleStaleCleanup()

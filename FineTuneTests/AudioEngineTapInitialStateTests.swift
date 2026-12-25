@@ -115,6 +115,7 @@ final class RecordingProcessTapController: ProcessTapControlling {
 
 @MainActor
 final class StubProcessMonitor: AudioProcessMonitoring {
+    var playingPIDsAtRefresh: Set<pid_t>?
     var activeApps: [AudioApp] = []
     var onAppsChanged: (([AudioApp]) -> Void)?
     func start() {}

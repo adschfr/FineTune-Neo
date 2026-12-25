@@ -24,6 +24,8 @@ final class AudioProcessMonitor: AudioProcessMonitoring {
     /// `isRunning` state, making old == new and defeating the change detection.
     private var previousFingerprints: Set<AppFingerprint> = []
 
+    @ObservationIgnored private(set) var playingPIDsAtRefresh: Set<pid_t>?
+
     private let logger = Logger(subsystem: Bundle.main.bundleIdentifier ?? "FineTune", category: "AudioProcessMonitor")
 
     /// Bundle ID prefixes for system daemons that should be filtered from the apps list
@@ -356,7 +358,13 @@ final class AudioProcessMonitor: AudioProcessMonitoring {
                 // equal. Views filter this list by the running state, so a change of it
                 // has to reach them as well.
                 withMutation(keyPath: \.activeApps) {}
-                onAppsChanged?(activeApps)
+                if let onAppsChanged {
+                    // A nested refresh must restore the outer callback’s snapshot.
+                    let previous = playingPIDsAtRefresh
+                    playingPIDsAtRefresh = Set(newSet.lazy.compactMap { $0.hasRunningProcess ? $0.pid : nil })
+                    defer { playingPIDsAtRefresh = previous }
+                    onAppsChanged(sorted)
+                }
             }
 
         } catch {
