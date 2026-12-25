@@ -4,7 +4,17 @@ FineTune Neo versions follow YEAR.MONTH.N: the year and month of the release, th
 
 ## 2026.12.4 (2026-12-25)
 
-I’ve fixed a few issues with the level meters next to your apps. The peak marker could get stuck, and the meters were using CPU even before you opened the pop-up. Updates are also harder to miss now.
+Neo now speaks German, and a new shortcut lets you send an app’s sound as a voice message. I’ve also fixed a few issues with the level meters next to your apps, and updates are harder to miss.
+
+### Added
+
+#### German
+
+Neo is now available in German. It follows your Mac’s language. To change it only for Neo, open System Settings → General → Language & Region → Applications.
+
+#### Share App Audio
+
+A new shortcut plays an app on a virtual audio device as well and uses that device as your microphone. You keep hearing the app while you record its sound, for example as a voice message. Press the shortcut again to switch back. This needs a virtual audio device such as BlackHole, which is not part of Neo. You can set it up in Settings → Shortcuts.
 
 ### Improved
 
