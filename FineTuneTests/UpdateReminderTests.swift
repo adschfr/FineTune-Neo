@@ -6,8 +6,8 @@ import Testing
 @MainActor
 @Suite("Update reminder")
 struct UpdateReminderTests {
-    @Test("An update found in the background is announced until its session ends")
-    func announcesAndClears() {
+    @Test("An update found in the background is announced and stays marked until it is skipped")
+    func announcesAndStaysMarked() {
         var versions: [String?] = []
         var posted: [String] = []
         var withdrawn: [String] = []
@@ -17,14 +17,36 @@ struct UpdateReminderTests {
         )
         reminder.onChange = { versions.append($0) }
 
-        reminder.updateFound(version: "2026.12.5")
+        reminder.updateFound(version: "2026.12.5", inBackground: true)
         #expect(versions == ["2026.12.5"])
         #expect(posted == ["update-available: Version 2026.12.5. Click to see what's new."])
         #expect(withdrawn.isEmpty)
 
         reminder.standardUserDriverWillFinishUpdateSession()
-        #expect(versions == ["2026.12.5", nil])
+        reminder.userChose(.dismiss)
+        #expect(versions == ["2026.12.5"])
         #expect(withdrawn == ["update-available"])
+
+        reminder.userChose(.skip)
+        #expect(versions == ["2026.12.5", nil])
+    }
+
+    @Test("An update found by hand is marked without a notification")
+    func marksWithoutNotification() {
+        var versions: [String?] = []
+        var posted = 0
+        let reminder = UpdateReminder(post: { _, _, _ in posted += 1 }, withdraw: { _ in })
+        reminder.onChange = { versions.append($0) }
+        reminder.updateFound(version: "2026.12.5", inBackground: false)
+        #expect(versions == ["2026.12.5"])
+        #expect(posted == 0)
+    }
+
+    @Test("Sparkle finds the updater callbacks")
+    func implementsUpdaterCallbacks() {
+        let reminder = UpdateReminder(post: { _, _, _ in }, withdraw: { _ in })
+        #expect(reminder.responds(to: NSSelectorFromString("updater:userDidMakeChoice:forUpdate:state:")))
+        #expect(reminder.responds(to: NSSelectorFromString("updaterDidNotFindUpdate:")))
     }
 
     @Test("A click that arrives before the updater opens the update once it runs")

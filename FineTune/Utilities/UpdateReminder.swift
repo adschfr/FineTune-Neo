@@ -6,7 +6,7 @@ import UserNotifications
 /// Announces updates found by a scheduled check. In a menu bar app Sparkle would open its
 /// window behind the others, so the window waits until the user asks for it.
 @MainActor
-final class UpdateReminder: NSObject, SPUStandardUserDriverDelegate {
+final class UpdateReminder: NSObject, SPUStandardUserDriverDelegate, SPUUpdaterDelegate {
     nonisolated static let notificationID = "update-available"
 
     var onChange: (String?) -> Void = { _ in }
@@ -24,8 +24,9 @@ final class UpdateReminder: NSObject, SPUStandardUserDriverDelegate {
         self.withdraw = withdraw
     }
 
-    func updateFound(version: String) {
+    func updateFound(version: String, inBackground: Bool) {
         onChange(version)
+        guard inBackground else { return }
         post(Self.notificationID, "Update Available", "Version \(version). Click to see what's new.")
     }
 
@@ -46,8 +47,7 @@ final class UpdateReminder: NSObject, SPUStandardUserDriverDelegate {
         forUpdate update: SUAppcastItem,
         state: SPUUserUpdateState
     ) {
-        guard !handleShowingUpdate else { return }
-        updateFound(version: update.displayVersionString)
+        updateFound(version: update.displayVersionString, inBackground: !handleShowingUpdate)
     }
 
     func standardUserDriverDidReceiveUserAttention(forUpdate update: SUAppcastItem) {
@@ -56,6 +56,25 @@ final class UpdateReminder: NSObject, SPUStandardUserDriverDelegate {
 
     func standardUserDriverWillFinishUpdateSession() {
         withdraw(Self.notificationID)
+    }
+
+    // MARK: - SPUUpdaterDelegate
+
+    /// "Remind Me Later" keeps the update marked, "Skip This Version" does not.
+    func updater(
+        _ updater: SPUUpdater,
+        userDidMake choice: SPUUserUpdateChoice,
+        forUpdate updateItem: SUAppcastItem,
+        state: SPUUserUpdateState
+    ) {
+        userChose(choice)
+    }
+
+    func userChose(_ choice: SPUUserUpdateChoice) {
+        if choice == .skip { onChange(nil) }
+    }
+
+    func updaterDidNotFindUpdate(_ updater: SPUUpdater) {
         onChange(nil)
     }
 }

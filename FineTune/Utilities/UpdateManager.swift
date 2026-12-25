@@ -7,7 +7,7 @@ import os
 /// Manages app updates via Sparkle
 @MainActor
 final class UpdateManager: NSObject, ObservableObject {
-    /// The version of an update found in the background, until the user has dealt with it.
+    /// The version of an available update, until the user installs or skips it.
     @Published private(set) var availableVersion: String?
 
     private let reminder: UpdateReminder
@@ -20,7 +20,7 @@ final class UpdateManager: NSObject, ObservableObject {
         self.reminder = reminder
         updaterController = SPUStandardUpdaterController(
             startingUpdater: false,
-            updaterDelegate: nil,
+            updaterDelegate: reminder,
             userDriverDelegate: reminder
         )
         super.init()

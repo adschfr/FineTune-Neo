@@ -121,6 +121,7 @@ struct FineTuneApp: App {
             shortcutsRegistry.start()
             appDelegate.openUpdate = { [updateManager] in updateManager.checkForUpdates() }
         }
+        .onReceive(updateManager.$availableVersion) { iconCoordinator.showUpdate($0) }
     }
 
     init() {

@@ -21,6 +21,7 @@ final class MenuBarIconCoordinator: MediaKeyIconFlashing {
     private var flashActiveSymbol: String?
     private var lastObservedDeviceID: AudioDeviceID?
     private var appliedState: MenuBarIconState?
+    private var availableVersion: String?
     private var started = false
 
     init(
@@ -50,6 +51,13 @@ final class MenuBarIconCoordinator: MediaKeyIconFlashing {
         flashWorkItem = nil
         cachedButton = nil
         appliedState = nil
+    }
+
+    /// Marks the icon while an update is available. nil removes the mark.
+    func showUpdate(_ version: String?) {
+        availableVersion = version
+        guard let button = resolveButton() else { return }
+        MenuBarUpdateBadge.update(on: button, version: version)
     }
 
     /// Media keys flash the device icon, except where the icon itself shows the level that
@@ -140,6 +148,7 @@ final class MenuBarIconCoordinator: MediaKeyIconFlashing {
         }
         button.image = image
         appliedState = state
+        MenuBarUpdateBadge.update(on: button, version: availableVersion)
     }
 
     private func attemptInitialApply(retriesLeft: Int) {
