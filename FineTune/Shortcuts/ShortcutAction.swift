@@ -12,6 +12,7 @@ enum ShortcutAction: String, CaseIterable, Codable, Sendable {
     case targetAppVolumeDown = "frontmostAppVolumeDown"
     case targetAppMuteToggle = "frontmostAppMuteToggle"
     case switchAudioDevice
+    case shareAppAudio
     case openSettings
 
     var displayName: LocalizedStringResource {
@@ -21,6 +22,7 @@ enum ShortcutAction: String, CaseIterable, Codable, Sendable {
         case .targetAppVolumeDown: "App Volume Down"
         case .targetAppMuteToggle: "App Mute"
         case .switchAudioDevice: "Switch Audio Device"
+        case .shareAppAudio: "Share App Audio"
         case .openSettings: "Open FineTune Neo Settings"
         }
     }
@@ -32,7 +34,7 @@ enum ShortcutAction: String, CaseIterable, Codable, Sendable {
         switch self {
         case .targetAppVolumeUp, .targetAppVolumeDown: true
         // The switcher moves on with each press of its own; a held key must not race through it.
-        case .togglePopup, .targetAppMuteToggle, .switchAudioDevice, .openSettings: false
+        case .togglePopup, .targetAppMuteToggle, .switchAudioDevice, .shareAppAudio, .openSettings: false
         }
     }
 }

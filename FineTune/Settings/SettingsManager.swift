@@ -81,6 +81,9 @@ nonisolated struct AppSettings: Codable, Equatable {
     /// not connected can still be listed and brought back.
     var deviceSwitcherExcludedOutputs: [String: String] = [:]
     var deviceSwitcherExcludedInputs: [String: String] = [:]
+    var appAudioShareDeviceUID: String?
+    /// Set while an app's audio is shared.
+    var appAudioShare: AppAudioShareRecord?
 
     // Appearance
     var appearance: AppearancePreference = .system  // Follow system appearance, or lock light/dark
@@ -123,6 +126,8 @@ nonisolated struct AppSettings: Codable, Equatable {
         deviceSwitcherShowsInputs = try c.decodeIfPresent(Bool.self, forKey: .deviceSwitcherShowsInputs) ?? true
         deviceSwitcherExcludedOutputs = try c.decodeIfPresent([String: String].self, forKey: .deviceSwitcherExcludedOutputs) ?? [:]
         deviceSwitcherExcludedInputs = try c.decodeIfPresent([String: String].self, forKey: .deviceSwitcherExcludedInputs) ?? [:]
+        appAudioShareDeviceUID = try c.decodeIfPresent(String.self, forKey: .appAudioShareDeviceUID)
+        appAudioShare = (try? c.decodeIfPresent(AppAudioShareRecord.self, forKey: .appAudioShare)) ?? nil
         appearance = try c.decodeIfPresent(AppearancePreference.self, forKey: .appearance) ?? .system
         popupSize = try c.decodeIfPresent(MenuBarPopupSize.self, forKey: .popupSize) ?? .comfortable
     }

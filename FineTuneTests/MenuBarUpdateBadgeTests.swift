@@ -22,6 +22,17 @@ struct MenuBarUpdateBadgeTests {
         #expect(button.toolTip == nil)
     }
 
+    @Test("While an app is shared the dot is red and says so")
+    func sharingComesFirst() throws {
+        MenuBarUpdateBadge.update(on: button, version: "2026.12.5", sharedApp: "Player")
+        #expect(try #require(badges.first as? MenuBarUpdateBadge).color == .systemRed)
+        #expect(button.toolTip == "Sharing audio from Player")
+
+        MenuBarUpdateBadge.update(on: button, version: "2026.12.5")
+        #expect(try #require(badges.first as? MenuBarUpdateBadge).color == .systemBlue)
+        #expect(button.toolTip == "Update to 2026.12.5 available")
+    }
+
     @Test("The dot follows the right edge of the icon")
     func followsTheIconWidth() throws {
         for width: CGFloat in [24, 47, 24] {

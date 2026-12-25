@@ -131,6 +131,7 @@ struct FineTuneApp: App {
         OrphanedTapCleanup.destroyOrphanedDevices()
 
         let settings = SettingsManager()
+        AppAudioSharing.restoreAfterCrash(in: settings)
         let profileManager = AutoEQProfileManager()
         let permission = AudioRecordingPermission()
         let engine = AudioEngine(permission: permission, settingsManager: settings, autoEQProfileManager: profileManager)
@@ -305,13 +306,15 @@ struct FineTuneApp: App {
             setOutput: { [weak engine] in _ = engine?.setDefaultOutputDevice($0.id) },
             setInput: { [weak engine] in engine?.setLockedInputDevice($0) }
         ))
+        let audioSharing = AppAudioSharing(engine: engine)
         let registry = ShortcutsRegistry(
             settings: settings,
             popupController: popupController,
             resolver: resolver,
             audioEngine: engine,
             hud: hud,
-            deviceSwitcher: deviceSwitcher
+            deviceSwitcher: deviceSwitcher,
+            audioSharing: audioSharing
         )
         deviceSwitcher.shortcutModifiers = { [weak registry] in registry?.modifiers(for: .switchAudioDevice) ?? [] }
         deviceSwitcher.position = { settings.appSettings.deviceSwitcherPosition }
@@ -345,13 +348,14 @@ struct FineTuneApp: App {
             forName: NSApplication.willTerminateNotification,
             object: nil,
             queue: .main
-        ) { [settings, monitor, accessibilityService, hud, coordinator, scrollVolume, engine] _ in
+        ) { [settings, monitor, accessibilityService, hud, coordinator, scrollVolume, engine, audioSharing] _ in
             MainActor.assumeIsolated {
                 coordinator.stop()
                 scrollVolume.stop()
                 monitor.stop()
                 accessibilityService.stop()
                 hud.shutdown()
+                audioSharing.stop()
                 engine.shutdown()
                 settings.flushSync()
             }

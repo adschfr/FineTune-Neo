@@ -14,6 +14,9 @@ struct ShortcutsTab: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
                 deviceSwitcherSection
+                if let sharing = shortcutsRegistry.audioSharing {
+                    audioSharingSection(sharing)
+                }
                 volumeSection
                 mediaKeysSection
                 hotkeysSection
@@ -35,6 +38,14 @@ struct ShortcutsTab: View {
             inputs: audioEngine.prioritySortedInputDevices.filter { !settings.isInputDeviceHidden($0.uid) }
         ) {
             ShortcutRecorder(action: .switchAudioDevice, registry: shortcutsRegistry)
+        }
+    }
+
+    // MARK: - Share app audio
+
+    private func audioSharingSection(_ sharing: AppAudioSharing) -> some View {
+        AppAudioSharingSettingsSection(settings: settings, sharing: sharing) {
+            ShortcutRecorder(action: .shareAppAudio, registry: shortcutsRegistry)
         }
     }
 
@@ -117,8 +128,8 @@ struct ShortcutsTab: View {
 
     private var hotkeysSection: some View {
         SettingsSection("Hotkeys") {
-            // The device switcher has its own section at the top.
-            let actions = ShortcutAction.allCases.filter { $0 != .switchAudioDevice }
+            // The device switcher and sharing have their own sections at the top.
+            let actions = ShortcutAction.allCases.filter { $0 != .switchAudioDevice && $0 != .shareAppAudio }
             ForEach(Array(actions.enumerated()), id: \.element) { index, action in
                 if index > 0 { SettingsRowDivider() }
                 SettingsRow(
@@ -138,6 +149,7 @@ struct ShortcutsTab: View {
         case .targetAppVolumeDown: "Lower volume for the app playing audio"
         case .targetAppMuteToggle: "Mute or unmute the app playing audio"
         case .switchAudioDevice: "Pick the output and input at the pointer. Hold the modifier keys, press again to move on, let go to switch"
+        case .shareAppAudio: AppAudioSharingSettingsSection<EmptyView>.howItWorks
         case .openSettings: "Open this window from anywhere"
         }
     }

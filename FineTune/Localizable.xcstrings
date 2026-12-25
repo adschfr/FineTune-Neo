@@ -622,6 +622,16 @@
         }
       }
     },
+    "Also plays an app on a virtual device and uses that device as the microphone, for example to send a video's sound as a voice message. If it is not clear which app you mean, you can choose. Press again to switch back." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spielt eine App zusätzlich über ein virtuelles Gerät ab und nutzt dieses als Mikrofon, zum Beispiel um den Ton eines Videos als Sprachnachricht zu verschicken. Ist nicht klar, welche App gemeint ist, kannst du sie auswählen. Erneutes Drücken stellt alles zurück."
+          }
+        }
+      }
+    },
     "Amp" : {
       "comment" : "Icon name for VoiceOver",
       "extractionState" : "manual",
@@ -1108,6 +1118,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Prüft die Standardausgabe und aktuelle Audio-Protokolle. Es wird kein Ton aufgenommen."
+          }
+        }
+      }
+    },
+    "Choose…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auswählen …"
+          }
+        }
+      }
+    },
+    "Choose a virtual device in Settings" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Virtuelles Gerät in Einstellungen wählen"
           }
         }
       }
@@ -2753,6 +2783,16 @@
         }
       }
     },
+    "Microphone is pinned in Audio settings" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mikrofon ist unter „Audio“ festgelegt"
+          }
+        }
+      }
+    },
     "Microphones" : {
       "localizations" : {
         "de" : {
@@ -2938,6 +2978,16 @@
         }
       }
     },
+    "No app with audio found" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine App mit Ton gefunden"
+          }
+        }
+      }
+    },
     "No apps playing audio" : {
       "localizations" : {
         "de" : {
@@ -2978,6 +3028,16 @@
         }
       }
     },
+    "No longer shared" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wird nicht mehr geteilt"
+          }
+        }
+      }
+    },
     "No matching icons" : {
       "localizations" : {
         "de" : {
@@ -3008,6 +3068,16 @@
         }
       }
     },
+    "No virtual audio device found" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kein virtuelles Audiogerät gefunden"
+          }
+        }
+      }
+    },
     "none" : {
       "localizations" : {
         "de" : {
@@ -3034,6 +3104,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Keine verbunden"
+          }
+        }
+      }
+    },
+    "None found. This needs a virtual audio device such as BlackHole." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keins gefunden. Dafür brauchst du ein virtuelles Audiogerät wie BlackHole."
           }
         }
       }
@@ -3230,6 +3310,16 @@
     },
     "OUTPUT DEVICES" : {
       "shouldTranslate" : false
+    },
+    "Output has software volume only" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ausgabe hat nur Software-Lautstärke"
+          }
+        }
+      }
     },
     "Outputs" : {
       "localizations" : {
@@ -3869,6 +3959,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Einstellungen"
+          }
+        }
+      }
+    },
+    "Share App Audio" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App-Ton teilen"
+          }
+        }
+      }
+    },
+    "Shared through %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wird über %@ geteilt"
+          }
+        }
+      }
+    },
+    "Sharing audio from %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ton von %@ wird geteilt"
           }
         }
       }
@@ -4599,6 +4719,16 @@
         }
       }
     },
+    "Virtual Device" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Virtuelles Gerät"
+          }
+        }
+      }
+    },
     "Vision" : {
       "comment" : "Icon name for VoiceOver",
       "extractionState" : "manual",
@@ -4725,6 +4855,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wo Hinweistöne und Toneffekte abgespielt werden"
+          }
+        }
+      }
+    },
+    "Where the app's audio goes" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dorthin geht der Ton der App"
           }
         }
       }

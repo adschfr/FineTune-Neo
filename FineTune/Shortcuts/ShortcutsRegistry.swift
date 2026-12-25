@@ -20,6 +20,7 @@ protocol PerAppHUDPresenting: AnyObject {
     func showPerAppVolumeHUD(app: AudioApp, sliderFraction: Double)
     func showPerAppMuteHUD(app: AudioApp, isMuted: Bool)
     func showPerAppNotControlledHUD(displayName: String?, bundleID: String?, icon: NSImage?)
+    func showPerAppMessageHUD(icon: NSImage?, title: String, message: String)
 }
 
 /// Bridges `KeyboardShortcuts` (Carbon-backed global hotkey library, MIT) to
@@ -53,6 +54,8 @@ final class ShortcutsRegistry {
     private let audioEngine: any AudioEngineDispatching
     private let hud: any PerAppHUDPresenting
     private let deviceSwitcher: (any DeviceSwitcherPresenting)?
+    let audioSharing: AppAudioSharing?
+    private let chooseAppToShare: @MainActor ([AudioApp]) -> AudioApp?
     private var didStart = false
 
     /// Software-emulated key-repeat timing. Carbon hot keys don't auto-repeat,
@@ -68,8 +71,12 @@ final class ShortcutsRegistry {
         resolver: any TargetAppResolving,
         audioEngine: any AudioEngineDispatching,
         hud: any PerAppHUDPresenting,
-        deviceSwitcher: (any DeviceSwitcherPresenting)? = nil
+        deviceSwitcher: (any DeviceSwitcherPresenting)? = nil,
+        audioSharing: AppAudioSharing? = nil,
+        chooseAppToShare: @escaping @MainActor ([AudioApp]) -> AudioApp? = AppAudioSharingMenu.choose
     ) {
+        self.audioSharing = audioSharing
+        self.chooseAppToShare = chooseAppToShare
         self.deviceSwitcher = deviceSwitcher
         self.settings = settings
         self.popupController = popupController
@@ -98,6 +105,8 @@ final class ShortcutsRegistry {
             toggleTargetMute()
         case .switchAudioDevice:
             deviceSwitcher?.shortcutPressed()
+        case .shareAppAudio:
+            toggleSharing()
         case .openSettings:
             NotificationCenter.default.post(name: .fineTuneOpenSettingsRequested, object: nil)
         }
@@ -172,6 +181,44 @@ final class ShortcutsRegistry {
         audioEngine.toggleMute(for: app)
         if settings.appSettings.volumeHUDEnabled {
             hud.showPerAppMuteHUD(app: app, isMuted: audioEngine.isMuted(for: app))
+        }
+    }
+
+    private func toggleSharing() {
+        guard let audioSharing else { return }
+        if let record = settings.appSettings.appAudioShare {
+            let icon = audioSharing.sharedApp?.icon
+            audioSharing.stop()
+            hud.showPerAppMessageHUD(icon: icon, title: record.appName, message: String(localized: "No longer shared"))
+            return
+        }
+        let title = String(localized: ShortcutAction.shareAppAudio.displayName)
+        if let obstacle = audioSharing.obstacle {
+            hud.showPerAppMessageHUD(icon: nil, title: title, message: message(for: obstacle))
+            return
+        }
+        let candidates = audioSharing.candidates
+        guard !candidates.isEmpty else {
+            hud.showPerAppMessageHUD(icon: nil, title: title, message: String(localized: "No app with audio found"))
+            return
+        }
+        guard let app = audioSharing.onlyPlayingApp ?? chooseAppToShare(candidates) else { return }
+        let message: String
+        do throws(AppAudioSharing.Failure) {
+            let device = try audioSharing.start(app)
+            message = String(localized: "Shared through \(device.name)")
+        } catch {
+            message = self.message(for: error)
+        }
+        hud.showPerAppMessageHUD(icon: app.icon, title: app.name, message: message)
+    }
+
+    private func message(for failure: AppAudioSharing.Failure) -> String {
+        switch failure {
+        case .noVirtualDevice: String(localized: "No virtual audio device found")
+        case .noDeviceChosen: String(localized: "Choose a virtual device in Settings")
+        case .softwareVolume: String(localized: "Output has software volume only")
+        case .microphoneIsPinned: String(localized: "Microphone is pinned in Audio settings")
         }
     }
 
@@ -284,6 +331,7 @@ final class ShortcutsRegistry {
         case .targetAppVolumeDown: "frontmost-app-volume-down"
         case .targetAppMuteToggle: "frontmost-app-mute-toggle"
         case .switchAudioDevice: "switch-audio-device"
+        case .shareAppAudio: "share-app-audio"
         case .openSettings: "open-settings"
         }
     }

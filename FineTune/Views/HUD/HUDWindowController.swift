@@ -176,6 +176,10 @@ final class HUDWindowController: MediaKeyHUDPresenting {
         )
     }
 
+    func showPerAppMessageHUD(icon: NSImage?, title: String, message: String) {
+        presentPerApp(icon: icon, title: title, content: .message(message))
+    }
+
     /// Hotkey-triggered per-app HUDs bypass the fullscreen guard because the user explicitly invoked them.
     private func presentPerApp(icon: NSImage?, title: String, content: PerAppHUDContent) {
         showCallCount += 1
@@ -225,7 +229,11 @@ final class HUDWindowController: MediaKeyHUDPresenting {
             }
         }
 
-        scheduleHide(for: .tahoe)
+        if case .message = content {
+            scheduleHide(for: .tahoe, after: hideDelayOverride ?? .seconds(3))
+        } else {
+            scheduleHide(for: .tahoe)
+        }
         postPerAppAccessibilityAnnouncement(panel: panel, title: title, content: content)
     }
 
@@ -321,9 +329,9 @@ final class HUDWindowController: MediaKeyHUDPresenting {
         return p
     }
 
-    private func scheduleHide(for style: HUDStyle) {
+    private func scheduleHide(for style: HUDStyle, after customDelay: Duration? = nil) {
         hideTask?.cancel()
-        let delay = hideDelay(for: style)
+        let delay = customDelay ?? hideDelay(for: style)
         hideTask = Task { @MainActor [weak self] in
             try? await Task.sleep(for: delay)
             guard !Task.isCancelled else { return }
@@ -370,6 +378,8 @@ final class HUDWindowController: MediaKeyHUDPresenting {
             description = isMuted ? String(localized: "\(title), muted") : String(localized: "\(title), unmuted")
         case .notControlled:
             description = String(localized: "\(title), not controlled by FineTune Neo")
+        case .message(let message):
+            description = "\(title), \(message)"
         }
         NSAccessibility.post(
             element: panel,
@@ -440,6 +450,7 @@ private enum PerAppHUDContent {
     case volume(sliderFraction: Double)
     case mute(isMuted: Bool)
     case notControlled
+    case message(String)
 }
 
 private struct PerAppHUD: View {
@@ -455,15 +466,18 @@ private struct PerAppHUD: View {
     private static let barHeight: CGFloat = 4
 
     private var subtitleText: String? {
-        if case .notControlled = content { return String(localized: "Not controlled by FineTune Neo") }
-        return nil
+        switch content {
+        case .notControlled: return String(localized: "Not controlled by FineTune Neo")
+        case .message(let message): return message
+        case .volume, .mute: return nil
+        }
     }
 
     private var displayLevel: Double {
         switch content {
         case .volume(let sliderFraction): return max(0, min(1, sliderFraction))
         case .mute(let isMuted): return isMuted ? 0 : 1
-        case .notControlled: return 0
+        case .notControlled, .message: return 0
         }
     }
 
@@ -475,7 +489,7 @@ private struct PerAppHUD: View {
         switch content {
         case .mute(let isMuted): return isMuted
         case .volume: return displayedPercent == 0
-        case .notControlled: return false
+        case .notControlled, .message: return false
         }
     }
 
@@ -500,6 +514,8 @@ private struct PerAppHUD: View {
             return isMuted ? String(localized: "\(title), muted") : String(localized: "\(title), unmuted")
         case .notControlled:
             return String(localized: "\(title), not controlled by FineTune Neo")
+        case .message(let message):
+            return "\(title), \(message)"
         }
     }
 
@@ -580,7 +596,7 @@ private struct PerAppHUD: View {
                     .foregroundStyle(DesignTokens.Colors.textSecondary)
                 Spacer(minLength: 0)
             }
-        case .notControlled:
+        case .notControlled, .message:
             if let subtitleText {
                 Text(subtitleText)
                     .font(.system(size: 11, weight: .medium))

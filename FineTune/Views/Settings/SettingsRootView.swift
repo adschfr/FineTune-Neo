@@ -24,6 +24,7 @@ struct SettingsRootView: View {
             GeneralTab(
                 settings: settings,
                 onResetAll: {
+                    shortcutsRegistry.audioSharing?.stop()
                     audioEngine.handleSettingsReset()
                     shortcutsRegistry.resetShortcuts()
                     audioEngine.deviceMonitor.customNamesChanged()
