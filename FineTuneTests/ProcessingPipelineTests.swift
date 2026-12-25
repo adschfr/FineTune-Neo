@@ -138,6 +138,28 @@ private func loadRepositorySource(_ relativePath: String) throws -> String {
 
 @Suite("ProcessTapController — Input Peak")
 struct InputPeakTests {
+    @Test("Peak spans buffers, skipping empty data and retaining the first frame count")
+    func separateStreams() {
+        let input = TestABL(buffers: [(1, 0), (2, 256), (1, 64)])
+        input.data(at: 1)[511] = 0.25
+        input.data(at: 2)[63] = -0.75
+        let result = ProcessTapController.inputPeak(input.bufferList)
+        #expect(result.frames == 256)
+        #expect(result.peak == 0.75)
+    }
+
+    @Test("Invalid samples cannot hide valid peaks", arguments: [0, 3, 511])
+    func nonFinite(_ index: Int) {
+        let input = TestABL(buffers: [(2, 256)])
+        let data = input.data(at: 0)
+        data[index] = .nan
+        data[4] = -0.875
+        #expect(ProcessTapController.inputPeak(input.bufferList).peak == 0.875)
+        data[4] = .nan
+        #expect(ProcessTapController.inputPeak(input.bufferList).peak == 0)
+        data[8] = .infinity
+        #expect(ProcessTapController.inputPeak(input.bufferList).peak == 1)
+    }
 
     @Test("Right-only stereo input is not read as silence (Discord regression)")
     func rightOnlyStereo() {
