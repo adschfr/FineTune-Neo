@@ -114,23 +114,31 @@ final class AppAudioSharing {
         engine.processMonitor.activeApps.first { $0.persistenceIdentifier == settings.appSettings.appAudioShare?.appIdentifier }
     }
 
-    /// Apps whose audio can be shared, playing ones first. Paused ones count too: playback
-    /// often starts only once the recording runs. An app that records is where the audio goes.
+    /// Apps whose audio can be shared: audible ones first, then the one shared last. Paused
+    /// ones count too: playback often starts only once the recording runs. An app that records
+    /// is where the audio goes.
     var candidates: [AudioApp] {
         let playing = Set(engine.apps.map(\.id))
         let apps = engine.processMonitor.activeApps.filter {
             !$0.isRunningInput && !engine.isIgnored(identifier: $0.persistenceIdentifier)
                 && (playing.contains($0.id) || isRegularApp($0))
         }
-        return apps.filter { playing.contains($0.id) } + apps.filter { !playing.contains($0.id) }
+        let audible = apps.filter(isAudible)
+        let silent = apps.filter { !audible.contains($0) }
+        let lastShared = silent.filter { $0.persistenceIdentifier == settings.appSettings.appAudioShareLastApp }
+        return audible + lastShared + silent.filter { !lastShared.contains($0) }
     }
 
-    /// The app to share without asking: the only one that plays.
-    var onlyPlayingApp: AudioApp? {
-        let playing = Set(engine.apps.map(\.id))
-        let apps = candidates.filter { playing.contains($0.id) }
+    /// The app to share without asking: the only one that can be heard.
+    var onlyAudibleApp: AudioApp? {
+        let apps = candidates.filter(isAudible)
         guard apps.count == 1, let app = apps.first, isRegularApp(app) else { return nil }
         return app
+    }
+
+    /// Goes by the level. Some apps, such as WhatsApp, keep an output running in silence.
+    private func isAudible(_ app: AudioApp) -> Bool {
+        engine.apps.contains(app) && engine.getAudioLevel(for: app) > DeviceSwitchMode.audibleLevel
     }
 
     func start(_ app: AudioApp) throws(Failure) -> AudioDevice {
@@ -171,6 +179,7 @@ final class AppAudioSharing {
             lockedInputUID: settings.lockedInputDeviceUID,
             preferredInputUID: settings.preferredInputDeviceUID
         )
+        settings.appSettings.appAudioShareLastApp = identifier
         startedApps = activeApps(identifier)
         for app in startedApps {
             engine.setSelectedDeviceUIDs(for: app, to: shared)

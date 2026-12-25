@@ -205,7 +205,7 @@ final class ShortcutsRegistry {
             return
         }
         isChoosingApp = true
-        let choice = audioSharing.onlyPlayingApp ?? chooseAppToShare(candidates)
+        let choice = audioSharing.onlyAudibleApp ?? chooseAppToShare(candidates)
         isChoosingApp = false
         // The app may have quit while the menu was open.
         guard let app = choice, audioSharing.candidates.contains(app) else { return }

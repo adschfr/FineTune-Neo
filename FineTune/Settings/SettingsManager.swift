@@ -82,6 +82,7 @@ nonisolated struct AppSettings: Codable, Equatable {
     var deviceSwitcherExcludedOutputs: [String: String] = [:]
     var deviceSwitcherExcludedInputs: [String: String] = [:]
     var appAudioShareDeviceUID: String?
+    var appAudioShareLastApp: String?
     /// Set while an app's audio is shared.
     var appAudioShare: AppAudioShareRecord?
 
@@ -127,6 +128,7 @@ nonisolated struct AppSettings: Codable, Equatable {
         deviceSwitcherExcludedOutputs = try c.decodeIfPresent([String: String].self, forKey: .deviceSwitcherExcludedOutputs) ?? [:]
         deviceSwitcherExcludedInputs = try c.decodeIfPresent([String: String].self, forKey: .deviceSwitcherExcludedInputs) ?? [:]
         appAudioShareDeviceUID = try c.decodeIfPresent(String.self, forKey: .appAudioShareDeviceUID)
+        appAudioShareLastApp = try c.decodeIfPresent(String.self, forKey: .appAudioShareLastApp)
         appAudioShare = (try? c.decodeIfPresent(AppAudioShareRecord.self, forKey: .appAudioShare)) ?? nil
         appearance = try c.decodeIfPresent(AppearancePreference.self, forKey: .appearance) ?? .system
         popupSize = try c.decodeIfPresent(MenuBarPopupSize.self, forKey: .popupSize) ?? .comfortable

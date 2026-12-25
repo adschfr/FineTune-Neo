@@ -358,15 +358,33 @@ struct AppAudioSharingTests {
         #expect(tap.currentDeviceUIDs == [speakers.uid])
     }
 
-    @Test("The only playing app is taken, a recording one is never offered")
-    func picksTheOnlyPlayingApp() throws {
-        _ = try play()
-        processMonitor.activeApps = [app, paused, recorder]
-        #expect(sharing.onlyPlayingApp?.id == app.id)
+    @Test("The only audible app is taken, a recording one is never offered")
+    func picksTheOnlyAudibleApp() throws {
+        let tap = try play()
+        tap.audioLevel = 0.5
+        processMonitor.activeApps = [paused, app, recorder]
+        #expect(sharing.onlyAudibleApp?.id == app.id)
         #expect(sharing.candidates.map(\.id) == [app.id, paused.id])
     }
 
-    @Test("With no app or several apps playing the user is asked")
+    @Test("An app that keeps its output running in silence is not taken without asking")
+    func asksForASilentApp() throws {
+        let tap = try play()
+        tap.audioLevel = 0
+        processMonitor.activeApps = [app, paused]
+        #expect(sharing.onlyAudibleApp == nil)
+        var offered: [pid_t] = []
+        let registry = makeRegistry(RecordingHUDController()) { offered = $0.map(\.id); return $0.last }
+        registry.dispatch(.shareAppAudio)
+        #expect(offered == [app.id, paused.id])
+        #expect(settings.appSettings.appAudioShare?.appIdentifier == paused.persistenceIdentifier)
+
+        // The next time the app shared last comes first.
+        registry.dispatch(.shareAppAudio)
+        #expect(sharing.candidates.map(\.id) == [paused.id, app.id])
+    }
+
+    @Test("With no app or several apps audible the user is asked")
     func asksWhenUnclear() throws {
         _ = try play()
         processMonitor.activeApps = [app, paused]
@@ -396,7 +414,7 @@ struct AppAudioSharingTests {
 
     @Test("The shortcut turns sharing on and off")
     func shortcutToggles() throws {
-        _ = try play()
+        try play().audioLevel = 0.5
         let hud = RecordingHUDController()
         let registry = makeRegistry(hud) { _ in nil }
         registry.dispatch(.shareAppAudio)
