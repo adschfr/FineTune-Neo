@@ -73,7 +73,7 @@ struct VUMeter: View {
 }
 
 /// Individual bar in the VU meter
-private struct VUMeterBar: View {
+struct VUMeterBar: View {
     let index: Int
     let level: Float
     let peakLevel: Float
@@ -98,15 +98,12 @@ private struct VUMeterBar: View {
 
     /// Whether this bar is the peak indicator
     private var isPeakIndicator: Bool {
-        // Find which bar the peak level falls into using dB thresholds
-        var peakBarIndex = 0
-        for i in 0..<Self.dbThresholds.count {
-            let thresh = powf(10, Self.dbThresholds[i] / 20)
-            if peakLevel >= thresh {
-                peakBarIndex = i
-            }
-        }
-        return index == peakBarIndex && peakLevel > level
+        peakLevel > level && index == Self.peakBarIndex(for: peakLevel)
+    }
+
+    /// The highest bar the peak reaches, or nil below the lowest threshold
+    static func peakBarIndex(for peakLevel: Float) -> Int? {
+        dbThresholds.lastIndex { peakLevel >= powf(10, $0 / 20) }
     }
 
     /// Color for this bar based on its position and mute state
