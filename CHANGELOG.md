@@ -4,13 +4,25 @@ FineTune Neo versions follow YEAR.MONTH.N: the year and month of the release, th
 
 ## Unreleased
 
-I’ve fixed two issues with the level meters next to your apps. The peak marker could get stuck, and the meters were using CPU even before you opened the pop-up.
+I’ve fixed a few issues with the level meters next to your apps. The peak marker could get stuck, and the meters were using CPU even before you opened the pop-up. Updates are also harder to miss now.
+
+### Improved
+
+#### Update reminders
+
+When Neo finds an update in the background, you get a notification and an arrow at the top of the pop-up. Click either one to read the release notes and install it. Before, the update window could open unnoticed behind other windows.
+
+#### Sparkle 2.11.1
+
+Neo now uses the latest version of Sparkle, the component that installs updates. It includes security fixes.
 
 ### Fixed
 
 #### App level meters
 
 After a loud sound, the peak marker could stay near the top even when the app went quiet. It now drops back down.
+
+The lowest bar could also light up briefly when a sound was too quiet for the meter. It now stays dark.
 
 ### Performance
 
