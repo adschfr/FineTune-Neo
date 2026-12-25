@@ -10,7 +10,7 @@ I’ve fixed a few issues with the level meters next to your apps. The peak mark
 
 #### Update reminders
 
-When Neo finds an update in the background, you get a notification and an arrow at the top of the pop-up. Click either one to read the release notes and install it. Before, the update window could open unnoticed behind other windows.
+When Neo finds an update in the background, you get a notification, a blue dot on the menu bar icon and an arrow at the top of the pop-up. Click the notification or the arrow to read the release notes and install it. Before, the update window could open unnoticed behind other windows.
 
 #### Sparkle 2.11.1
 
