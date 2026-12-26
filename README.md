@@ -47,7 +47,7 @@ Neo is a fork of [FineTune](https://github.com/ronitsingh10/FineTune) by Ronit S
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/switcher-dark.png">
-    <img src="assets/switcher-light.png" alt="The output switcher with three outputs and three microphones" width="384">
+    <img src="assets/switcher-light.png" alt="The output switcher with three outputs and three microphones" width="324">
   </picture>
 </p>
 
