@@ -121,7 +121,9 @@ Send the sound of a video as a voice message while you keep listening to it.
 2. Press the shortcut while the video plays. If it isn't clear which app you mean, Neo asks. Neo then also plays the app on the virtual device and makes that device your Mac's default microphone. The menu bar icon shows a red dot.
 3. Record in your messaging app, then press the shortcut again to switch back.
 
-The messaging app has to use the default microphone. Sharing does not start if the app only plays on an output with software volume, because the output would get louder.
+The messaging app has to use the default microphone. Don't record in the browser that plays the video: browsers can filter their own sound out of a recording, which leaves it choppy. Use the messaging app or another browser.
+
+Sharing does not start if the app only plays on an output with software volume, because the output would get louder.
 
 ## What Neo does differently
 

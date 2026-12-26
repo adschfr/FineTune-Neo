@@ -12,7 +12,7 @@ A new shortcut lets you send an app’s sound as a voice message, and Neo now sp
 
 You can now send the sound of a video as a voice message while you keep listening to it. Set a shortcut in Settings → Shortcuts and press it while the video plays. Neo then also plays the app on a virtual audio device and makes that device your Mac’s default microphone. Record in your messaging app, then press the shortcut again to switch back.
 
-This needs a virtual audio device such as BlackHole, which you install separately. Your messaging app has to use the default microphone. Sharing does not start if the app only plays on an output with software volume.
+This needs a virtual audio device such as BlackHole, which you install separately. Your messaging app has to use the default microphone. Record in a different app from the one that plays the video, because browsers can filter their own sound out of a recording. Sharing does not start if the app only plays on an output with software volume.
 
 <!-- share-app-audio -->
 
