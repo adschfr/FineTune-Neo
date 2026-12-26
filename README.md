@@ -41,6 +41,7 @@ Neo is a fork of [FineTune](https://github.com/ronitsingh10/FineTune) by Ronit S
 - **An EQ per app.** Less bass for one app, clearer voices for another. AutoEQ profiles even out the sound of thousands of headphone models.
 - **Volume for outputs that have none.** A TV or monitor over HDMI gets a volume slider, and the volume keys work on it.
 - **Devices come and go.** You decide which output takes over when several are connected. When a device is back, apps return to it with their volume, output and EQ.
+- **An app's sound as a voice message.** Press a shortcut to record what an app plays while you keep listening. See [Share App Audio](#share-app-audio).
 - **Shortcuts for the things you do all day.** Turn the app you're listening to up or down from any other app, open the pop-up with a key, and switch outputs with a switcher that works like ⌘Tab.
 
 <p align="center">
@@ -104,6 +105,23 @@ Neo is a fork of [FineTune](https://github.com/ronitsingh10/FineTune) by Ronit S
 - **Automation.** URL schemes change volume, mute and outputs from Terminal, Shortcuts, Raycast or scripts. See [URL Schemes](guide/url-schemes.md).
 
 </details>
+
+## Share App Audio
+
+Send the sound of a video as a voice message while you keep listening to it.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/share-app-audio-dark.png">
+    <img src="assets/share-app-audio-light.png" alt="Message from Neo: Safari, shared through BlackHole 2ch" width="300">
+  </picture>
+</p>
+
+1. Install a virtual audio device such as [BlackHole](https://github.com/ExistentialAudio/BlackHole), then set a shortcut in **Settings → Shortcuts → Share App Audio**.
+2. Press the shortcut while the video plays. If it isn't clear which app you mean, Neo asks. Neo then also plays the app on the virtual device and makes that device your Mac's default microphone. The menu bar icon shows a red dot.
+3. Record in your messaging app, then press the shortcut again to switch back.
+
+The messaging app has to use the default microphone. Sharing does not start if the app only plays on an output with software volume, because the output would get louder.
 
 ## What Neo does differently
 
