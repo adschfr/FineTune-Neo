@@ -301,6 +301,47 @@ struct AppAudioSharingTests {
         #expect(settings.getDeviceSelectionMode(for: app.persistenceIdentifier) == .single)
     }
 
+    @Test("An app that records too, such as a browser, stays shared")
+    func sharesAnAppThatRecords() async throws {
+        let tap = try play()
+        try await start()
+        let recording = AudioApp(id: app.id, processObjectIDs: app.processObjectIDs, name: app.name, icon: app.icon, bundleID: app.bundleID, isRunningInput: true)
+        processMonitor.activeApps = [recording]
+        processMonitor.onAppsChanged?([recording])
+        await engine.waitForRoutingPasses()
+        #expect(!tap.isInvalidated)
+        #expect(Set(tap.currentDeviceUIDs) == [speakers.uid, virtual.uid])
+
+        await stop()
+        #expect(tap.isInvalidated)
+        #expect(taps.created.count == 1)
+        #expect(settings.getDeviceSelectionMode(for: app.persistenceIdentifier) == .single)
+    }
+
+    @Test("Hiding the app ends sharing and leaves it without a tap")
+    func endsWhenTheAppIsHidden() async throws {
+        let tap = try play()
+        try await start()
+        engine.ignoreApp(app)
+        await settle()
+        await engine.waitForRoutingPasses()
+        #expect(!sharing.isActive)
+        #expect(tap.isInvalidated)
+        #expect(taps.created.count == 1)
+        #expect(settings.lockedInputDeviceUID == microphone.uid)
+    }
+
+    @Test("A lock turned on while sharing keeps the restored microphone")
+    func lockTurnedOnWhileSharing() async throws {
+        settings.appSettings.lockInputDevice = false
+        settings.setLockedInputDeviceUID("uid-old")
+        _ = try play()
+        try await start()
+        settings.appSettings.lockInputDevice = true
+        await stop()
+        #expect(settings.lockedInputDeviceUID == microphone.uid)
+    }
+
     @Test("Turning it on and off before macOS reports the microphone restores it")
     func quickToggle() throws {
         _ = try play()
@@ -633,6 +674,7 @@ struct AppAudioSharingTests {
         running.playing = []
         let registry = makeRegistry(RecordingHUDController()) { $0.first }
         registry.dispatch(.shareAppAudio)
+        deviceVolume.defaultInputDeviceUID = virtual.uid
         await engine.waitForRoutingPasses()
         await settle()
         #expect(Set(tap.currentDeviceUIDs) == [speakers.uid, virtual.uid])

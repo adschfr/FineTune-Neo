@@ -630,9 +630,11 @@ final class AudioEngine {
     ///
     /// Not applied while a software-volume output (e.g. HDMI/DisplayPort without DDC) is
     /// connected: there FineTune's tap *is* the device volume, and an untapped call would
-    /// play at full scale regardless of the volume setting.
+    /// play at full scale regardless of the volume setting. Nor to an app whose audio is
+    /// shared, which would leave the virtual device.
     private func isCallPassthrough(_ app: AudioApp) -> Bool {
         settingsManager.appSettings.callPassthroughEnabled && app.isRunningInput
+            && settingsManager.appSettings.appAudioShare?.appIdentifier != app.persistenceIdentifier
             && !softwareVolumeOutputIsConnected
     }
 

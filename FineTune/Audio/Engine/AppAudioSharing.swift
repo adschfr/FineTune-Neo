@@ -230,6 +230,7 @@ final class AppAudioSharing {
                 engine.setSelectedDeviceUIDs(for: app, to: outputs.uids)
             }
             if apps.isEmpty { Self.save(outputs, for: record, in: settings) }
+            if apps.contains(where: \.isRunningInput) { engine.reconcileCallPassthrough() }
         }
         startedApp = nil
 
@@ -244,7 +245,10 @@ final class AppAudioSharing {
                 settings.appSettings.appAudioShare = record
                 return false
             }
-            if input.uid == record.inputUID { settings.setLockedInputDeviceUID(record.lockedInputUID) }
+            // With the lock on, the saved one may be from before the lock was turned on.
+            if input.uid == record.inputUID, !settings.appSettings.lockInputDevice {
+                settings.setLockedInputDeviceUID(record.lockedInputUID)
+            }
             // Also after a fallback, so Neo goes back when the microphone returns.
             settings.setPreferredInputDeviceUID(record.preferredInputUID)
         }
