@@ -97,3 +97,8 @@ h3, h4 { margin: 10px 0 5px; }
   .device-head { font-size: 8px; }
   .hand { left: 58%; }
 }
+.shot { display: block; max-width: 100%; height: auto; margin-top: 12px; border-radius: 9px; }
+.hud { border-radius: 23px; }
+.row-shot { border-radius: 17px; margin-top: 5px; }
+.compare { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 12px; font-size: 11.5px; font-weight: 560; color: var(--muted); }
+.caption { font-size: 11.5px; color: var(--muted); margin-top: 7px; }

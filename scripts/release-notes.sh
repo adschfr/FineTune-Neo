@@ -86,6 +86,17 @@ BODY="$(awk -v version="$VERSION" -v display="$NOTES_VERSION" -v previous="$PREV
             exit 1
         }
     }
+    # Pictures are embedded, so the update window does not load anything.
+    function data(name, type,   command,line,out) {
+        command = "base64 -i \"" assets "/" name "\""
+        while ((command | getline line) > 0) out = out line
+        if (close(command) != 0 || out == "") { print "Cannot read " name > "/dev/stderr"; exit 1 }
+        return "data:image/" type ";base64," out
+    }
+    function picture(name, class, width, height, alt) {
+        return "<picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"" data(name "-dark.jpg", "jpeg") \
+            "\"><img class=\"shot " class "\" width=\"" width "\" height=\"" height "\" src=\"" data(name "-light.jpg", "jpeg") "\" alt=\"" alt "\"></picture>"
+    }
     function flush_heading() {
         if (pending) print "<h2>" escape(category) "</h2>"
         pending = 0
@@ -159,6 +170,17 @@ BODY="$(awk -v version="$VERSION" -v display="$NOTES_VERSION" -v previous="$PREV
         end_block()
         if (older) next
         if ($2 == "device-order") asset("devices.html")
+        if ($2 == "german")
+            print picture("german", "", 510, 200, "The pop-up in German, with Studiokopfhörer under Gekoppelt and the EQ of Musik set to Klare Stimmen.")
+        if ($2 == "share-app-audio")
+            print picture("share-app-audio", "hud", 300, 72, "Message from Neo: Safari, shared through BlackHole 2ch.")
+        if ($2 == "update-dot")
+            print "<img class=\"shot\" width=\"205\" height=\"38\" src=\"" data("update-dot.png", "png") "\" alt=\"Neo in the menu bar with a blue dot.\">"
+        if ($2 == "meter-peak") {
+            print "<div class=\"compare\"><div>Before" picture("meter-peak-before", "row-shot", 208, 70, "An orange bar stays near the top of the meter.") "</div>"
+            print "<div>Now" picture("meter-peak-after", "row-shot", 208, 70, "Only the lowest bar of the meter is lit.") "</div></div>"
+            print "<p class=\"caption\">Both four seconds after the same loud sound.</p>"
+        }
         if ($2 == "audio-report" && web)
             print "<img class=\"report\" src=\"audio-report-" display ".png\" alt=\"Example report showing Bluetooth headphones at 48 kHz and recent audio overloads.\">"
         if ($2 == "meter-timers") {

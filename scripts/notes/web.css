@@ -13,6 +13,7 @@ section, .past { margin-top: 34px; padding-top: 32px; scroll-margin-top: 26px; }
 h2 { font-size: clamp(21px, 3vw, 27px); letter-spacing: -.8px; gap: 12px; }
 .tag { font-size: 13px; padding: 4px 10px; }
 p, li + li { margin-top: 12px; }
+section h4 { margin-top: 26px; }
 summary { font-size: 16px; }
 details, .group { margin-top: 20px; }
 .report { width: 100%; max-width: 610px; margin: 18px auto; display: block; border-radius: 14px; }
@@ -24,7 +25,7 @@ button:hover, a:hover { color: var(--blue); }
 .stage { padding: 36px 0; margin-top: 14px; border-radius: 18px; }
 .scale { padding: 0; margin-top: 18px; display: flex; gap: 22px; align-items: center; font-size: 14px; }
 .scale input { position: static; opacity: 1; width: 40%; height: auto; accent-color: var(--purple); }
-.timers, footer { font-size: 14px; }
+.timers, .compare, .caption, footer { font-size: 14px; }
 .timers i { height: 22px; width: clamp(6px, 1.5vw, 17px); }
 .past summary { font-size: 21px; }
 footer { margin-top: 30px; }

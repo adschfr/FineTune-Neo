@@ -20,6 +20,10 @@ cat > CHANGELOG.md <<'MARKDOWN'
 ### Improved
 #### Device order
 <!-- device-order -->
+<!-- german -->
+<!-- share-app-audio -->
+<!-- update-dot -->
+<!-- meter-peak -->
 ### Performance
 #### Timers
 <!-- meter-timers -->
@@ -39,10 +43,11 @@ for file in sparkle web; do
     grep -q 'for="old">Before' "$file"
     grep -q 'for="new">Now' "$file"
     grep -q 'Earlier release' "$file"
+    test "$(grep -Eo '(src|srcset)="data:image/(png|jpeg);base64,[A-Za-z0-9+/=]+"' "$file" | wc -l)" -eq 9
     if grep -Eq 'Older notes|<!--' "$file"; then exit 1; fi
 done
 grep -q '<h1 tabindex="0">' sparkle
-if grep -Eiq '<script|<img|<iframe| src=|url\(https?://' sparkle; then exit 1; fi
+if grep -Eiq '<script|<iframe| (src|srcset)="[^d]|url\(https?://' sparkle; then exit 1; fi
 grep -q '<script>' web
 grep -q 'audio-report-2026.12.3.png' web
 grep -q 'type="range"' web

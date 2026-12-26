@@ -2,25 +2,33 @@
 
 FineTune Neo versions follow YEAR.MONTH.N: the year and month of the release, then a running number within that month starting at 0. The current version is in [VERSION](VERSION). Until 2026.11.1 the app was called FineTune Fork. Its first release was 1.9.0-fork.1, based on FineTune 1.9.0 by Ronit Singh.
 
-## 2026.12.4 (2026-12-25)
+## 2026.12.4 (2026-12-26)
 
-Neo now speaks German, and a new shortcut lets you send an app’s sound as a voice message. I’ve also fixed a few issues with the level meters next to your apps, and updates are harder to miss.
+A new shortcut lets you send an app’s sound as a voice message, and Neo now speaks German. I’ve also fixed a few issues with the level meters next to your apps, and updates are harder to miss.
 
 ### Added
+
+#### Share App Audio
+
+You can now send the sound of a video as a voice message while you keep listening to it. Set a shortcut in Settings → Shortcuts and press it while the video plays. Neo then also plays the app on a virtual audio device and makes that device your Mac’s default microphone. Record in your messaging app, then press the shortcut again to switch back.
+
+This needs a virtual audio device such as BlackHole, which you install separately. Your messaging app has to use the default microphone. Sharing does not start if the app only plays on an output with software volume.
+
+<!-- share-app-audio -->
 
 #### German
 
 Neo is now available in German. It follows your Mac’s language. To change it only for Neo, open System Settings → General → Language & Region → Applications.
 
-#### Share App Audio
-
-A new shortcut plays an app on a virtual audio device as well and uses that device as your microphone. You keep hearing the app while you record its sound, for example as a voice message. Press the shortcut again to switch back. This needs a virtual audio device such as BlackHole, which is not part of Neo. You can set it up in Settings → Shortcuts.
+<!-- german -->
 
 ### Improved
 
 #### Update reminders
 
-When Neo finds an update in the background, you get a notification, a blue dot on the menu bar icon and an arrow at the top of the pop-up. Click the notification or the arrow to read the release notes and install it. Before, the update window could open unnoticed behind other windows.
+When a new version is available, Neo shows a blue dot on its menu bar icon and an arrow at the top of the pop-up. It can also send a notification. Click the notification or the arrow to read the release notes and install the update. Before, the update window could open unnoticed behind other windows.
+
+<!-- update-dot -->
 
 #### Sparkle 2.11.1
 
@@ -34,11 +42,13 @@ After a loud sound, the peak marker could stay near the top even when the app we
 
 The lowest bar could also light up briefly when a sound was too quiet for the meter. It now stays dark.
 
+<!-- meter-peak -->
+
 ### Performance
 
 #### Level meters after launch
 
-After launch, Neo kept updating the level meters in the background until you had opened and closed the pop-up once. They now start when you open it, which lowers CPU use while audio is playing.
+After launch, Neo kept updating the level meters in the background until you had opened and closed the pop-up once. They now start when you open it, so Neo uses less CPU until then.
 
 #### Playback status
 
