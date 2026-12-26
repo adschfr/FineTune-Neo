@@ -17,6 +17,7 @@ struct AppAudioSharingTests {
     private let recorder = AudioApp(id: 4547, processObjectIDs: [903], name: "Recorder", icon: NSImage(), bundleID: "com.test.recorder", isRunningInput: true)
     private let running = RunningObjects()
 
+    private let directory = FileManager.default.temporaryDirectory.appendingPathComponent("FineTuneTests-\(UUID().uuidString)")
     private let settings: SettingsManager
     private let deviceMonitor = MockAudioDeviceMonitor()
     private let deviceVolume: MockDeviceVolumeProviding
@@ -26,8 +27,7 @@ struct AppAudioSharingTests {
     private let sharing: AppAudioSharing
 
     init() {
-        settings = SettingsManager(directory: FileManager.default.temporaryDirectory
-            .appendingPathComponent("FineTuneTests-\(UUID().uuidString)"))
+        settings = SettingsManager(directory: directory)
         settings.setDevicePriorityOrder([speakers.uid, tv.uid, virtual.uid])
         settings.setInputDevicePriorityOrder([microphone.uid, virtual.uid])
         settings.setLockedInputDeviceUID(microphone.uid)
@@ -253,6 +253,27 @@ struct AppAudioSharingTests {
         #expect(Set(tap.currentDeviceUIDs) == [speakers.uid, virtual.uid])
     }
 
+    @Test("It stays audible when macOS drops the app for a moment along with the output")
+    func staysAudibleWhileMissing() async throws {
+        let tap = try play()
+        engine.setDevice(for: app, deviceUID: tv.uid)
+        await engine.waitForRoutingPasses()
+        await settle()
+        try await start()
+
+        processMonitor.activeApps = []
+        processMonitor.onAppsChanged?([])
+        deviceMonitor.removeOutputDevice(uid: tv.uid)
+        deviceMonitor.onDeviceDisconnected?(tv.uid, tv.name)
+        sharing.outputsChanged()
+        processMonitor.activeApps = [app]
+        processMonitor.onAppsChanged?([app])
+        await engine.waitForRoutingPasses()
+        await settle()
+        #expect(taps.last === tap)
+        #expect(Set(tap.currentDeviceUIDs) == [speakers.uid, virtual.uid])
+    }
+
     @Test("Sharing ends when the new default output uses software volume")
     func endsOnSoftwareVolume() async throws {
         let tap = try play()
@@ -272,9 +293,9 @@ struct AppAudioSharingTests {
     func endsWhenTheAppQuits() async throws {
         _ = try play()
         try await start()
-        sharing.appQuit(identifier: "com.test.other", pid: 1)
+        sharing.appQuit(pid: 1)
         #expect(sharing.isActive)
-        sharing.appQuit(identifier: app.persistenceIdentifier, pid: app.id)
+        sharing.appQuit(pid: app.id)
         #expect(!sharing.isActive)
         #expect(settings.lockedInputDeviceUID == microphone.uid)
         #expect(settings.getDeviceSelectionMode(for: app.persistenceIdentifier) == .single)
@@ -386,8 +407,12 @@ struct AppAudioSharingTests {
 
     @Test("With no app or several apps audible the user is asked")
     func asksWhenUnclear() throws {
-        _ = try play()
+        running.playing = [901, 902]
         processMonitor.activeApps = [app, paused]
+        processMonitor.onAppsChanged?([app, paused])
+        #expect(taps.created.count == 2)
+        for tap in taps.created { tap.audioLevel = 0.5 }
+        #expect(sharing.onlyAudibleApp == nil)
         var offered: [[pid_t]] = []
         let hud = RecordingHUDController()
         let registry = makeRegistry(hud) { offered.append($0.map(\.id)); return nil }
@@ -399,6 +424,207 @@ struct AppAudioSharingTests {
         #expect(offered.map(Set.init) == [[app.id, paused.id], [app.id, paused.id]])
         #expect(!sharing.isActive)
         #expect(hud.messages.isEmpty)
+    }
+
+    @Test("A muted app and one at volume zero are not taken without asking")
+    func asksForAMutedApp() throws {
+        try play().audioLevel = 0.5
+        #expect(sharing.onlyAudibleApp?.id == app.id)
+        engine.setMute(for: app, to: true)
+        #expect(sharing.onlyAudibleApp == nil)
+        engine.setMute(for: app, to: false)
+        engine.setVolume(for: app, to: 0)
+        #expect(sharing.onlyAudibleApp == nil)
+        #expect(sharing.candidates.map(\.id) == [app.id])
+    }
+
+    @Test("Another instance of the app is left alone")
+    func sharesOneInstance() async throws {
+        let other = AudioApp(id: 4548, processObjectIDs: [904], name: "Player", icon: NSImage(), bundleID: app.bundleID)
+        running.playing = [902, 904]
+        processMonitor.activeApps = [app, other]
+        processMonitor.onAppsChanged?([app, other])
+        try await start()
+        #expect(engine.getDeviceSelectionMode(for: app) == .multi)
+        #expect(engine.getDeviceSelectionMode(for: other) == .single)
+        sharing.appQuit(pid: other.id)
+        #expect(sharing.isActive)
+        await stop()
+        #expect(engine.getDeviceSelectionMode(for: app) == .single)
+        #expect(engine.getSelectedDeviceUIDs(for: app).isEmpty)
+    }
+
+    @Test("A ticked output that is disconnected does not hide software volume")
+    func refusesSoftwareVolumeInMulti() async throws {
+        let tap = try play()
+        deviceVolume.autoDetectedTiersByID[tv.id] = .software
+        engine.setSelectedDeviceUIDs(for: app, to: [tv.uid, "uid-headphones"])
+        engine.setDeviceSelectionMode(for: app, to: .multi)
+        await engine.waitForRoutingPasses()
+        await settle()
+        #expect(throws: AppAudioSharing.Failure.softwareVolume) { try sharing.start(app) }
+        #expect(tap.currentDeviceUIDs == [tv.uid])
+        #expect(settings.lockedInputDeviceUID == microphone.uid)
+    }
+
+    @Test("Sharing ends when only an output with software volume is left")
+    func endsWhenSoftwareVolumeIsLeft() async throws {
+        let tap = try play()
+        deviceVolume.autoDetectedTiersByID[tv.id] = .software
+        engine.setSelectedDeviceUIDs(for: app, to: [speakers.uid, tv.uid])
+        engine.setDeviceSelectionMode(for: app, to: .multi)
+        try await start()
+        #expect(sharing.isActive)
+
+        deviceMonitor.removeOutputDevice(uid: speakers.uid)
+        deviceMonitor.onDeviceDisconnected?(speakers.uid, speakers.name)
+        await settle()
+        await engine.waitForRoutingPasses()
+        await settle()
+        #expect(!sharing.isActive)
+        #expect(tap.currentDeviceUIDs == [tv.uid])
+        #expect(settings.getSelectedDeviceUIDs(for: app.persistenceIdentifier) == [speakers.uid, tv.uid])
+    }
+
+    @Test("Switching the app to Single ends sharing and takes the virtual device out of Multi", arguments: [true, false])
+    func singleForgetsTheVirtualDevice(isObserved: Bool) async throws {
+        let tap = try play()
+        engine.setSelectedDeviceUIDs(for: app, to: [speakers.uid, tv.uid])
+        engine.setDeviceSelectionMode(for: app, to: .multi)
+        try await start()
+        engine.setDeviceSelectionMode(for: app, to: .single)
+        if isObserved { await settle() } else { sharing.stop() }
+        await engine.waitForRoutingPasses()
+        await settle()
+        #expect(!sharing.isActive)
+        #expect(tap.currentDeviceUIDs == [speakers.uid])
+        #expect(settings.getDeviceSelectionMode(for: app.persistenceIdentifier) == .single)
+        #expect(settings.getSelectedDeviceUIDs(for: app.persistenceIdentifier) == [speakers.uid, tv.uid])
+        #expect(settings.lockedInputDeviceUID == microphone.uid)
+    }
+
+    @Test("Removing the virtual device ends sharing and says so")
+    func endsWhenTheDeviceIsRemoved() async throws {
+        let tap = try play()
+        let hud = RecordingHUDController()
+        let registry = makeRegistry(hud) { _ in nil }
+        try await start()
+        deviceMonitor.inputDevices = [microphone]
+        deviceMonitor.removeOutputDevice(uid: virtual.uid)
+        deviceMonitor.onDeviceDisconnected?(virtual.uid, virtual.name)
+        deviceVolume.defaultInputDeviceUID = microphone.uid
+        await settle()
+        await engine.waitForRoutingPasses()
+        await settle()
+        #expect(!sharing.isActive)
+        #expect(hud.messages == ["No longer shared"])
+        #expect(tap.currentDeviceUIDs == [speakers.uid])
+        #expect(settings.preferredInputDeviceUID == microphone.uid)
+        _ = registry
+    }
+
+    @Test("When macOS refuses the microphone nothing is shared")
+    func refusedMicrophone() async throws {
+        let tap = try play()
+        tap.audioLevel = 0.5
+        deviceVolume.onSetDefaultInput = { _ in false }
+        let hud = RecordingHUDController()
+        makeRegistry(hud) { _ in nil }.dispatch(.shareAppAudio)
+        await engine.waitForRoutingPasses()
+        await settle()
+        #expect(hud.messages == ["Microphone could not be switched"])
+        #expect(!sharing.isActive)
+        #expect(tap.currentDeviceUIDs == [speakers.uid])
+        #expect(settings.lockedInputDeviceUID == microphone.uid)
+        #expect(settings.preferredInputDeviceUID == microphone.uid)
+    }
+
+    @Test("Sharing ends when the microphone never arrives")
+    func microphoneDoesNotArrive() throws {
+        _ = try play()
+        var failure: AppAudioSharing.Failure?
+        sharing.onEnded = { failure = $2 }
+        _ = try sharing.start(app)
+        sharing.checkInput()
+        #expect(sharing.isActive)
+        sharing.checkInput(isDue: true)
+        #expect(!sharing.isActive)
+        #expect(failure == .microphoneNotSwitched)
+        #expect(settings.lockedInputDeviceUID == microphone.uid)
+    }
+
+    @Test("Another microphone chosen while sharing ends it and stays", arguments: [true, false])
+    func microphoneChanged(isLocked: Bool) async throws {
+        _ = try play()
+        settings.appSettings.lockInputDevice = isLocked
+        try await start()
+        await settle()
+        deviceVolume.defaultInputDeviceUID = tv.uid
+        await settle()
+        // The lock puts the virtual device back.
+        #expect(sharing.isActive == isLocked)
+        if !isLocked { #expect(settings.lockedInputDeviceUID == microphone.uid) }
+    }
+
+    @Test("With the lock on, sharing ends if the virtual device does not come back", arguments: [true, false])
+    func lockBringsTheMicrophoneBack(comesBack: Bool) async throws {
+        _ = try play()
+        try await start()
+        let hud = RecordingHUDController()
+        let registry = makeRegistry(hud) { _ in nil }
+        deviceVolume.defaultInputDeviceUID = "uid-other"
+        await settle()
+        #expect(sharing.isActive)
+        if comesBack { deviceVolume.defaultInputDeviceUID = virtual.uid }
+        sharing.checkInput(isDue: true)
+        #expect(sharing.isActive == comesBack)
+        #expect(hud.messages == (comesBack ? [] : ["Microphone could not be switched"]))
+        #expect(hud.messageIcons.allSatisfy { $0 === app.icon })
+        #expect(settings.lockedInputDeviceUID == (comesBack ? virtual.uid : microphone.uid))
+        _ = registry
+    }
+
+    @Test("Without the lock, turning it off early still sets the microphone")
+    func quickToggleWithoutLock() throws {
+        _ = try play()
+        settings.appSettings.lockInputDevice = false
+        var inputs: [AudioDeviceID] = []
+        deviceVolume.onSetDefaultInput = { inputs.append($0); return true }
+        _ = try sharing.start(app)
+        #expect(sharing.stop())
+        #expect(inputs == [virtual.id, microphone.id])
+    }
+
+    @Test("A microphone that cannot be switched back keeps sharing on for another try")
+    func retriesTheMicrophone() async throws {
+        let tap = try play()
+        try await start()
+        deviceVolume.onSetDefaultInput = { _ in false }
+        let hud = RecordingHUDController()
+        let registry = makeRegistry(hud) { _ in nil }
+        registry.dispatch(.shareAppAudio)
+        #expect(sharing.isActive)
+        deviceVolume.onSetDefaultInput = { _ in true }
+        registry.dispatch(.shareAppAudio)
+        #expect(!sharing.isActive)
+        #expect(hud.messages == ["Microphone could not be switched back", "No longer shared"])
+        await engine.waitForRoutingPasses()
+        await settle()
+        #expect(tap.currentDeviceUIDs == [speakers.uid])
+        #expect(settings.lockedInputDeviceUID == microphone.uid)
+    }
+
+    @Test("The record is on disk before the microphone changes")
+    func savesTheRecordFirst() throws {
+        _ = try play()
+        var saved: AppAudioShareRecord?
+        deviceVolume.onSetDefaultInput = { [directory] _ in
+            saved = SettingsManager(directory: directory).appSettings.appAudioShare
+            return true
+        }
+        _ = try sharing.start(app)
+        #expect(saved != nil)
+        #expect(saved?.inputUID == microphone.uid)
     }
 
     @Test("A paused app can be shared before it plays")

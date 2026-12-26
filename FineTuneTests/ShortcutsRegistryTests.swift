@@ -402,5 +402,9 @@ final class RecordingHUDController: PerAppHUDPresenting {
         failureCalls += 1
     }
     var messages: [String] = []
-    func showPerAppMessageHUD(icon: NSImage?, title: String, message: String) { messages.append(message) }
+    var messageIcons: [NSImage?] = []
+    func showPerAppMessageHUD(icon: NSImage?, title: String, message: String) {
+        messages.append(message)
+        messageIcons.append(icon)
+    }
 }

@@ -2962,8 +2962,10 @@ final class AudioEngine {
 
     /// Called when user explicitly selects an input device (via FineTune UI).
     /// Persists the choice and applies the change.
-    func setLockedInputDevice(_ device: AudioDevice) {
-        if enforceBluetoothInputProtection() { return }
+    /// False when macOS refused it.
+    @discardableResult
+    func setLockedInputDevice(_ device: AudioDevice) -> Bool {
+        if enforceBluetoothInputProtection() { return true }
         logger.info("User locked input device to: \(device.name)")
 
         // Persist the choice — both current lock and preferred (user intent)
@@ -2971,9 +2973,9 @@ final class AudioEngine {
         settingsManager.setPreferredInputDeviceUID(device.uid)
 
         // Apply the change
-        if deviceVolumeMonitor.setDefaultInputDevice(device.id) {
-            inputEchoTracker.increment(device.uid)
-        }
+        guard deviceVolumeMonitor.setDefaultInputDevice(device.id) else { return false }
+        inputEchoTracker.increment(device.uid)
+        return true
     }
 
     /// Called when an input device connects — restores locked/preferred device and guards against auto-switch.

@@ -84,6 +84,9 @@ final class ShortcutsRegistry {
         self.resolver = resolver
         self.audioEngine = audioEngine
         self.hud = hud
+        audioSharing?.onEnded = { [weak self] record, icon, failure in
+            self?.showSharingEnded(record, icon: icon, failure: failure)
+        }
     }
 
     /// Stable `KeyboardShortcuts.Name` per action. The raw string is part of
@@ -190,8 +193,7 @@ final class ShortcutsRegistry {
         guard let audioSharing, !isChoosingApp else { return }
         if let record = settings.appSettings.appAudioShare {
             let icon = audioSharing.sharedApp?.icon
-            audioSharing.stop()
-            hud.showPerAppMessageHUD(icon: icon, title: record.appName, message: String(localized: "No longer shared"))
+            showSharingEnded(record, icon: icon, failure: audioSharing.stop() ? nil : .microphoneNotRestored)
             return
         }
         let title = String(localized: ShortcutAction.shareAppAudio.displayName)
@@ -219,12 +221,19 @@ final class ShortcutsRegistry {
         hud.showPerAppMessageHUD(icon: app.icon, title: app.name, message: message)
     }
 
+    private func showSharingEnded(_ record: AppAudioShareRecord, icon: NSImage?, failure: AppAudioSharing.Failure?) {
+        let message = failure.map(message(for:)) ?? String(localized: "No longer shared")
+        hud.showPerAppMessageHUD(icon: icon, title: record.appName, message: message)
+    }
+
     private func message(for failure: AppAudioSharing.Failure) -> String {
         switch failure {
         case .noVirtualDevice: String(localized: "No virtual audio device found")
         case .noDeviceChosen: String(localized: "Choose a virtual device in Settings")
         case .softwareVolume: String(localized: "Output has software volume only")
         case .microphoneIsPinned: String(localized: "Microphone is pinned in Audio settings")
+        case .microphoneNotSwitched: String(localized: "Microphone could not be switched")
+        case .microphoneNotRestored: String(localized: "Microphone could not be switched back")
         }
     }
 

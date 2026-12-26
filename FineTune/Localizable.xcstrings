@@ -627,7 +627,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Spielt eine App zusätzlich über ein virtuelles Gerät ab und nutzt dieses als Mikrofon, zum Beispiel um den Ton eines Videos als Sprachnachricht zu verschicken. Ist nicht klar, welche App gemeint ist, kannst du sie auswählen. Erneutes Drücken stellt alles zurück."
+            "value" : "Spielt eine App zusätzlich über ein virtuelles Gerät ab und nutzt dieses als Mikrofon, zum Beispiel um den Ton eines Videos als Sprachnachricht zu verschicken. Ist nicht klar, welche App gemeint ist, kannst du sie auswählen. Drücke den Kurzbefehl erneut, um das Teilen zu beenden."
           }
         }
       }
@@ -2407,7 +2407,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Die Eingabe wechselt gerade mehrfach. Warten, bis sie stabil bleibt."
+            "value" : "Die Eingabe wechselt gerade mehrfach. Bitte warte einen Moment."
           }
         }
       }
@@ -2779,6 +2779,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mikrofon"
+          }
+        }
+      }
+    },
+    "Microphone could not be switched" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mikrofon ließ sich nicht umstellen"
+          }
+        }
+      }
+    },
+    "Microphone could not be switched back" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mikrofon ließ sich nicht zurückstellen"
           }
         }
       }
@@ -3316,7 +3336,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ausgabe hat nur Software-Lautstärke"
+            "value" : "Diese Ausgabe nutzt Softwarelautstärke"
           }
         }
       }

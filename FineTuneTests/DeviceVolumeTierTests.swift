@@ -109,6 +109,7 @@ struct DeviceVolumeOverrideTests {
 
 /// Minimal AudioDeviceProviding mock for tests — only exercises the UID↔ID
 /// lookup used by MockDeviceVolumeProviding. Not comprehensive beyond that.
+@Observable
 @MainActor
 final class MockAudioDeviceMonitor: AudioDeviceProviding {
     var outputDevices: [AudioDevice] = []
@@ -167,6 +168,7 @@ final class MockAudioDeviceMonitor: AudioDeviceProviding {
 
 /// Spec-aligned mock matching A6/A9: per-UID override storage, UID resolved
 /// via injected deviceMonitor.
+@Observable
 @MainActor
 final class MockDeviceVolumeProviding: DeviceVolumeProviding {
     var defaultDeviceID: AudioDeviceID = 0
@@ -223,7 +225,8 @@ final class MockDeviceVolumeProviding: DeviceVolumeProviding {
     }
 
     @discardableResult
-    func setDefaultInputDevice(_ deviceID: AudioDeviceID) -> Bool { true }
+    func setDefaultInputDevice(_ deviceID: AudioDeviceID) -> Bool { onSetDefaultInput(deviceID) }
+    var onSetDefaultInput: (AudioDeviceID) -> Bool = { _ in true }
 
     func outputVolumeBackend(for deviceID: AudioDeviceID) -> VolumeControlTier {
         if let uid = deviceMonitor.device(for: deviceID)?.uid,
