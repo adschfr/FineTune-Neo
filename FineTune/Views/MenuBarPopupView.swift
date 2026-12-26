@@ -664,6 +664,17 @@ struct MenuBarPopupView: View {
                     .id(PopupKeyboardNavModel.RowID.device(uid: device.uid))
                 }
 
+                // Bluetooth outputs another device owns (AirPods on the phone): macOS hides
+                // them from Core Audio's list, so show them here instead of dropping them.
+                ForEach(audioEngine.outputsInUseElsewhere) { device in
+                    InUseElsewhereRow(
+                        device: device,
+                        isClaiming: audioEngine.claimingOutputUID == device.uid
+                    ) {
+                        audioEngine.useOutputInUseElsewhere(device)
+                    }
+                }
+
                 pairedSection
             }
         }
@@ -679,7 +690,8 @@ struct MenuBarPopupView: View {
         } else {
             let settings = audioEngine.settingsManager
             let hidden = settings.hiddenPairedDevices
-            let listed = PairedBluetoothDevice.listed(pairedDevices, outputs: audioEngine.outputDevices,
+            let listed = PairedBluetoothDevice.listed(pairedDevices,
+                                                      outputs: audioEngine.outputDevices + audioEngine.outputsInUseElsewhere,
                                                       hidden: hidden, editing: isEditingDevicePriority)
             if !listed.isEmpty {
                 SectionHeader(title: "Paired")

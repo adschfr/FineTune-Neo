@@ -113,6 +113,7 @@ struct DeviceVolumeOverrideTests {
 @MainActor
 final class MockAudioDeviceMonitor: AudioDeviceProviding {
     var outputDevices: [AudioDevice] = []
+    var outputsInUseElsewhere: [AudioDevice] = []
     var inputDevices: [AudioDevice] = []
     var onDeviceDisconnected: ((_ uid: String, _ name: String) -> Void)?
     var onDeviceConnected: ((_ uid: String, _ name: String) -> Void)?
@@ -121,6 +122,16 @@ final class MockAudioDeviceMonitor: AudioDeviceProviding {
 
     private var devicesByUID: [String: AudioDevice] = [:]
     private var devicesByID: [AudioDeviceID: AudioDevice] = [:]
+
+    /// What a claim does: returns whether the device took it.
+    var onClaim: ((AudioDevice) -> Bool)?
+    private(set) var claimedUIDs: [String] = []
+    var ownership: [AudioDeviceID: Bool] = [:]
+    func claimOutput(_ device: AudioDevice) -> Bool {
+        claimedUIDs.append(device.uid)
+        return onClaim?(device) ?? false
+    }
+    func ownsOutput(_ device: AudioDevice) -> Bool? { ownership[device.id] }
 
     func addOutputDevice(_ device: AudioDevice) {
         outputDevices.append(device)
