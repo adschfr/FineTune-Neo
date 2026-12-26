@@ -13,8 +13,9 @@
 <meta property="og:description" content="Free, open-source menu bar app for macOS. Gives every app its own volume and adds a volume control to TVs and monitors over HDMI.">
 <meta property="og:url" content="https://adschfr.github.io/FineTune-Neo/">
 <meta property="og:image" content="https://adschfr.github.io/FineTune-Neo/social-preview.png">
-<meta property="og:image:width" content="1280">
-<meta property="og:image:height" content="640">
+<meta property="og:image:width" content="2560">
+<meta property="og:image:height" content="1280">
+<meta property="og:image:alt" content="FineTune Neo showing separate volume controls for Music and Safari, with the equalizer open for Music.">
 <meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">
 {
@@ -106,6 +107,7 @@ picture { display: block; }
 .shot { border-radius: var(--radius-card); }
 .hero .shot { width: 440px; margin-inline: auto; }
 .switcher { width: 384px; }
+.message { width: 300px; }
 
 .row { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--gap-columns); padding-block: var(--space-2xl); border-top: var(--rule-hair) solid var(--color-rule); }
 .row > div > * + * { margin-top: var(--space-lg); }
@@ -153,7 +155,7 @@ footer a { color: var(--color-ink-2); }
     </div>
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset="popup-dark.png">
-      <img class="shot" src="popup-light.png" width="960" height="1183" alt="The FineTune Neo pop-up with four outputs and their volumes, a paired speaker, and two apps with their own volume, one of them with its EQ open">
+      <img class="shot" src="popup-light.png" width="1020" height="1210" alt="Music is pinned in FineTune Neo with its EQ open. Music plays through AirPods Pro and Safari through the living room TV.">
     </picture>
   </section>
 
@@ -175,13 +177,25 @@ footer a { color: var(--color-ink-2); }
     <div>
       <ul class="points">
         <li>Turn a call up and the music under it down. Apps that stay too quiet at full volume can be boosted up to 4x.</li>
-        <li>Music on the speakers, a call on the headphones, or one app on several outputs at once.</li>
+        <li>Music on the speakers, a call on the headphones, or one app on several outputs at once. In Multi, <a href="https://github.com/adschfr/FineTune-Neo#known-issues">software volume and mute may not apply</a>.</li>
         <li>An EQ per app, with less bass for one and clearer voices for another, plus AutoEQ profiles for thousands of headphone models.</li>
         <li>Turn the app you're listening to up or down from any other app, and switch outputs with a switcher that works like ⌘Tab.</li>
       </ul>
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="switcher-dark.png">
         <img class="shot switcher" src="switcher-light.png" width="768" height="684" alt="The output switcher of FineTune Neo with a TV selected as output, next to the MacBook speakers and AirPods Pro">
+      </picture>
+    </div>
+  </section>
+
+  <section class="row">
+    <h2>An app's sound as a voice message</h2>
+    <div>
+      <p>Press a shortcut while a video plays, record in your messaging app and press it again to switch back. You keep hearing the video.</p>
+      <p>This needs a virtual audio device such as BlackHole, which you install separately. The <a href="https://github.com/adschfr/FineTune-Neo#share-app-audio">README</a> explains the setup.</p>
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="share-app-audio-dark.png">
+        <img class="message" src="share-app-audio-light.png" width="600" height="144" alt="Message from FineTune Neo: Safari, shared through BlackHole 2ch">
       </picture>
     </div>
   </section>
